@@ -12,6 +12,9 @@
  * Module name is ours; only d3dmain.c is evidenced original.
  */
 #include "vm.h"
+#include "net.h"   /* batch 47: countdown expiry closes
+                      the session to joins + requests
+                      scores (0x004705e0/0x00474520) */
 
 #include <ctype.h>
 #include <math.h>
@@ -66,7 +69,8 @@ const char *vm_present_kind_name(int kind)
         "play_speech", "playcdtrack", "dosound", "startwave",
         "hud", "map", "alliedobjective", "critical_group",
         "mission_fail", "bonuspoints", "goto_level",
-        "save_snapshot", "setsfx"
+        "save_snapshot", "setsfx", "respawn_reload",
+        "respawn"
     };
     if (kind < 0 || kind >= (int)(sizeof names / sizeof names[0]))
         return "?";
@@ -278,6 +282,31 @@ void vm_present_phasemessage(Vm *vm, long id, long duration)
     vm->stats.messages_shown++;
 }
 
+void vm_present_phasemessage_player(Vm *vm, long id,
+                                    long duration,
+                                    int other_player)
+{
+    VmPresent *pr = &vm->present;
+    VmMessageSlot *slot = other_player ? &pr->message2
+                                       : &pr->message;
+    const char *text;
+    /* Retail 0x00465bb0 gates on two presentation flags
+     * (unmodelled) and warns outside id 1..0x70, still
+     * writing the slot; we warn and drop, as 0x00465c50. */
+    if (id < 1 || id > 0x70) {
+        pr->warnings++;
+        return;
+    }
+    text = vm_phase_text(vm, (int)id);
+    slot->id = (int)id;
+    slot->duration = duration;
+    slot->age = 0;
+    slot->revealed = 0;
+    free(slot->text);
+    slot->text = xstrdup(text ? text : "");
+    vm->stats.messages_shown++;
+}
+
 /* ------------------------------------------------------------------ */
 /* Speech timing: retail streams wavs\stream\<name>.wav and
  * play_speech blocks while the channel is busy
@@ -450,12 +479,15 @@ void vm_present_object_destroyed(Vm *vm, VmObject *obj)
                 live++;
         }
         if (live == 0) {
+            vm->present.fail_death = 1;
             mission_fail_now(vm, 96, obj);
             return;
         }
     }
-    if (obj->mission_critical)
+    if (obj->mission_critical) {
+        vm->present.fail_death = 1;
         mission_fail_now(vm, 97, obj);
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -559,6 +591,8 @@ int vm_present_command(Vm *vm, const AscCommand *cmd,
             pr->map_cz = vm_local_hero(vm)->pos[2];
         }
         pr->map_dragging = 0;
+        if (on && pr->map_zoom_pct == 0)
+            pr->map_zoom_pct = 100; /* DAT_005ccde4 */
         /* Retail gate 0x005ccde8 bit0: controls locked while
          * the battlescape map is up (0x004496e0 sets it,
          * map_off clears it). */
@@ -741,6 +775,88 @@ int vm_present_command(Vm *vm, const AscCommand *cmd,
 }
 
 /* ------------------------------------------------------------------ */
+/* Timed-mode countdown (retail 0x0045de90, batch 40).
+ * Retail: limit minutes DAT_004d6990 gated on the timed
+ * mode flags (DAT_004d6994 bit0x40 / DAT_004d699c bit0),
+ * elapsed from rdtsc against the calibrated frequency,
+ * remaining formatted h:mm:ss (fields dropped when zero)
+ * into the HUD text items, "time low" speech crossing
+ * below 60/30/10/5 s, "time out" + text fade
+ * (DAT_004d74bc = 0x20) and game end at zero.  Ours
+ * counts 30 fps frames instead of wall time (named
+ * deviation); arming is explicit, not flag-gated. */
+
+void vm_set_game_time_limit(Vm *vm, long minutes)
+{
+    vm->game_time_limit = minutes > 0 ? minutes * 60 * 30 : 0;
+    vm->game_time_elapsed = 0;
+    vm->game_time_expired = 0;
+}
+
+long vm_game_time_remaining_sec(const Vm *vm)
+{
+    long left;
+    if (vm->game_time_limit <= 0)
+        return 0;
+    left = vm->game_time_limit - vm->game_time_elapsed;
+    if (left < 0)
+        left = 0;
+    return (left + 29) / 30;
+}
+
+void vm_format_game_time(const Vm *vm, char *buf,
+                         unsigned long size)
+{
+    long sec = vm_game_time_remaining_sec(vm);
+    long h = sec / 3600, m = (sec / 60) % 60, s = sec % 60;
+    if (h > 0)
+        snprintf(buf, size, "%ld:%.2ld:%.2ld", h, m, s);
+    else if (m > 0)
+        snprintf(buf, size, "%ld:%.2ld", m, s);
+    else
+        snprintf(buf, size, "%ld", s);
+}
+
+static void game_time_speech(Vm *vm, const char *name)
+{
+    VmPresent *pr = &vm->present;
+    long dur = speech_duration_frames(vm, name);
+    free(pr->speech_name);
+    pr->speech_name = xstrdup(name);
+    pr->speech_active = 1;
+    pr->speech_until = vm->framecount + dur;
+    vm->stats.speech_started++;
+    vm_present_event(vm, PRES_SPEECH, dur, 0, name, NULL,
+                     NULL);
+}
+
+static void game_time_step(Vm *vm)
+{
+    static const long marks[4] = { 60, 30, 10, 5 };
+    long prev, now;
+    int i;
+    if (vm->game_time_limit <= 0 || vm->game_time_expired)
+        return;
+    prev = vm_game_time_remaining_sec(vm);
+    vm->game_time_elapsed++;
+    now = vm_game_time_remaining_sec(vm);
+    if (vm->game_time_elapsed >= vm->game_time_limit) {
+        vm->game_time_expired = 1;
+        game_time_speech(vm, "time out");
+        /* Retail expiry (0x0045de90 tail): clear the
+         * session join flag (0x004705e0) and send the
+         * subtype-6 score request (0x00474520), which
+         * also resets peers' game timers. */
+        if (vm->net) {
+            net_set_joinable(vm->net, 0);
+            net_request_scores(vm->net, 1);
+        }
+        return;
+    }
+    for (i = 0; i < 4; i++)
+        if (prev >= marks[i] && now < marks[i])
+            game_time_speech(vm, "time low");
+}
 
 void vm_present_step(Vm *vm)
 {
@@ -758,6 +874,17 @@ void vm_present_step(Vm *vm)
             pr->message.age++;
             if (pr->message.age == pr->message.duration)
                 pr->message.age = pr->message.duration + 1;
+        }
+    }
+    if (pr->message2.id != 0 && pr->message2.text &&
+        pr->message2.age <= pr->message2.duration + 1) {
+        long len = (long)strlen(pr->message2.text);
+        if (pr->message2.revealed < len) {
+            pr->message2.revealed++;
+        } else if (pr->message2.age <= pr->message2.duration) {
+            pr->message2.age++;
+            if (pr->message2.age == pr->message2.duration)
+                pr->message2.age = pr->message2.duration + 1;
         }
     }
     if (pr->banner_frames > 0) {
@@ -785,6 +912,7 @@ void vm_present_step(Vm *vm)
         vm->timer_armed = 0;
         mission_fail_now(vm, 98, vm_local_hero(vm));
     }
+    game_time_step(vm); /* timed-mode countdown 0x0045de90 */
     for (i = 0; i < VM_PRESENT_WAVES; i++) {
         if (!pr->waves[i].active)
             continue;
@@ -1483,6 +1611,7 @@ void vm_present_free(Vm *vm)
         free(pr->critical_groups[i]);
     free(pr->critical_groups);
     free(pr->message.text);
+    free(pr->message2.text);
     free(pr->banner_text);
     free(pr->speech_name);
     vm_present_clear_events(vm);
@@ -1497,4 +1626,97 @@ void vm_present_free(Vm *vm)
     free(pr->lang_local);
     free(pr->scenario_text);
     memset(pr, 0, sizeof *pr);
+}
+
+/* Battlescape page counts (0x00439890 usable-flagged
+ * bodies, 0x004398d0 attacking+alive bodies; drawn as
+ * the two counter text items at the top of
+ * 0x0045e600).  Our usable/attacking fields stand in
+ * for the type flag bits 0x200/0x400. */
+void vm_present_map_counts(Vm *vm, long *usable,
+                           long *attacking)
+{
+    VmObject *o;
+    long u = 0, a = 0;
+    for (o = vm->objects; o; o = o->next) {
+        if (o->destroyed || !o->type)
+            continue;
+        if (o->usable)
+            u++;
+        if (o->attacking)
+            a++;
+    }
+    if (usable)
+        *usable = u;
+    if (attacking)
+        *attacking = a;
+}
+
+/* Battlescape toolbar icons (0x0045e600 icon list
+ * 0x004c5be8, ids in the hover/click switches):
+ * 0/1 camera height -6000/-16000, 17 -11000 (held arm
+ * steps +-500 with clamp), 12/13 zoom percent
+ * +2/-2 clamp 0..200 (click arm jumps 200/0),
+ * 16 zoom reset 100, 7/8/11 toggle bits 8/2/4,
+ * 9/10 prev/next usable, 14 prev attacker,
+ * 15 next attacker, 2 launch (close map, retail
+ * page 14 + font census — census is batch 41).
+ * Zoom percent scales map_range from the orbit dist
+ * (inference: retail DAT_005ccde4 feeds the camera
+ * height, our plot is top-down).  Returns 1 when the
+ * icon acted. */
+int vm_present_map_toolbar(Vm *vm, int icon, int held)
+{
+    VmPresent *pr = &vm->present;
+    if (!pr->map_on)
+        return 0;
+    if (pr->map_zoom_pct == 0 && pr->map_toolbar_hover == 0 &&
+        icon == 12)
+        pr->map_zoom_pct = 100;
+    switch (icon) {
+    case 0:
+        pr->map_dist = held ? pr->map_dist - 500 : 6000;
+        break;
+    case 1:
+        pr->map_dist = held ? pr->map_dist + 500 : 16000;
+        break;
+    case 17:
+        pr->map_dist = held ? pr->map_dist - 500 : 11000;
+        break;
+    case 12:
+        pr->map_zoom_pct = held ? pr->map_zoom_pct + 2 : 200;
+        break;
+    case 13:
+        pr->map_zoom_pct = held ? pr->map_zoom_pct - 2 : 0;
+        break;
+    case 16:
+        pr->map_zoom_pct = 100;
+        break;
+    case 7:  pr->map_toggles ^= 8; break;
+    case 8:  pr->map_toggles ^= 2; break;
+    case 11: pr->map_toggles ^= 4; break;
+    case 9:  vm_present_map_cycle_unit(vm, -1); break;
+    case 10: vm_present_map_cycle_unit(vm, 1); break;
+    case 14: vm_present_map_cycle_attacker(vm, -1); break;
+    case 15: vm_present_map_cycle_attacker(vm, 1); break;
+    case 2:
+        pr->map_on = 0;
+        vm->controls_locked = 0;
+        break;
+    default:
+        return 0;
+    }
+    if (pr->map_zoom_pct < 0)
+        pr->map_zoom_pct = 0;
+    if (pr->map_zoom_pct > 200)
+        pr->map_zoom_pct = 200;
+    if (pr->map_dist < 5000)
+        pr->map_dist = 5000;
+    if (pr->map_dist > 200000)
+        pr->map_dist = 200000;
+    pr->map_range = pr->map_dist *
+                    (pr->map_zoom_pct > 0
+                         ? 100.0 / pr->map_zoom_pct : 2.0);
+    pr->map_toolbar_hover = icon;
+    return 1;
 }

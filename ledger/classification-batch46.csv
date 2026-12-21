@@ -1,0 +1,3 @@
+address,proposed_area,tier,evidence
+0x00409d50,input,batch46-behaviour,"per-frame player input sample (2 players, controller types 0-3 keyboard/mouse/joystick bindings into button bits/axes) + demo record/playback tail (asc/pads PADn.CTL); file string is only the demo-load cap check"
+0x004878a0,rendering,batch46-behaviour,"lighting transition setup: ambient/direct/8-stop gradient deltas over N frames + byte colour tables; called at level load/reset, not file io"

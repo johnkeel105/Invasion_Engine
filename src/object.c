@@ -395,15 +395,84 @@ static void type_apply_field(VmType *t, const AscCommand *cmd)
                 t->radius = extent;
         }
     } else if (strcmp(kw, "texture") == 0) {
+        /* Texture name + flag words (retail 0x00480520,
+         * batch 39): defaults flags 0x20 (mipmap) and
+         * level 0x80; transparent 8, alphabright clears
+         * 5 sets 2, alphainv clears 3 sets 4, alpha
+         * clears 6 sets 1, uncompressable level 0, low
+         * level 0xff, high level 2, agponly 0x10,
+         * mipmap 0x20, nomipmap clears 0x20.  Retail
+         * interns the quoted name in a shared string
+         * pool; ours copies (named deviation, batch 3). */
         const char *s = arg_string(cmd, 0);
         int i;
         if (s && !t->texture)
             t->texture = xstrdup(s);
-        for (i = 1; i < cmd->nargs; i++)
-            if (cmd->args[i].kind == ASC_ARG_WORD &&
-                cmd->args[i].text &&
-                strcmp(cmd->args[i].text, "transparent") == 0)
+        t->texture_flags = 0x20;
+        t->texture_level = 0x80;
+        for (i = 1; i < cmd->nargs; i++) {
+            const char *w = cmd->args[i].kind == ASC_ARG_WORD
+                                ? cmd->args[i].text : NULL;
+            if (!w)
+                continue;
+            if (strcmp(w, "transparent") == 0) {
+                t->texture_flags |= 8;
                 t->texture_transparent = 1;
+            } else if (strcmp(w, "alphabright") == 0)
+                t->texture_flags = (t->texture_flags & ~5u) | 2;
+            else if (strcmp(w, "alphainv") == 0)
+                t->texture_flags = (t->texture_flags & ~3u) | 4;
+            else if (strcmp(w, "alpha") == 0)
+                t->texture_flags = (t->texture_flags & ~6u) | 1;
+            else if (strcmp(w, "uncompressable") == 0)
+                t->texture_level = 0;
+            else if (strcmp(w, "low") == 0)
+                t->texture_level = 0xff;
+            else if (strcmp(w, "high") == 0)
+                t->texture_level = 2;
+            else if (strcmp(w, "agponly") == 0)
+                t->texture_flags |= 0x10;
+            else if (strcmp(w, "mipmap") == 0)
+                t->texture_flags |= 0x20;
+            else if (strcmp(w, "nomipmap") == 0)
+                t->texture_flags &= ~0x20u;
+        }
+    } else if (strcmp(kw, "polyline") == 0) {
+        /* polyline x y z [colour] [colour] (retail
+         * 0x00406580, batch 39; not in shipped data):
+         * type draw kind 0xc000, flags |= 0x20, and a
+         * 6-dword extra-data record {colour, colour,
+         * z, x, y} with colours defaulting 0x80808080.
+         * Colour arguments arrive as key=value words
+         * (get_colour 0x0047f040 form unmodelled; a
+         * plain number is taken as the dword). */
+        int i, nc = 0;
+        t->has_polyline = 1;
+        t->polyline_point[0] = arg_number(cmd, 0, 0);
+        t->polyline_point[1] = arg_number(cmd, 1, 0);
+        t->polyline_point[2] = arg_number(cmd, 2, 0);
+        t->polyline_colour[0] = 0x80808080u;
+        t->polyline_colour[1] = 0x80808080u;
+        for (i = 3; i < cmd->nargs && nc < 2; i++)
+            if (cmd->args[i].has_num)
+                t->polyline_colour[nc++] =
+                    (unsigned)cmd->args[i].num;
+    } else if (strcmp(kw, "fuzzline") == 0) {
+        /* fuzzline w=N len=N (retail 0x00406470): extra
+         * record at type+0x1c {colour, len, w} read by
+         * the fuzzline draw 0x00419350 (width is field
+         * [2]); ENERGY 1/2 author w=32 len=32. */
+        int i;
+        t->has_fuzzline = 1;
+        for (i = 0; i < cmd->nargs; i++) {
+            const char *w = cmd->args[i].text;
+            if (!w)
+                continue;
+            if (strcmp(w, "w") == 0)
+                t->fuzzline_w = cmd->args[i].num;
+            else if (strcmp(w, "len") == 0)
+                t->fuzzline_len = cmd->args[i].num;
+        }
     } else if (strcmp(kw, "sphere") == 0 ||
                strcmp(kw, "hemisphere") == 0) {
         /* sphere rad=N width=W height=H [repeat=U V]
@@ -436,6 +505,15 @@ static void type_apply_field(VmType *t, const AscCommand *cmd)
         }
         if (t->radius < t->sphere_rad)
             t->radius = t->sphere_rad;
+    } else if (strcmp(kw, "flameout") == 0) {
+        /* 0x00404ed0: death counter = N (low 14 bits of
+         * type+0x66), mode bits preserved. */
+        t->death_frames = (long)arg_number(cmd, 0, 0) & 0x3fff;
+    } else if (strcmp(kw, "sinkout1") == 0) {
+        /* 0x00404e90: type+0x66 = 0x4708 — fall with smoke,
+         * counter 1800 (fall install overrides to 420). */
+        t->death_mode = 1;
+        t->death_frames = 1800;
     } else if (strcmp(kw, "hitpoints") == 0) {
         t->hitpoints = arg_number(cmd, 0, t->hitpoints);
     } else if (strcmp(kw, "points") == 0) {
@@ -525,6 +603,8 @@ static void type_apply_field(VmType *t, const AscCommand *cmd)
                 t->draw_flags |= VM_DRAW_FLIPX;
             else if (arg_word_is(cmd, i, "flipz"))
                 t->draw_flags |= VM_DRAW_FLIPZ;
+            else if (arg_word_is(cmd, i, "flipy"))
+                t->draw_flags |= VM_DRAW_FLIPY;
             else if (arg_word_is(cmd, i, "alphainv"))
                 t->draw_flags |= VM_DRAW_ALPHAINV;
             else if (arg_word_is(cmd, i, "semiinv"))
@@ -754,6 +834,14 @@ static int types_load_result(VmTypes *types, const AscResult *odl,
         const AscCommand *cmd = odl->commands[i];
         if (strcmp(cmd->keyword, "include") == 0) {
             const char *inc = arg_string(cmd, 0);
+            /* Batch 59: already spliced textually by
+             * asc_parse_odl_with_includes; the included
+             * types follow in this same command list. */
+            if (cmd->nargs > 1 && cmd->args[1].text &&
+                strcmp(cmd->args[1].text, "inlined") == 0) {
+                types->includes_followed++;
+                continue;
+            }
             if (inc && app_root && keep) {
                 if (!types_follow_include(types, inc, app_root,
                                           keep, depth))

@@ -336,7 +336,7 @@ def main():
     # Batch 22 addendum corrects batch-8b proposal areas by
     # behaviour reading, so it also applies where the area
     # came from the proposal (never over anchored areas).
-    for label in ("batch15", "batch19", "batch22", "batch27"):
+    for label in ("batch15", "batch19", "batch22", "batch27", "batch31", "batch33", "batch38", "batch39", "batch40", "batch46"):
         table = {}
         path = ROOT / "ledger" / f"classification-{label}.csv"
         if path.exists():
@@ -440,7 +440,7 @@ def main():
             if entry in table:
                 b_area, b_tier, b_evidence = table[entry]
                 if area == "unknown" or (
-                        label in ("batch22", "batch27")
+                        label in ("batch22", "batch27", "batch31", "batch33", "batch38", "batch39", "batch40", "batch46")
                         and area_from_proposal):
                     area = b_area
                     applied[b_area] += 1

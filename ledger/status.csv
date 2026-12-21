@@ -288,10 +288,10 @@ address,status,file,note
 0x00487040,partial,src/present.c,batch11: playcdtrack event consumed by sound engine (Ogg music)
 0x00487120,partial,src/present.c,batch10: playcdfast track cycle 4/6/8 shared handler (src/present.c)
 0x00487260,partial,src/present.c,batch10: playcdslow track cycle 3/5/7 (src/present.c)
-0x00487510,partial,src/present.c,batch10: phasestart phase count/lockcamera 99/save snapshot event (src/present.c); no save file written
+0x00487510,partial,src/present.c,batch10 phasestart + batch57: phasestart writes full mid-phase snapshot store.lev (own format v2 src/snapshot.c; retail raw 0x81a24-byte dump from 0x54bd6c)
 0x00487690,partial,src/present.c,batch10: bonuspoints score accumulator (src/present.c); not in shipped data
-0x00487770,partial,src/menu.c,batch12: phasestart snapshot write store.lev (own format; retail raw state dump 530980 bytes)
-0x00487b30,partial,src/menu.c,batch12: snapshot/slot load restores level+score+phase+hero (own format; retail raw dump restore)
+0x00487770,partial,src/snapshot.c,batch57: snapshot reload restores phasestart state over fresh level load score/lives preserved hero hp reset from type (own format; retail raw dump restore)
+0x00487b30,partial,src/snapshot.c,batch57: slot load reads level id loads level restores full mid-phase state (own format; retail raw dump restore)
 0x00487fd0,partial,src/mdl_vm.c,batch4: main instruction walker + procedure instance stepping
 0x00488320,partial,src/mdl_vm.c,batch4: procedure instance walker; loops/until-condition
 0x00488400,partial,src/env.c,batch14: settrail two emitters per object + 20-node ribbon emission/rendering
@@ -512,3 +512,403 @@ address,status,file,note
 0x0043b130,partial,src/cond.c,"batch28: closest-enemy distance compare atom equivalent COND_DISTANCE"
 0x0043b8f0,partial,src/cond.c,"batch28: rand mask/or compare atom equivalent COND_RAND"
 0x0043b9d0,partial,src/cond.c,"batch28: framecount mask/or compare atom equivalent COND_FRAMECOUNT"
+0x00446770,partial,src/move.c,"batch29: basis shear row1+=k*row0 renorm/cross; axis-angle steering equivalent"
+0x004467f0,partial,src/move.c,"batch29: basis shear row2+=k*row0; steering/tracer equivalent"
+0x00446870,partial,src/move.c,"batch29: basis shear row2+=k*row1; steering equivalent"
+0x00446990,partial,src/move.c,"batch29: bigship steering basis reset (caller 0x438930); steering equivalent"
+0x00446a30,partial,src/move.c,"batch29: bigship steering basis shear (caller 0x438930); steering equivalent"
+0x00477170,partial,src/terrain.c,"batch29: ground height incl object tops (height-100<obj y -> y-radius-300); HUD altitude wired"
+0x004773e0,partial,src/terrain.c,"batch29: wide ground height, corner object tops + water surface -100"
+0x004777f0,partial,src/projectile.c,"batch29: projectile pool init; pool equivalent"
+0x004779c0,partial,src/projectile.c,"batch29: velocity re-aim from basis (tracer 0x4784c0, 0.18 rad/frame); axis inference"
+0x00477ae0,partial,src/projectile.c,"batch29: BOMB 1 behaviour gravity vy<400, ground snap -25"
+0x00477e60,partial,src/projectile.c,"batch29: PLASMA BOLT 1/4 + SPARK2/3/4 behaviour spin, ground snap -10 sprite/light"
+0x00487300,partial,src/mdl_vm.c,"batch29: pre-snapshot clear of two types + 0x1000-flag types; own-format snapshot equivalent (deviation)"
+0x00487420,partial,src/mdl_vm.c,"batch29: clear 0x1000-flag types; level-reset equivalent"
+0x00487c70,partial,src/object.c,"batch29: label register cap 120 duplicate error; per-object label equivalent (cap/duplicate unmodelled)"
+0x00487d60,partial,src/object.c,"batch29: label set target; label assignment equivalent"
+0x00487e70,partial,src/object.c,"batch29: label lookup; vm_find_label equivalent"
+0x00487f00,partial,src/object.c,"batch29: label resolve; vm_find_label equivalent"
+0x00487f50,partial,src/mdl.c,"batch29: instruction emit cap 2000; compile equivalent"
+0x00412220,partial,src/move.c,"batch30: 3x3 matrix multiply (16 callers); basis compose equivalent"
+0x004123a0,partial,src/move.c,"batch30: diagonal 3x3 setter; basis scale equivalent"
+0x004123e0,partial,src/move.c,"batch30: euler angles to 3x3 (8 callers); axis-angle basis equivalent"
+0x004127a0,partial,src/move.c,"batch30: vec3 dot product (28 callers); steering dot equivalent"
+0x004127d0,partial,src/render.c,"batch30: 3x4 transform+translation (frustum caller); hierarchy transform equivalent"
+0x004128f0,partial,src/move.c,"batch30: 3x3 x vec3 row transform; basis transform equivalent"
+0x00439750,partial,src/move.c,"batch30: land shear sign by body field<0 (sole caller land); land steering equivalent"
+0x004397a0,partial,src/move.c,"batch30: capped distance (dist if within cap else 0); distance helper equivalent"
+0x00439860,partial,src/mdl_vm.c,"batch30: count occupied 32-slot unit pool (cond atom 9); number_of_kind equivalent (pool semantics differ)"
+0x00439890,partial,src/mdl_vm.c,"batch30: count pool units type flags&0x200 usable (cond atom 14); number_of_kind equivalent"
+0x004398d0,partial,src/mdl_vm.c,"batch30: count pool units type flags&0x400 attacking +bit0 (cond atom 15); number_of_kind equivalent"
+0x00439910,partial,src/mdl.c,"batch30: PLACES registry count reset at mission compile; level registry reset equivalent"
+0x0047d4a0,partial,src/env.c,"batch30: startwuf sprite spawn wrapper sets vel fields; env_start_sprite equivalent"
+0x0047d4e0,partial,src/projectile.c,"batch30: generic sprite spawn 200-pool round-robin stage14; vm_spawn_sprite equivalent"
+0x0047d600,partial,src/projectile.c,"batch30: sprite spawn variant type global+0x37 size40; vm_spawn_sprite equivalent"
+0x0047daa0,partial,src/projectile.c,"batch30: sprite tick life/frame-advance/callback; frame-advance implemented (callback unmodelled)"
+0x0047df20,partial,src/level.c,"batch30: free wrapper for buffer DAT_004fc4c4; own allocation equivalent"
+0x0047dfe0,partial,src/projectile.c,"batch30: sprite type table base init; sprite kind table equivalent"
+0x0040c470,partial,src/projectile.c,"batch31: kind5 vertex-explode wreck build (model copy, per-vert rand vel 0.15 masks) implemented"
+0x0040c680,partial,src/projectile.c,"batch31: kind5 vert integrate (y<-10 gate, vel.y +0.981 to 96) implemented"
+0x0040c720,partial,src/projectile.c,"batch31: shatter triangle subdivision (edges 196..35344 sq, cap 341, centroid vel 20/30/20, verts x1.3) implemented"
+0x0040cd30,partial,src/projectile.c,batch31: kind4 face shatter build (step 2 over 0x17d faces) implemented
+0x0040cee0,partial,src/projectile.c,"batch31: kind4 fragment update (gravity, shrink 0.97, smoke every 128th) implemented"
+0x004210a0,partial,src/object.c,batch31: synthetic placeholder model alloc in object space; credited vs model load/missing-model handling
+0x00421200,partial,src/projectile.c,"batch31: sprite-pool model-space alloc (n*0xcc, type 999, Out of object space); credited vs sprite pool"
+0x00421ab0,partial,src/main_sdl.c,batch31: rdtsc frame-pacing busy-wait; credited vs fixed 30fps timestep (deviation noted batch27)
+0x00421cb0,partial,src/mdl_vm.c,batch31: fatal-error shutdown tail; credited vs error reporting/exit paths
+0x0043ec00,partial,src/main_sdl.c,batch31: joystick unacquire (wndproc caller); SDL gamepad/focus equivalent
+0x0043ec40,partial,src/main_sdl.c,batch31: joystick acquire (wndproc caller); SDL gamepad/focus equivalent
+0x0043ec90,partial,src/main_sdl.c,batch31: joystick poll axes clamp +-250 buttons; credited vs SDL gamecontroller poll
+0x0043eef0,partial,src/main_sdl.c,batch31: joystick init (CreateEvent/SetDataFormat/SetCooperativeLevel); credited vs SDL gamecontroller open
+0x00443280,partial,src/object.c,batch31: recursive child/sibling body destroy + unit-pool clear; credited vs object destroy
+0x00443320,partial,src/object.c,"batch31: body destroy (global-list unlink, children, unit clear); credited vs object destroy"
+0x00443430,partial,src/object.c,batch31: destroy with hero explode special-case; credited vs damage/death path
+0x004435c0,partial,src/mdl_vm.c,"batch31: per-frame unit update (task walker, integrate, timers, hp<0 death, hero shake); credited vs vm step"
+0x0047e000,partial,src/asc_reader.c,batch32: skip space/comments standalone; credited vs asc_skip_space
+0x0047e0f0,partial,src/asc_reader.c,batch32: expect-or-fatal-error prefix match; credited vs asc_expect (retail fatal 'expected %s' vs our error state)
+0x0047e4b0,partial,src/asc_reader.c,"batch32: intern string into string buffer (overflow fatal); credited vs asc_get_string copy, interning unmodelled"
+0x0047e670,partial,src/asc_reader.c,"batch32: find substring in stream, consume/restore; implemented asc_find + synthetic test (create error-recovery caller not wired)"
+0x0047e700,partial,src/asc_reader.c,"batch32: get_token with include-stack pop at EOF; credited vs asc_get_token, include stack unmodelled"
+0x00420db0,partial,src/ian.c,"batch32: model alloc variant (object-space bump, LOD record x4, radius); credited vs ian_load_file/type model load"
+0x00420e50,partial,src/ian.c,batch32: model alloc variant with extra scale args; credited vs ian_load_file/type model load
+0x00420f10,partial,src/ian.c,"batch32: model alloc variant flag 0x10 + force material bit2 (double-sided) per face; credited vs model load, bit2 forcing unmodelled (sky object not modelled)"
+0x00420fe0,partial,src/ian.c,batch32: model alloc variant flag 0x10; credited vs ian_load_file/type model load
+0x004330f0,partial,src/move.c,batch32: stationary kind dispatch to attack steering then clear throttle/pitch; credited vs stationary_attack
+0x004337a0,partial,src/player.c,"batch32: walk parent chain to flag-0x10 ancestor; credited vs slave_to master-target aim, hierarchy walk unmodelled (flat objects)"
+0x004337e0,partial,src/move.c,"batch32: aim-error pitch/yaw inputs, aligned <0.01, astern yaw 0.7; implemented in rotate_gun + synthetic test"
+0x00433950,partial,src/move.c,"batch32: obstacle scan ahead (2800 steps x7, dot>0.75, span overlap, aim y=top-750 capped ceiling); implemented obstacle_scan wired into plane/alien attack + synthetic test"
+0x0043c730,partial,src/move.c,batch33: cannon recoil node timer/tz pullback in fire_at; amount inference
+0x0043c880,partial,src/mdl_vm.c,batch33: nearest object of side/group credited vs w_closest vector resolve
+0x0043c9d0,partial,src/mdl_vm.c,batch33: nearest idle usable/refuel pad credited vs refuel_order scan
+0x00445a10,partial,src/object.c,batch33: hierarchy object alloc cap 400 credited vs vm_create_object alloc
+0x00445ef0,partial,src/render.c,batch33: nearest type/side match credited vs HUD arrow nearest-enemy pick; behind-offset/type filter unmodelled
+0x00453480,partial,src/menu.c,batch33: preview craft destroy on change/leave; body spawn/draw unmodelled
+0x00453610,partial,src/menu.c,batch33: preview craft update/rotation/recreate from 0x4c116c table; numpad nudges + body draw unmodelled
+0x0047a210,partial,src/move.c,batch33: body-body box push-out; world AABB single box vs authored DEAF hierarchy boxes
+0x0047a870,partial,src/move.c,batch33: body collision vs bodies/terrain corners + impulse damage; hero shake/sound unmodelled
+0x0047af20,partial,src/projectile.c,batch33: nextdestroy morph stage advance credited vs projectile morph + damageall
+0x00490960,partial,src/move.c,batch34: closest-enemy body or hero-fallback body; credited vs closest_enemy (grid search 0x479fd0 separate)
+0x004909b0,partial,src/move.c,batch34: nearest group/subgroup member to point 1000 ahead implemented (nearest_group_member); basis-column-as-forward inference
+0x00490b90,partial,src/mdl_vm.c,batch34: task-node advance helper; credited vs step_task_list advance (sole caller switch_hero)
+0x00490c10,partial,src/mdl_vm.c,batch34: task walker (done-advance loop + break_task_if + low-health tail); credited vs step_task_list (was uncredited)
+0x00491410,partial,src/move.c,batch34: sink death handler implemented (counter/ground-300 cleanup; smoke sprite; vel damp 0.9)
+0x00491510,partial,src/move.c,batch34: fall death handler implemented (fall vel 0.09 +0.025 cap 20; spin; smoke sprite; random-vel sprite unmodelled)
+0x00491850,partial,src/move.c,batch34: death install implemented (flameout sink / sinkout1 fall by type+0x66; counter 420 fall; spin clamps)
+0x00491ad0,partial,src/move.c,batch34: unconditional fall install; behaviour covered by start_dying fall arm (retail callers are caller-less baddie-pool wrappers 0x4414a0/0x441510)
+0x00407ca0,partial,src/object.c,batch34: group name to index; credited vs string-group model (vm_count_group); fatal-on-missing unmodelled
+0x00407d40,partial,src/object.c,batch34: type name to type record; credited vs vm_types_find
+0x00407dd0,partial,src/object.c,batch34: recursive hierarchy instantiate; credited vs vm_create_object child/sibling (flat hierarchy; matrix copy/group-id arms unmodelled)
+0x00413940,partial,src/move.c,batch34: vector length; credited vs vlen equivalents
+0x00413d70,partial,src/move.c,batch34: rigid-transform inverse (transpose + translation copy); credited vs dock attach equivalent; transpose unmodelled
+0x00444710,partial,src/move.c,batch35: take_to carry implemented (pod follows rope end; sway inputs; release within 250 or rope idle; rope 2->3)
+0x00444930,partial,src/move.c,batch35: death smoke sprite (radius*0.36; sized grey every 4th frame else default spawn inference)
+0x004792c0,partial,src/projectile.c,batch35: nearest live projectile pool scan implemented (object-update states 10-12 consumer unmodelled)
+0x00479690,partial,src/projectile.c,batch35: SMART multi-fire implemented (SATLASER2 500 above each enemy; slot array replaced by object list cap 32)
+0x00479fd0,partial,src/move.c,batch35: closest-enemy grid search bounds (7x7 cells 2800; invulnerable skipped; dist2<1e8; hero fallback)
+0x0042fba0,partial,src/move.c,batch35: vertical settle implemented (heli throttle nudge settle<5; damped velocity state; land wired)
+0x0042fd30,partial,src/move.c,batch35: break-off horizontal steer implemented (factor dist/(maxvel*50); arrival<1000; attack wiring)
+0x0042ff60,partial,src/move.c,batch35: horizontal steer implemented (per-kind shaping; arrival 50/100; land wired; refuel consumer simplified)
+0x00430790,partial,src/move.c,batch35: altitude hold implemented (lookahead ground; heli throttle; pitch ratio/levelling; override counter unmodelled)
+0x00430a80,partial,src/move.c,batch35: world AABB from type bound corners implemented (obstacle span wired)
+0x00430be0,partial,src/move.c,batch35: player-slot index lookup implemented (first 31; creation order vs retail allocation slots)
+0x004351e0,partial,src/move.c,batch36: ground avoidance implemented (velocity projection probes t=0..60 vs ground-with-objects; heli throttle/pitch clamp; pitch override 15)
+0x00435440,partial,src/env.c,batch36: single trail emitter (20 nodes shift; colour fade 0xdc/256; head size 7; caller colour white inference)
+0x004355a0,partial,src/env.c,batch36: twin bigship trail (2x10 nodes; speed capped 45 spacing; head size ~80 grey random; lateral shape inference)
+0x00471210,partial,src/mdl_vm.c,batch36: next human player slot round-robin (hero objects replace 32 retail slots)
+0x00471280,partial,src/mdl_vm.c,batch36: current-or-next human slot (startnetbaddie centre; human_next keep_current)
+0x00471360,partial,src/mdl_vm.c,batch36: human slot count (mode 900 all-alive variant unmodelled)
+0x0047f040,partial,src/asc_reader.c,batch36: get_colour three get_ints packed RRGGBB implemented
+0x0047f830,partial,src/asc_reader.c,batch36: get_vec3 three get_floats implemented
+0x0047f9e0,partial,src/asc_reader.c,batch36: get_float incl rand % N form implemented (LCG source; no shipped numeric use)
+0x004812f0,partial,src/net.c,batch36: credited netbaddie registry weapon/rate apply in spawn_baddie (flag bit unmodelled)
+0x00481c60,partial,src/mdl_vm.c,batch36: credited number_of_kind live count (retail maintained counters 0x005b4004)
+0x00405950,partial,src/terrain.c,batch37: cutland tile bit 0x10 marking implemented (square range from x alone; no shipped use)
+0x00405d10,partial,src/terrain.c,batch37: waterfill tile bit 0x20 marking implemented (no shipped use)
+0x0042a030,partial,src/mdl_vm.c,batch37: player-body state broadcast implemented (pending map; options-flag gate unmodelled)
+0x0042a3e0,partial,src/mdl_vm.c,batch37: credited level-init wrapper sequence (callees equivalents in level load)
+0x0042c450,partial,src/move.c,batch37: credited turret yaw aim equivalent turret_aim (rate shape inference)
+0x0042c7e0,partial,src/move.c,batch37: credited turret pitch aim equivalent turret_aim (rate shape inference)
+0x0042de60,partial,src/terrain.c,batch37: terrain vertex-normal table builder implemented and used by renderer
+0x004340a0,partial,src/move.c,batch37: detour grid walk implemented (neighbour-height edge walk; max 4 reversals)
+0x004343e0,partial,src/move.c,batch37: ground obstacle-detour steer implemented; wired into move_to ground kinds
+0x00436460,partial,src/move.c,batch37: credited gravity-kind integrate arm (generic velocity update shape)
+0x004881e0,partial,src/mdl_vm.c,batch37: credited init VM-walker run equivalent in level load/frame step
+0x00488240,partial,src/mdl_vm.c,batch37: credited procedure-instance name lookup equivalent in cond/VM resolution
+0x00488600,partial,src/move.c,batch37: side propagation to fixed_to subtree implemented (flat-list approximation)
+0x004478a0,partial,src/ian.c,batch38: credited model vertex/triangle arena copy equivalent (ian load; Out of object space bounds)
+0x004493e0,partial,src/mdl_vm.c,batch38: difficulty select implemented (vm_select_difficulty + factor table wired to PlaneEngine and menu option)
+0x00449550,partial,src/level.c,batch38: credited level object-slot/message-slot reset equivalent in level load
+0x004651b0,partial,src/menu.c,batch38: credited menu loading-transition/initgame dispatch equivalent (reclassified core to menu/ui; page 15)
+0x00465bb0,partial,src/present.c,batch38: per-player phasemessage slot implemented (slot 2 stored and aged; id 1..0x70)
+0x00470da0,partial,src/net.c,batch38: credited initplayerstructs/initnetbaddies reset equivalent in net session init
+0x00470e80,partial,src/net.c,batch38: credited newnetgame equivalent (session reset + local player registration; no DirectPlay)
+0x00476540,partial,src/net.c,batch38: credited net identity/keepalive broadcast + craft-type apply equivalent (roster send; DirectPlay packet unmodelled)
+0x00476c70,partial,src/net.c,batch38: credited startup playerstruct/font-buffer init equivalent
+0x00480520,partial,src/object.c,"batch39: texture name + flag word implemented (defaults 0x20/0x80; transparent/alphabright/alphainv/alpha/uncompressable/low/high/agponly/mipmap/nomipmap; name copied not interned)"
+0x00480ac0,partial,src/asc_reader.c,"batch39: credited parse-error reporter equivalent (asc_error with line/file context; retail fatal dialog + include level unmodelled)"
+0x00492200,partial,src/mdl.c,"batch39: credited task compile dispatch equivalent (keyword lookup in 0x004d0488 table, unknown-task error, break_task_if condition compile)"
+0x00492b90,partial,src/mdl_vm.c,"batch39: credited battlescape task node alloc equivalent (script-data node append with overflow fatal; arena unmodelled)"
+0x00494490,partial,src/move.c,"batch39: closest attacking body scan implemented (0x400, not 0x100, other side, range gate) and wired into move_to/stationary_attack"
+0x00494610,partial,src/move.c,"batch39: closest usable/refuel body scan implemented (0x200, not 0x100)"
+0x00495120,partial,src/move.c,"batch39: power_up generate implemented (kind 10 rand%8, kind colour table, waypoint placed; mirror gate unmodelled)"
+0x00495da0,partial,src/move.c,"batch39: waypoint retarget implemented (nearest hp>1 same-subgroup body; ClearWaypoint gate unmodelled)"
+0x00499520,partial,src/projectile.c,"batch39: credited weapon table load patch (batch6 implementation, previously uncredited)"
+0x004995e0,partial,src/projectile.c,"batch39: credited weapon name to table index lookup (batch6 implementation, previously uncredited)"
+0x0040209f,partial,src/sound.c,"batch39: credited speech play equivalent (40-frame same-name dedupe, -5 dB; reclassified core->audio)"
+0x00406580,partial,src/object.c,"batch39: polyline handler implemented (point + two colours default 0x80808080 stored on type; not in shipped data, line rendering unmodelled)"
+0x0041fc90,partial,src/ian.c,"batch39: credited model struct init + radius equivalent (LOD copies and 0x0041fb30 max-vertex radius in ian load)"
+0x004213a0,partial,src/mdl_vm.c,"batch39: debug stats overlay implemented (vm_debug_stats lines + HUD draw, F7 toggle ours; render/network sections unmodelled)"
+0x00425ed0,partial,src/main_sdl.c,"batch39: credited quit-once equivalent (SDL_QUIT / menu exit flow)"
+0x0042ba10,partial,src/camera.c,"batch40: credited look-at basis builder equivalent (eye/up rows, normalise + cross; camera/render basis construction)"
+0x0043a810,partial,src/cond.c,"batch40: credited condition-pool count reset equivalent (DAT_004d6f1c = 0 at mission compile 0x00480c00)"
+0x0043cac0,partial,src/operate.c,"batch40: PlaneEngine kind-other detach arm implemented (fixed_to/docked cleared, world pos kept; retail reparent-upward hierarchy unmodelled)"
+0x004400e0,partial,src/level.c,"batch40: credited levels.txt record scan equivalent (level/barlen/ODL/WDL/MDL/load_pic/scenario_text; catalogue parse retains barlen + scenario_text)"
+0x0044ed40,partial,src/menu.c,"batch40: menu text hover highlight implemented as menu_hover (25 px rows, fade gate; reclassified core->menu/ui)"
+0x0045de90,partial,src/present.c,"batch40: timed-mode countdown implemented (h:mm:ss format, time low warnings 60/30/10/5, time out expiry; frame-counted vs retail rdtsc)"
+0x00474ba0,partial,src/net.c,"batch40: credited dostartnetbaddie spawn equivalent (spawn_baddie; occupied-slot delete implemented, powerup broadcast unmodelled)"
+0x00475b60,partial,src/net.c,"batch40: credited newbaddie slot spawn equivalent (spawn_baddie replica; owner/task-table arms unmodelled)"
+0x0047a150,partial,src/mdl_vm.c,"batch40: side hitpoint totals implemented in vm_debug_stats (human/alien lines; paired total unmodelled)"
+0x004829f0,partial,src/object.c,"batch40: credited body destroy helper equivalent (kind counters are live counts, alive bit = destroyed flag, 0x00443320 destroy)"
+0x004849d0,partial,src/mdl_vm.c,"batch40: hero respawn point implemented (radius 7000 random XZ from other human, wide ground - 1100; respawn flow wiring unmodelled)"
+0x0048a3c0,partial,src/env.c,"batch40: credited lighting colour byte-table conversion equivalent (env float colours consumed directly; 8-entry table unmodelled)"
+0x0044d060,partial,src/menu.c,"batch41: nth-of-list menu.txt pick implemented (id 0 empty, -1 terminated)"
+0x0044d460,partial,src/menu.c,"batch41: gated debug print implemented (line list, 18px step, drawn in menu_render; retail immediate draw)"
+0x0044d640,partial,src/menu.c,"batch41: font bank 0x100 select implemented (japanese offset 0x5d8)"
+0x0044d670,partial,src/menu.c,"batch41: font bank 0x200 select implemented (japanese offset 0x8b0)"
+0x0044d6a0,partial,src/menu.c,"batch41: central text-item layout implemented (centre-origin, align 0/1/2, bank sizes 28/15/7, cursor x, selection box; glyph quad submission unmodelled)"
+0x0044df50,partial,src/menu.c,"batch41: animated text ease implemented (diff/8 clamp 2..25px, pi/64..pi/8 rad, 2pi wrap; intro title block wired)"
+0x0046c1e0,partial,src/render.c,"batch41: HUD message line draw implemented (y152/310 by map flag inference, rect x30..608 y+4..y+8)"
+0x0046cca0,partial,src/menu.c,"batch41: LenTextObject rage-glyph width implemented (bbox+1-10)"
+0x0046cdc0,partial,src/menu.c,"batch41: char placement implemented (140 ahead of camera, scale arm; basis copy unmodelled)"
+0x0046cfa0,partial,src/menu.c,"batch41: char placement implemented (140 ahead of camera; basis copy unmodelled)"
+0x0046d170,partial,src/menu.c,"batch41: create 3D text objects implemented (rage0-3 glyphs fa-fd, width table pen, pool cap 50, align modes; body spawn/draw unmodelled)"
+0x0046db30,partial,src/menu.c,"batch41: font/rage page census implemented (shipped ppm/menu pages; rage sfx numbers unmodelled)"
+0x0046de70,partial,src/menu.c,"batch41: mouse cursor quad implemented (128x59 half-extents, cos spin after 500 frames; textured quad is outline inference)"
+0x00449030,partial,src/menu.c,"batch42: menu frame dispatch implemented (cheat scan, language cycle, attract/cursor tail; page dispatch is our screen switch)"
+0x00449c10,partial,src/menu.c,"batch42: keychar.txt load implemented (DIK-order names, @ empty, cap 256; binding names still SDL-scancode based)"
+0x00449db0,partial,src/menu.c,"batch42: language select implemented (stored-id switch, japanese flag; past-table indices keep default prefix)"
+0x0044a2e0,partial,src/menu.c,"batch42: credited options-block reset equivalent (menu_reset_options in menu_init)"
+0x0044a310,partial,src/menu.c,"batch42: menu init credited+extended (menu.txt/keychar/language/high-score seed/slot names; raw cfg blocks own-format)"
+0x0044ab10,partial,src/menu.c,"batch42: NUMBERONEDACRESTREET cheat callback implemented (page 0x15 jump; other 21 callbacks not census rows)"
+0x0044b000,partial,src/menu.c,"batch42: typed cheat-code matcher implemented (22 codes table 0x4c1e90, wrong-key reset, effects wired)"
+0x0044b0a0,partial,src/menu.c,"batch42: crosshair fade/pulse implemented (0.2/frame, 32-frame pulse, brackets drawn in battlescape)"
+0x0044b4b0,partial,src/menu.c,"batch42: FPS meter implemented (current/worst/best/average, >2 gate; fps.txt write unmodelled)"
+0x0044bb90,partial,src/menu.c,"batch42: menu frame tail implemented (attract idle 1200, cursor fade, difficulty select credited batch38)"
+0x004549c0,partial,src/menu.c,"batch42: phase-select page implemented (scenario rows, 8 high-score rows, phase label, preview credited batch33)"
+0x0045e600,partial,src/present.c,"batch42: battlescape page implemented (toolbar icons, zoom pct, toggles, counts/focus panel; icon glyph cells unmodelled)"
+0x004996f0,partial,src/render.c,"batch42: builtin texture registry implemented (8 pages preloaded; sprite quad templates are billboard rects)"
+0x0045d0b0,partial,src/render.c,"batch43: battlescape marker pass (alive + attacking/usable/selected, selected pulse, minimap border; hudarrow text object unmodelled)"
+0x0045d400,partial,src/render.c,"batch43: unit marker quad 16px square/rotated diamond + hp bar x-22 h=hp%*32 clamp 2..32 (outline vs textured rrect)"
+0x0045d9a0,partial,src/render.c,"batch43: minimap blip 2x2 in 16..116x368..464 inset (scale via map range, inference)"
+0x00463220,partial,src/menu.c,"batch43: end-of-mission stats snapshot menu_capture_end_stats (debrief fields)"
+0x00463330,partial,src/menu.c,"batch43: mission-outcome dispatcher menu_mission_outcome (8 highscore, 0x10/0x20 advance, 0x40 clear, 0x80 reset; screen mapping inference)"
+0x00463df0,partial,src/menu.c,"batch43: wrapped briefing text menu_briefing_wrap (@ blank, wrap measure; per-line fade unmodelled)"
+0x0043cd20,partial,src/menu.c,"batch43: fatal error report menu_error_report/format (CRLF append, stderr + exit -1; message box/memory dump deviation)"
+0x0043ced0,partial,src/menu.c,"batch43: formatted text draw menu_text_drawf (vsnprintf + queued line, ungated)"
+0x00453b00,partial,src/menu.c,"batch43: menu quad submit cell UV table menu_quad_cell (pool/blend modes unmodelled)"
+0x00453da0,partial,src/menu.c,"batch43: bordered rectangle menu_border_quads 8 quads 8px border cells 0..7, drawn as selection border"
+0x00452110,partial,src/menu.c,"batch43: modem/serial page idx28 as screen (launch/comport/baud/stop/parity/flow/exit, ranges+defaults evidenced; dial deviation)"
+0x00454070,partial,src/menu.c,"batch43: attract backdrop presets menu_backdrop_preset/camera (6-entry table decoded, orbit r9000/12000)"
+0x00446ab0,partial,src/menu.c,"batch44: orientation basis from three vectors (rows normalised, translation appended; 3x3 compose unmodelled)"
+0x0044e4c0,partial,src/menu.c,"batch44: angle ease-with-wrap (diff/8, min pi/64, cap pi/8, both wrap 2pi); menu_text_ease angle arm wired"
+0x00459c70,partial,src/menu.c,batch44: battlescape mouse anchor sync (centred copy vs mouse-(320,240))
+0x00468c70,partial,src/menu.c,"batch44: intro camera-path waypoint advance (tol 10/0.05, sentinel 1234 loops; waypoint data source unread)"
+0x0046e270,partial,src/menu.c,"batch44: loading fade quads (two 640x240 halves, colour bytes scaled by alpha, gradient corner swap; textured submit is rendering)"
+0x004762a0,partial,src/menu.c,batch44: once-only PLAYER 1/2 banner lines
+0x004261c0,partial,src/sound.c,batch44: music pause/resume toggle (MCI pause/play; gates Ogg render)
+0x004281c0,partial,src/sound.c,"batch44: DirectSound buffer create + 3D QueryInterface (IID 279afa86) credited to sample/voice allocation; COM form unmodelled"
+0x00428230,partial,src/sound.c,batch44: sample struct free credited to sound_sample_free
+0x004287e0,partial,src/sound.c,"batch44: DirectSound buffer Lock/copy/Unlock credited to wav load sample copy"
+0x0048b7b0,partial,src/sound.c,"batch44: named-wav channel buffer create + registry slot credited to sfx registry/voice caps"
+0x0048bb30,partial,src/sound.c,batch44: sound shutdown (stop channels/music, clear init flag; idempotent)
+0x0048be90,partial,src/sound.c,"batch44: SetSpeakerConfig packed geometry<<16|type stored (stereo mixer deviation)"
+0x0043d000,partial,src/input.c,"batch45: input init (DirectInputCreate, slot/key clear) as input_init; SDL device registration"
+0x0043d180,partial,src/input.c,"batch45: joystick enum per-device arm as input_joystick_register (name/caps/force flag); SDL enumeration"
+0x0043d540,partial,src/input.c,"batch45: keyboard create credited vs SDL keyboard + input_keyboard_acquire state"
+0x0043d6c0,partial,src/input.c,"batch45: keyboard acquire (clears key arrays) implemented"
+0x0043d740,partial,src/input.c,"batch45: keyboard unacquire implemented"
+0x0043d890,partial,src/input.c,"batch45: input shutdown (release all devices) as input_shutdown"
+0x0043dac0,partial,src/input.c,"batch45: force effect creation (Bounce/Fire/Explode) credited vs force_capable flag + recorded effect; SDL rumble"
+0x0043def0,partial,src/input.c,"batch45: joystick poll implemented (button 0x80/0x81 bytes, bindings, POV diagonals, deadzoned axes)"
+0x0043e460,partial,src/input.c,"batch45: axis normalise with centre deadzone implemented exactly"
+0x0043e520,partial,src/input.c,"batch45: joystick prepare (axis range/deadzone/acquire) as input_joystick_prepare"
+0x0043e6b0,partial,src/input.c,"batch45: force gain set implemented (clamp 10000, force-capable gate)"
+0x0043e720,partial,src/input.c,"batch45: force effect play implemented (cases 1/2/4/8/0x10/0x20/0x40, magnitude x100 clamp incl. retail quirk); SDL rumble"
+0x0043f0f0,partial,src/input.c,"batch45: force trigger dispatcher implemented (case1 no-op, case2 mag 100, table 0x4b99a4 magnitudes)"
+0x00448c50,partial,src/fileio.c,"batch45: file size via ftell/fseek/restore implemented"
+0x00448ca0,partial,src/fileio.c,"batch45: read file into capped buffer implemented (truncate vs retail fatal, deviation)"
+0x00448dc0,partial,src/fileio.c,"batch45: read exactly N bytes implemented"
+0x00448e80,partial,src/fileio.c,"batch45: write whole file implemented (error return vs retail fatal, deviation)"
+0x00448f10,partial,src/fileio.c,"batch45: read whole file into fresh size+1 NUL-terminated buffer implemented; menu.c uses it"
+0x00402284,partial,src/fileio.c,"batch46: jmp thunk to global.dat exit flush 0x00447470 (census counted thunk as real); flush implemented"
+0x00409d50,partial,src/input.c,"batch46: player input sample credited vs input poll + SDL sampling in main_sdl; demo record/playback (PADn.CTL) unmodelled; reclassified file/io->input"
+0x0043cf10,partial,src/fileio.c,"batch46: formatted whole-file write fileio_writef (400-byte buffer, fps.txt caller)"
+0x00446e90,partial,src/fileio.c,"batch46: debug xcopy gate fileio_debug_copy (flag 0x02000000; no shell-out, deviation)"
+0x00446ef0,partial,src/fileio.c,batch46: fopen wrapper fileio_open
+0x00446f10,partial,src/fileio.c,batch46: fclose wrapper fileio_close
+0x00446f50,partial,src/fileio.c,"batch46: file-size helper duplicate of 0x00448c50, fileio_size"
+0x00447470,partial,src/fileio.c,"batch46: global.dat exit flush fileio_global_flush (dirty bit rewrites 0xa41c header at offset 0, then close)"
+0x004495c0,partial,src/fileio.c,"batch46: config bitfield translate fileio_config_translate (9 toggles + extras, exact bit arms)"
+0x0047db80,partial,src/asc_reader.c,"batch46: nested include push asc_include_push/pop (cap 4, parent ws/comment skip, saved cursor; not yet wired into .odl include directive)"
+0x004878a0,partial,src/env.c,"batch46: lighting transition setup credited vs env ambient/direct/sky transitions (byte colour tables unmodelled); reclassified file/io->rendering"
+0x00487b00,partial,src/snapshot.c,batch57: snapshot dump write vm_snapshot_write full state (own format v2; retail raw 0x81a30-byte dump from 0x54bd60)
+0x004702f0,partial,src/net.c,"batch47: DirectPlay Close wrapper implemented as net_close_session (BYE + handshake clear, socket kept)"
+0x004704b0,partial,src/net.c,"batch47: SetSessionDesc join flag 1 implemented as net_set_joinable(1) (max 8 / player count in desc unmodelled)"
+0x004705e0,partial,src/net.c,"batch47: SetSessionDesc join flag 0 implemented as net_set_joinable(0); wired at countdown expiry, HELLO rejected"
+0x00470710,partial,src/net.c,"batch47: DirectPlay Open host session (desc max 8, flags 0x82) credited vs net_host UDP session (deviation: no DirectPlay)"
+0x00470810,partial,src/net.c,"batch47: EnumPlayers wrapper implemented as net_enum_players roster callback walk"
+0x004709d0,partial,src/net.c,"batch47: DirectPlay-object-exists query implemented as net_session_exists"
+0x004709f0,partial,src/net.c,"batch47: DirectPlay Open join session credited vs net_join UDP session (deviation: no DirectPlay)"
+0x00470af0,partial,src/net.c,"batch47: release both DirectPlay COM objects credited vs net_free (BYE + socket close + state free)"
+0x00471450,partial,src/net.c,"batch47: throttled load pump implemented as net_pump_throttled (0.7 s constants 0x004ad0d0/d4, frame-counted)"
+0x00471590,partial,src/net.c,"batch47: receive pump credited vs receive_all (50-message drain cap kept; bundle flush unmodelled, unbundled deviation)"
+0x004718d0,partial,src/net.c,"batch47: system-message dispatch implemented in PKT_BYE arm (roster deactivate, ghost hp clear, host migration promote; session-lost non-fatal deviation)"
+0x00474520,partial,src/net.c,"batch47: byte 0x6e score request subtype 6 implemented as net_request_scores(reset_timer=1); wired at countdown expiry"
+0x00474590,partial,src/net.c,"batch47: byte 0x4e score request subtype 4 implemented as net_request_scores(0); wired at mission end"
+0x004750a0,partial,src/net.c,"batch47: object-destroyed type 11 send implemented as PKT_DESTROYED scan in net_poll (creation id + net_id + hero)"
+0x004751b0,partial,src/net.c,"batch48: died type-8 send implemented as net_send_died (victim/killer 5-bit fields, killer>0x20 suicide fallback; hero death wired in net_poll, killer from damage hook)"
+0x004753e0,partial,src/net.c,"batch48: bundle 2-byte type-0 unit-dead entry implemented as net_bundle_unit_dead (0x100 cap flush + per-poll flush; receiver destroys replica ghost)"
+0x00476360,partial,src/net.c,"batch48: keepalive type-14 + packets/bytes-per-sec sample + roster stale clear implemented in net_poll (30-frame counted; retail call site debug-overlay gated, ours whenever connected)"
+0x00476da0,partial,src/net.c,"batch48: leave/purge implemented as net_leave_game (BYE, peer roster clear, flags cleared, socket kept; create-page callers)"
+0x00470850,partial,src/net.c,"batch48: EnumSessions implemented as net_enum_sessions UDP broadcast discovery (host answers PKT_SESSION; address-entry join unchanged)"
+0x0049a6b0,partial,src/net.c,"batch48: player-list refresh implemented as net_refresh_players (host re-sends roster, guest requests it)"
+0x0049a850,partial,src/net.c,"batch48: EnumSessions start (count zeroed + timeout 0x90) implemented in net_enum_sessions"
+0x0049a890,partial,src/net.c,"batch48: provider GUID classification implemented as net_provider_from_name (TCP/IP/IPX/modem/serial; GUID mapping inference)"
+0x0049aaf0,partial,src/net.c,"batch48: modem compound-address build implemented as net_modem_address format (dial unmodelled, batch43 deviation)"
+0x0049afc0,partial,src/net.c,"batch48: player-address fetch implemented as net_peer_address (peer ip:port / loopback)"
+0x0049b100,partial,src/net.c,"batch48: DirectPlay create + provider classify credited vs net_host/net_join session create + provider selection (deviation: no DirectPlay)"
+0x0049b1e0,partial,src/net.c,"batch48: join-session wrapper credited vs net_join (reachable from net menu gap code, batch19 dead verdict corrected)"
+0x0049b210,partial,src/net.c,"batch48: switch provider implemented as net_switch_provider (close session, store selection, clear discovery; only TCP/IP transports)"
+0x0049b250,partial,src/net.c,"batch48: free enumeration lists implemented as net_clear_sessions"
+0x0049b3c0,partial,src/net.c,"batch48: reset enumeration implemented as net_reset_enumeration (leave + clear lists + provider reset; CoInitialize/EnumConnections unmodelled)"
+0x00414010,partial,src/render.c,"batch49: render-state subset credited vs software pass state (blend/fog/z-write); D3D machinery"
+0x00414090,partial,src/render.c,"batch49: debug toggles implemented (fill/shade/filter cycles; split-screen/caps-key arms unmodelled)"
+0x004142e0,partial,src/render.c,"batch49: full render-state init credited (fog/blend/cull/filter/fill/shade); stipple patterns unmodelled"
+0x00414850,partial,src/render.c,"batch49: quad-list enqueue cap300 credited vs immediate quad draw; queue/clip flag unmodelled"
+0x004148a0,partial,src/render.c,"batch49: quad-list enqueue cap32 credited vs immediate quad draw; queue/clip flag unmodelled"
+0x004148f0,partial,src/render.c,"batch49: quad-list enqueue cap32 credited vs immediate quad draw; queue/clip flag unmodelled"
+0x00414940,partial,src/render.c,"batch49: quad-list enqueue cap80 credited vs immediate quad draw; queue/clip flag unmodelled"
+0x00414990,partial,src/render.c,"batch49: rect quad submit credited vs software quad draw/clip; execute-buffer machinery"
+0x0041e280,partial,src/render.c,"batch49: clip-vertex interp credited vs near-clip + perspective raster; screen/far planes via bounds/z"
+0x0041e700,partial,src/render.c,"batch49: near-plane clip interp credited vs near-clip; z=1/512 screen scaling equivalent"
+0x0041e900,partial,src/render.c,"batch49: player flash fade implemented (2 entries, byte -0x10 clamp 0)"
+0x0041e9f0,partial,src/render.c,"batch49: viewport/matrix setup credited vs camera basis + focal 512"
+0x0041ebc0,partial,src/render.c,"batch49: texture-memory query credited via caps-decode low-vmem gate; D3D query machinery"
+0x0041ed00,partial,src/render.c,"batch49: capability decode implemented (exact flag arms + disable mask)"
+0x0041ef30,partial,src/render.c,"batch49: caps dump implemented (feature lines + switch/game times)"
+0x0041f530,partial,src/render.c,"batch49: material/execute-buffer release credited vs renderer free paths"
+0x0041f5a0,partial,src/render.c,"batch49: initview credited (defaults fill3/shade2/filter2 now ours); execute buffers machinery"
+0x0041f700,partial,src/render.c,"batch49: material creation credited vs vertex lighting/material colour; D3D material objects machinery"
+0x0041f9c0,partial,src/render.c,"batch49: double-sided material bit2 forcing credited vs cull-disable equivalent"
+0x0041f9f0,partial,src/render.c,"batch49: geometry mirror flipx/flipy/flipz implemented (vertex+normal negate; replaces uv inference)"
+0x0041fb00,partial,src/render.c,"batch49: arena reset credited vs per-frame/level alloc-free"
+0x0046f110,partial,src/render.c,"batch50: byte-field getter credited vs direct field reads in draw code"
+0x0046f1f0,partial,src/render.c,"batch50: D3DApp state reset credited vs renderer/settings init (defaults zero=default)"
+0x0046f310,partial,src/render.c,"batch50: scene begin gate render_scene_begin (nested counter)"
+0x0046f350,partial,src/render.c,"batch50: scene end gate render_scene_end"
+0x0046f390,partial,src/render.c,"batch50: driver pick render_pick_driver (hardware/mode-compat preference -100 sentinel)"
+0x0046f480,partial,src/render.c,"batch50: mark compatible modes render_mark_modes"
+0x0046f510,partial,src/render.c,"batch50: mode pick render_pick_mode (prefers 640x480x16)"
+0x0046f600,partial,src/render.c,"batch50: choose driver/mode render_choose_driver_mode (-24 window -25 any; masks inference)"
+0x0046f950,partial,src/render.c,"batch50: dirty-rect full validate render_dirty_full"
+0x0046f9f0,partial,src/render.c,"batch50: dirty-rect list copy render_dirty_copy"
+0x0046fa60,partial,src/render.c,"batch50: dirty-rect merge render_dirty_merge (>10 collapses to bounding box)"
+0x0046fee0,partial,src/main_sdl.c,"batch50: SetClientSize credited vs SDL window creation/resize (640x480 space)"
+0x004970e0,partial,src/render.c,"batch50: reload texture surface credited vs texture cache load (tex_get)"
+0x00497200,partial,src/render.c,"batch50: get texture handle credited vs cache entry image"
+0x00497290,partial,src/render.c,"batch50: release one texture credited vs cache entry free"
+0x00497300,partial,src/render.c,"batch50: release all textures credited vs tex_cache_free"
+0x00497380,partial,src/render.c,"batch50: load all textures credited vs registry preload + cache (batch42)"
+0x004975a0,partial,src/render.c,"batch50: RGB surface convert render_convert_rgb (8/16/32 alpha-mode arms)"
+0x00497e80,partial,src/render.c,"batch50: palette build render_palette_build (unique colours cap)"
+0x00497f60,partial,src/render.c,"batch50: palettise render_palettise"
+0x00424080,partial,src/main_sdl.c,"batch51: create IDirect3D credited vs SDL/renderer init (COM object machinery)"
+0x004240f0,partial,src/render.c,"batch51: EnumDevices driver enumeration credited vs render_driver_enum_add record fill"
+0x00424160,partial,src/render.c,"batch51: driver enum callback render_driver_enum_add (cap 5 skip-hardware derived flags; bounded copies)"
+0x00424380,partial,src/render.c,"batch51: palettised format pick render_pick_palettised_format (16bit gate)"
+0x004243d0,partial,src/render.c,"batch51: RGB format pick render_pick_rgb_format (565 then 555 counts)"
+0x00424470,partial,src/render.c,"batch51: alpha format pick render_pick_alpha_format (4444 then 1555 counts)"
+0x00424820,partial,src/render.c,"batch51: create D3D device + texture-format enum credited vs renderer init + format picks"
+0x00424ae0,partial,src/render.c,"batch51: restore render state credited vs batch49 state init/defaults"
+0x00424b20,partial,src/main_sdl.c,"batch51: WinMain (d3dmain.c) credited vs SDL app main loop (single-instance/window/frame pump)"
+0x00424fb0,partial,src/main_sdl.c,"batch51: shutdown sequence credited vs SDL app teardown"
+0x00424ff0,partial,src/render.c,"batch51: command-line switches render_parse_switch (full table; wired single-dash in main_sdl)"
+0x00427260,partial,src/render.c,"batch51: WM_SIZE resize decision render_resize_action (min 50 recreate >cur or <half)"
+0x00427650,partial,src/main_sdl.c,"batch51: SetCooperativeLevel credited vs SDL window mode (fullscreen flag state)"
+0x00427720,partial,src/main_sdl.c,"batch51: SetDisplayMode credited vs SDL window size (640x480 space)"
+0x004277c0,partial,src/main_sdl.c,"batch51: RestoreDisplayMode credited vs SDL window teardown"
+0x00427830,partial,src/main_sdl.c,"batch51: get current display mode credited vs SDL window size query"
+0x004278d0,partial,src/render.c,"batch51: clear front/back buffers credited vs framebuffer clear in render_scene"
+0x00427af0,partial,src/render.c,"batch51: display-depth mask render_depth_mask (bpp to 0x4000..0x100 -100 sentinel)"
+0x00427bb0,partial,src/render.c,"batch51: driver dialog selection state render_dialog_preset/result (Win32 dialog unmodelled)"
+0x00427c40,partial,src/render.c,"batch51: mode dialog selection state render_dialog_preset/result (Win32 dialog unmodelled)"
+0x00426480,partial,src/render.c,"batch52: credited: driver enumeration vs render_driver_enum_add record (batch51) + SDL; flags bit2 skip arm"
+0x00426520,partial,src/render.c,"batch52: credited: open driver (DirectDrawCreate by GUID) vs SDL/renderer init"
+0x004265f0,partial,src/render.c,"batch52: display-mode pick render_pick_display_mode (last 640x480x16 wins, default 0)"
+0x00426810,partial,src/render.c,"batch52: create-surface caps render_create_surface_caps (system-memory 0x800)"
+0x00426850,partial,src/render.c,"batch52: surface desc init render_surface_desc_init (0x6c zeroed)"
+0x00426880,partial,src/render.c,"batch52: front/back caps render_surface_caps + size clamp 50; clipper/attach vs SDL framebuffer"
+0x00426d80,partial,src/render.c,"batch52: palette entry flags render_palette_flags (windowed reserve 10+10, fullscreen 1+1)"
+0x00426fa0,partial,src/render.c,"batch52: zbuffer depth/caps render_zbuffer_depth/render_zbuffer_caps"
+0x00422b10,partial,src/render.c,"batch52: wndproc decision render_wndproc_action (paint/move/size/activate/setcursor/minmax/moving/ncpaint)"
+0x00422e10,partial,src/render.c,"batch52: texture registry add render_texreg_add (cap 0x77, load-now arm, bounded name copy)"
+0x00422f40,partial,src/render.c,"batch52: texture handle table swap render_texreg_set_handles (restore 120 / clear count)"
+0x00422fd0,partial,src/render.c,"batch52: state triple set render_state_triple_set"
+0x00423040,partial,src/render.c,"batch52: state triple get render_state_triple_get"
+0x00423070,partial,src/render.c,"batch52: present rects render_present_rects (dirty merge + client origin; flip vs SDL present)"
+0x004233d0,partial,src/render.c,"batch52: clear flags render_clear_flags (third word 3 + param bit1)"
+0x004234a0,partial,src/render.c,"batch52: credited: restore lost surfaces vs SDL framebuffer + texture-cache reload; ours never loses surfaces"
+0x00423660,partial,src/render.c,"batch52: credited: state block pointer vs direct settings/state struct access"
+0x00423680,partial,src/render.c,"batch52: credited: D3DAppDestroy release-all vs SDL teardown"
+0x004237f0,partial,src/render.c,"batch52: HRESULT error strings render_error_string (117-entry extracted table)"
+0x00408080,partial,src/render.c,"batch53: texture register/intern render_tex_register (dedupe, cap 120, alpha-mode promotion, flag bits 3/5)"
+0x00408200,partial,src/render.c,"batch53: texture memory estimate render_tex_estimate (level base, compressed x0x86/100, factor/add arms)"
+0x004082d0,partial,src/render.c,"batch53: texture trim-to-budget render_tex_trim_count"
+0x00408400,partial,src/render.c,"batch53: texture rescue render_tex_rescue (thresholds 255/128/2, quartering, 0xff second pass)"
+0x00408570,partial,src/render.c,"batch53: texture load-all prefix reuse + flag counts; orchestration credited vs tex cache/registry"
+0x004114a0,partial,src/render.c,"batch53: object-tree walk render_obj_walk (cb, children, sibling)"
+0x004114e0,partial,src/render.c,"batch53: draw-list classify render_drawlist_classify (immediate/queue/skip 0xf000)"
+0x00411c30,partial,src/render.c,"batch53: display-object cull decisions implemented; execute-buffer submission credited vs software draw_object"
+0x00413a30,partial,src/render.c,"batch53: cross product render_cross3 (c-b)x(a-b)"
+0x00413e10,partial,src/render.c,"batch53: render-state z off preset render_rs_z (states 7/14 = 0)"
+0x00413e40,partial,src/render.c,"batch53: alpha-blend preset render_rs_alpha_set caps-aware arms"
+0x00413ee0,partial,src/render.c,"batch53: alpha-blend restore preset render_rs_alpha_restore (saved src/dest)"
+0x00413fa0,partial,src/render.c,"batch53: alpha-blend preset always-full arm render_rs_alpha_set"
+0x00421cd0,partial,src/render.c,"batch53: release all textures render_texreg_release_all"
+0x00421d00,partial,src/render.c,"batch53: release textures from index render_texreg_release_from"
+0x00421d60,partial,src/render.c,"batch53: create-device plan render_create_plan; surface/device orchestration credited vs SDL init + batch50-52 helpers"
+0x00425940,partial,src/render.c,"batch53: viewport rect render_viewport_rect; CreateViewport/AddViewport credited vs camera/viewport setup"
+0x00448010,partial,src/render.c,"batch53: sine wave-grid mesh generator render_wave_grid (neighbour-cross normals)"
+0x004484f0,partial,src/render.c,"batch53: hemisphere mesh generator render_hemisphere (pole vertex, v offset 0.4)"
+0x004489b0,partial,src/render.c,"batch53: smooth vertex normals render_smooth_normals (coincident merge dot>0.18, cap 0x400)"
+0x0045cc30,partial,src/render.c,"batch53: quad template setter render_quad_template_set (atlas UV cell, flush decision)"
+0x0045cd40,partial,src/render.c,"batch53: quad template setter second template render_quad_template_set"
+0x0045ce50,partial,src/render.c,"batch53: quad template border variant render_quad_template_set_border"
+0x0040f1a0,partial,src/render.c,"batch54: frame draw orchestrator (split-screen arms, Begin/EndScene, RS presets); equivalent render_scene frame draw"
+0x0040fcb0,partial,src/render.c,"batch54: spatial-grid object walk draw; equivalent flat object draw loop in render_scene"
+0x00412c90,partial,src/render.c,"batch54: vertex transform/project/clip/fog render_project_vertices (focal 512, stale-rhw near arm replicated)"
+0x00415d00,partial,src/render.c,"batch54: text cursor reset render_text_cursor_reset (8,24,0x80af4faf)"
+0x00415dc0,partial,src/render.c,"batch54: glyph emit kerning variant render_glyph_emit"
+0x00416030,partial,src/render.c,"batch54: glyph emit control-char variant render_glyph_emit"
+0x00416250,partial,src/render.c,"batch54: display-text execute-buffer submit; glyph quad generation equivalent to text draw"
+0x00419350,partial,src/render.c,"batch54: fuzzline render_fuzzline_segments/jitter (clamp 4..32, cross jitter x128)"
+0x00419da0,partial,src/render.c,"batch54: polyline ribbon render_ribbon_offset (perpendicular width*rhw*512)"
+0x0041a4b0,partial,src/render.c,"batch54: beam quad render_beam_axis (min projected length 0.6*width*rhw)"
+0x0041ad20,partial,src/render.c,"batch54: displaypcob model submit; equivalent model draw in render_scene"
+0x0041be90,partial,src/render.c,"batch54: frag submit via 0x412c90; equivalent wreck-fragment draw"
+0x0041c310,partial,src/render.c,"batch54: flare candidate list render_flare_candidate/colour (0.915/0.92 thresholds)"
+0x0041de80,partial,src/render.c,"batch54: Sutherland-Hodgman fan clip render_clip_fan (plane order 10/20/08/02/04/01)"
+0x0041e9a0,partial,src/render.c,"batch54: rdtsc pacing calibrate render_pacing_calibrate"
+0x0041f3c0,partial,src/render.c,"batch54: rdtsc pacing init render_pacing_budget (fallback 1000, /30)"
+0x00420230,partial,src/render.c,"batch54: bounding-box mesh render_bbox_mesh (degenerate axis +-48)"
+0x00447a30,partial,src/render.c,"batch54: sphere mesh render_sphere_mesh"
+0x00447e30,partial,src/render.c,"batch54: plane grid mesh render_plane_grid"
+0x0046dab0,partial,src/render.c,"batch54: GetTexturePage render_texture_page"
+0x0046e740,partial,src/render.c,"batch54: menu Begin/EndScene wrapper; equivalent menu frame draw"
+0x0046e900,partial,src/render.c,"batch54: menu camera reset render_menu_camera_reset"
+0x00470040,partial,src/render.c,"batch54: client rect render_client_rect"
+0x004700d0,partial,src/render.c,"batch54: error formatter render_error_format (vsprintf + CRLF)"
+0x00496c40,partial,src/render.c,"batch54: ApplLoadSurface texture upload; equivalent texture load path"
+0x00498090,partial,src/render.c,"batch54: texture surface create/load (square-only, mip, palette arms); equivalent texture load path"
+0x004713d0,partial,src/net.c,"batch55: respawn roster hitpoint clear net_respawn_roster_clear, wired at MP respawn expiry (state-8 flow in src/mdl_vm.c)"

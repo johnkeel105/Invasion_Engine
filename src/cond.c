@@ -161,8 +161,8 @@ int vec_parse_args(const AscArg *args, int nargs, int *index,
         out->kind = VEC_GENERATION_POINT;
         if (!cur_word(&c, "generation") || !cur_word(&c, "point"))
             goto fail;
-        if (!cur_word(&c, "RAND"))
-            cur_word(&c, "rand");
+        if (cur_word(&c, "RAND") || cur_word(&c, "rand"))
+            out->kind = VEC_GENERATION_RAND;
     } else {
         if (!cur_number(&c, &out->v[0]))
             goto fail;
@@ -215,6 +215,13 @@ int vm_vec_resolve(const VecPhrase *v, const VmWorld *w,
     case VEC_GENERATION_POINT:
         if (!w->generation_point ||
             !w->generation_point(w->ctx, out))
+            out[0] = out[1] = out[2] = 0;
+        break;
+    case VEC_GENERATION_RAND:
+        if ((!w->generation_rand ||
+             !w->generation_rand(w->ctx, out)) &&
+            (!w->generation_point ||
+             !w->generation_point(w->ctx, out)))
             out[0] = out[1] = out[2] = 0;
         break;
     case VEC_CLOSEST:

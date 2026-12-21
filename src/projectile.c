@@ -55,9 +55,22 @@ static long fx_rand(Vm *vm)
  * (life--, kind switch); sprites 0x0047d730/0x0047d890.
  * Purely visual. */
 
-int vm_spawn_effect(Vm *vm, int kind, long life,
-                    const double pos[3], const double vel[3],
-                    double scale, unsigned colour)
+void vm_effect_free_fragments(VmEffect *e)
+{
+    free(e->frags);
+    free(e->frag_verts);
+    free(e->frag_vels);
+    free(e->frag_faces);
+    e->frags = NULL;
+    e->frag_verts = e->frag_vels = NULL;
+    e->frag_faces = NULL;
+    e->nfrags = e->nfrag_verts = e->nfrag_faces = 0;
+}
+
+static int spawn_effect_slot(Vm *vm, int kind, long life,
+                             const double pos[3],
+                             const double vel[3], double scale,
+                             unsigned colour)
 {
     int i, slot = -1;
     VmEffect *e;
@@ -69,9 +82,10 @@ int vm_spawn_effect(Vm *vm, int kind, long life,
         }
     }
     if (slot < 0)
-        return 0;
+        return -1;
     vm->effect_next = (slot + 1) % VM_EFFECT_POOL;
     e = &vm->effects[slot];
+    vm_effect_free_fragments(e);
     memset(e, 0, sizeof *e);
     e->active = 1;
     e->kind = kind;
@@ -83,7 +97,73 @@ int vm_spawn_effect(Vm *vm, int kind, long life,
     e->scale = scale;
     e->colour = colour;
     vm->stats.effects_spawned++;
-    return 1;
+    return slot;
+}
+
+int vm_spawn_effect(Vm *vm, int kind, long life,
+                    const double pos[3], const double vel[3],
+                    double scale, unsigned colour)
+{
+    return spawn_effect_slot(vm, kind, life, pos, vel, scale,
+                             colour) >= 0;
+}
+
+/* Nearest live projectile 0x004792c0 (batch 35): scan
+ * the 40-record pool for lifetime nonzero, nearest
+ * squared distance under 1e8.  Retail consumer is the
+ * object-update body states 10-12 (missile tracking);
+ * that consumer is unmodelled here. */
+VmProjectile *vm_nearest_projectile(Vm *vm,
+                                    const double pos[3])
+{
+    VmProjectile *best = NULL;
+    double best_d = 1e8;
+    int i;
+    for (i = 0; i < VM_PROJECTILE_POOL; i++) {
+        VmProjectile *p = &vm->projectiles[i];
+        double dx, dy, dz, dist;
+        if (!p->active || p->lifetime == 0)
+            continue;
+        dx = p->pos[0] - pos[0];
+        dy = p->pos[1] - pos[1];
+        dz = p->pos[2] - pos[2];
+        dist = dx * dx + dy * dy + dz * dz;
+        if (dist < best_d) {
+            best = p;
+            best_d = dist;
+        }
+    }
+    return best;
+}
+
+/* SMART multi-fire 0x00479690 (batch 35): for every
+ * enemy body (retail: the 32 player slots, faction
+ * short differs, invulnerable flag clear) spawn weapon
+ * 18 SATLASER2 at the body position 500 above it,
+ * direction (0,1,0) down onto it.  Our object list
+ * replaces the slot array, capped at 32 spawns. */
+void vm_smart_fire(Vm *vm, VmObject *shooter)
+{
+    VmObject *o;
+    int side = vm_object_side(shooter), spawned = 0;
+    double dir[3] = { 0, 1, 0 };
+    for (o = vm->objects; o && spawned < 32; o = o->next) {
+        double pos[3];
+        if (o == shooter || o->destroyed || o->dying ||
+            o->invulnerable)
+            continue;
+        if (side && vm_object_side(o) == side)
+            continue;
+        if (!side && !o->hero)
+            continue;
+        pos[0] = o->pos[0];
+        pos[1] = o->pos[1] - 500;
+        pos[2] = o->pos[2];
+        if (vm_spawn_projectile_weapon(vm, shooter,
+                                       "SATLASER2", pos,
+                                       dir, NULL))
+            spawned++;
+    }
 }
 
 int vm_spawn_sprite(Vm *vm, int kind, long life,
@@ -117,6 +197,164 @@ int vm_spawn_sprite(Vm *vm, int kind, long life,
     return slot + 1; /* batch 25: caller may set vel/growth */
 }
 
+/* Batch 31 wreck fragments (docs/CORE.md).  Basis rows in
+ * position space, same convention as
+ * vm_object_local_to_world: right, down (-up), forward. */
+static void effect_basis_from_object(VmEffect *e,
+                                     const VmObject *obj)
+{
+    double right[3];
+    int i;
+    right[0] = obj->up[1] * obj->forward[2] -
+               obj->up[2] * obj->forward[1];
+    right[1] = obj->up[2] * obj->forward[0] -
+               obj->up[0] * obj->forward[2];
+    right[2] = obj->up[0] * obj->forward[1] -
+               obj->up[1] * obj->forward[0];
+    for (i = 0; i < 3; i++) {
+        e->basis[i] = right[i];
+        e->basis[3 + i] = -obj->up[i];
+        e->basis[6 + i] = obj->forward[i];
+    }
+    e->basis[1] = -e->basis[1];
+    e->basis[4] = -e->basis[4];
+    e->basis[7] = -e->basis[7];
+}
+
+static void basis_apply(const double basis[9],
+                        const double local[3], double out[3])
+{
+    int i;
+    for (i = 0; i < 3; i++)
+        out[i] = basis[i] * local[0] + basis[3 + i] * local[1] +
+                 basis[6 + i] * local[2];
+}
+
+/* Retail triangle subdivision 0x0040c720: a face becomes a
+ * debris record when both checked squared edges lie in
+ * [196, 35344] (14..188 units); a longer edge splits at its
+ * midpoint and recurses.  Total records cap 0x155 = 341
+ * (0x0040cd30).  Local verts are (v - centroid) * 1.3 and
+ * velocity is the basis-transformed centroid normalised
+ * times (20, 30, 20) — outward from the model centre.
+ * Retail centroid y uses v0.x in place of v0.y (kept). */
+#define VM_FRAG_CAP 341
+static void shatter_tri(VmEffect *e, const double a[3],
+                        const double b[3], const double c[3],
+                        int depth)
+{
+    double d01 = 0, d12 = 0, cen[3], vel[3], len;
+    VmFragment *f;
+    int i;
+    if (e->nfrags >= VM_FRAG_CAP || depth > 8)
+        return;
+    for (i = 0; i < 3; i++) {
+        d01 += (a[i] - b[i]) * (a[i] - b[i]);
+        d12 += (b[i] - c[i]) * (b[i] - c[i]);
+    }
+    if (d01 < 196 || d12 < 196)
+        return;
+    if (d01 > 35344 || d12 > 35344) {
+        double m[3];
+        if (d01 > 35344) {
+            for (i = 0; i < 3; i++)
+                m[i] = (a[i] + b[i]) * 0.5;
+            shatter_tri(e, a, m, c, depth + 1);
+            shatter_tri(e, m, b, c, depth + 1);
+        } else {
+            for (i = 0; i < 3; i++)
+                m[i] = (b[i] + c[i]) * 0.5;
+            shatter_tri(e, a, b, m, depth + 1);
+            shatter_tri(e, a, m, c, depth + 1);
+        }
+        return;
+    }
+    f = &e->frags[e->nfrags++];
+    cen[0] = (a[0] + b[0] + c[0]) * 0.3333;
+    cen[1] = (a[0] + b[1] + c[1]) * 0.3333; /* retail quirk */
+    cen[2] = (a[2] + b[2] + c[2]) * 0.3333;
+    basis_apply(e->basis, cen, vel);
+    for (i = 0; i < 3; i++)
+        f->pos[i] = e->pos[i] + vel[i];
+    len = vlen(vel);
+    if (len == 0)
+        len = 1e-5;
+    f->vel[0] = vel[0] / len * 20;
+    f->vel[1] = vel[1] / len * 30;
+    f->vel[2] = vel[2] / len * 20;
+    {
+        const double *src[3] = { a, b, c };
+        for (i = 0; i < 3; i++) {
+            double local[3], world[3];
+            int j;
+            for (j = 0; j < 3; j++)
+                local[j] = (src[i][j] - cen[j]) * 1.3;
+            basis_apply(e->basis, local, world);
+            for (j = 0; j < 3; j++)
+                f->v[i][j] = world[j];
+        }
+    }
+}
+
+/* Retail 0x0040cd30: shatter the wreck model faces.
+ * Models with >= 0x17d faces step every second face. */
+static void build_shatter(VmEffect *e, const IanModel *model)
+{
+    int step = model->nfaces < 0x17d ? 1 : 2;
+    int i;
+    e->frags = malloc(sizeof(VmFragment) * VM_FRAG_CAP);
+    if (!e->frags)
+        return;
+    e->nfrags = 0;
+    for (i = 0; i < model->nfaces && e->nfrags < VM_FRAG_CAP;
+         i += step) {
+        const IanFace *face = &model->faces[i];
+        double v[3][3];
+        int j, ok = 1;
+        for (j = 0; j < 3; j++) {
+            int idx = face->index[j];
+            if (idx < 0 || idx >= model->nverts)
+                ok = 0;
+            else
+                memcpy(v[j], model->verts[idx].pos,
+                       sizeof v[j]);
+        }
+        if (ok)
+            shatter_tri(e, v[0], v[1], v[2], 0);
+    }
+}
+
+/* Retail 0x0040c470: copy the whole model; each vertex gets
+ * a random velocity ((rand&0x1f)*0.15, -(rand&0x3f)*0.15,
+ * (rand&0x1f)*0.15) — x/z positive-only in retail. */
+static void build_vertex_wreck(Vm *vm, VmEffect *e,
+                               const IanModel *model)
+{
+    int i;
+    e->frag_verts = malloc(sizeof(double) * 3 *
+                           (size_t)model->nverts);
+    e->frag_vels = malloc(sizeof(double) * 3 *
+                          (size_t)model->nverts);
+    e->frag_faces = malloc(sizeof(int[3]) *
+                           (size_t)model->nfaces);
+    if (!e->frag_verts || !e->frag_vels || !e->frag_faces) {
+        vm_effect_free_fragments(e);
+        return;
+    }
+    e->nfrag_verts = model->nverts;
+    e->nfrag_faces = model->nfaces;
+    for (i = 0; i < model->nverts; i++) {
+        memcpy(e->frag_verts + i * 3, model->verts[i].pos,
+               sizeof(double) * 3);
+        e->frag_vels[i * 3] = (fx_rand(vm) & 0x1f) * 0.15;
+        e->frag_vels[i * 3 + 1] = -(fx_rand(vm) & 0x3f) * 0.15;
+        e->frag_vels[i * 3 + 2] = (fx_rand(vm) & 0x1f) * 0.15;
+    }
+    for (i = 0; i < model->nfaces; i++)
+        memcpy(e->frag_faces[i], model->faces[i].index,
+               sizeof(int[3]));
+}
+
 void vm_update_effects(Vm *vm)
 {
     int i, j;
@@ -126,9 +364,48 @@ void vm_update_effects(Vm *vm)
             continue;
         if (--e->life <= 0) {
             e->active = 0;
+            vm_effect_free_fragments(e);
             continue;
         }
         switch (e->kind) {
+        case 4: {
+            /* Shatter update 0x0040cee0: fragments fly,
+             * gravity on vel.y, local verts shrink 0.97;
+             * a smoke sprite from every 128th fragment. */
+            int k;
+            for (k = 0; k < e->nfrags; k++) {
+                VmFragment *f = &e->frags[k];
+                int a, b;
+                for (j = 0; j < 3; j++)
+                    f->pos[j] += f->vel[j];
+                f->vel[1] += vm->gravity;
+                if (((k + (int)vm->framecount) & 0x7f) == 0)
+                    vm_spawn_sprite(vm, 1, 14, f->pos, 220,
+                                    0x80404040u);
+                for (a = 0; a < 3; a++)
+                    for (b = 0; b < 3; b++)
+                        f->v[a][b] *= 0.97;
+            }
+            break;
+        }
+        case 5: {
+            /* Vertex-wreck update 0x0040c680: verts above
+             * y=-10 (model space) integrate; vel.y eases
+             * down (+0.981/frame) while below 96. */
+            int k;
+            for (k = 0; k < e->nfrag_verts; k++) {
+                double *p = e->frag_verts + k * 3;
+                double *v = e->frag_vels + k * 3;
+                if (p[1] < -10) {
+                    p[0] += v[0];
+                    p[2] += v[2];
+                    p[1] += v[1];
+                    if (v[1] < 96)
+                        v[1] += 0.981;
+                }
+            }
+            break;
+        }
         case 0: case 6: case 1: case 2:
             /* Ballistic debris/fireball; kind 1 leaves a
              * smoke sprite each frame (0x0047ce30). */
@@ -172,6 +449,15 @@ void vm_update_effects(Vm *vm)
         if (s->growth != 0 && s->growth != 1)
             s->size *= s->growth;
         s->rot += s->rot_rate;
+        /* Sprite tick 0x0047daa0 (batch 30): animated
+         * sprites advance type/cell every frame_period
+         * frames (retail stage +0x9c != 14 gate; spawns
+         * 0x0047d4e0/0x0047d600 arm stage 14 = static).
+         * Retail per-sprite callback (+0xac) unmodelled. */
+        if (s->frame_period > 0 && --s->frame_timer <= 0) {
+            s->cell++;
+            s->frame_timer = s->frame_period;
+        }
     }
 }
 
@@ -212,9 +498,21 @@ void vm_explode_object(Vm *vm, VmObject *obj)
     {
         int airborne_big = scale > 600 && vy_base == -96 &&
                            !obj->hero;
-        vm_spawn_effect(vm, airborne_big ? 5 : 4,
-                        airborne_big ? 80 : 72, obj->pos,
-                        obj->vel, scale, 0x80808080u);
+        int slot = spawn_effect_slot(vm, airborne_big ? 5 : 4,
+                                     airborne_big ? 80 : 72,
+                                     obj->pos, obj->vel, scale,
+                                     0x80808080u);
+        /* Batch 31: build the retail wreck geometry —
+         * kind 4 face shatter 0x0040cd30, kind 5 vertex
+         * explode 0x0040c470 — when the type has a model. */
+        if (slot >= 0 && obj->type && obj->type->has_model) {
+            VmEffect *e = &vm->effects[slot];
+            effect_basis_from_object(e, obj);
+            if (airborne_big)
+                build_vertex_wreck(vm, e, &obj->type->model);
+            else
+                build_shatter(e, &obj->type->model);
+        }
         if (!airborne_big)
             vm_spawn_sprite(vm, 1, 10, obj->pos,
                             400 + 3 * scale / 0.6, 0xc0808080u);
@@ -586,8 +884,8 @@ static int projectile_collide(Vm *vm, VmProjectile *p,
     double best_t = 2;
     for (o = vm->objects; o; o = o->next) {
         double radius, t;
-        if (o == p->shooter || o->destroyed || o->inert ||
-            o->no_collision)
+        if (o == p->shooter || o->destroyed || o->dying ||
+            o->inert || o->no_collision)
             continue;
         /* Retail 0x0047afa0: same side short (+200) never hits;
          * pool/effect bodies carry flag 0x80 and are skipped —
@@ -865,6 +1163,66 @@ void vm_update_projectiles(Vm *vm)
                                     -p->vel[j] * 0.16;
                     }
                 }
+            } else if (strcmp(wn, "BOMB1") == 0 ||
+                       strcmp(wn, "BOMB 1") == 0) {
+                /* 0x00477ae0: gravity while vy < 400
+                 * (terminal), ground snap -25. */
+                if (p->vel[1] < 400.0)
+                    p->vel[1] += vm->gravity;
+                if (grounded) {
+                    p->pos[1] = ground - 25;
+                    p->lifetime = 1;
+                }
+            } else if (strcmp(wn, "PLASMA BOLT 1") == 0 ||
+                       strcmp(wn, "PLASMA BOLT 4") == 0 ||
+                       strcmp(wn, "SPARK2") == 0 ||
+                       strcmp(wn, "SPARK3") == 0 ||
+                       strcmp(wn, "SPARK4") == 0) {
+                /* 0x00477e60: spin 0.10471976/frame; ground
+                 * snap -10, sprite size 88 life 12 (colour
+                 * inference), light 400/550/150 range
+                 * 5000. */
+                p->spin += 0.10471976;
+                if (grounded) {
+                    p->pos[1] = ground - 10;
+                    vm_spawn_sprite(vm, 0, 12, p->pos, 88,
+                                    0xc0808080u);
+                    p->lifetime = 1;
+                    vm_add_point_light(vm, p->pos, 400, 550,
+                                       150, 5000);
+                }
+            } else if (strcmp(wn, "TRACER SHOT 1") == 0) {
+                /* Gap behaviour 0x004784c0 via velocity
+                 * re-aim 0x004779c0 (basis shear helpers
+                 * 0x004467f0/0x00446870): direction rotates
+                 * 0.18 rad/frame, speed preserved; ground
+                 * snap -96; sprite size 18 + light
+                 * 300/200/100 range 3000 each frame.
+                 * Rotation axis (horizontal perpendicular)
+                 * is inference — retail rotates the body
+                 * basis. */
+                double axis[3] = { -p->vel[2], 0, p->vel[0] };
+                double alen = vlen(axis);
+                if (alen > 1) {
+                    double c = cos(0.18), s = sin(0.18), v[3];
+                    int j;
+                    for (j = 0; j < 3; j++)
+                        axis[j] /= alen;
+                    v[0] = axis[1] * p->vel[2] -
+                           axis[2] * p->vel[1];
+                    v[1] = axis[2] * p->vel[0] -
+                           axis[0] * p->vel[2];
+                    v[2] = axis[0] * p->vel[1] -
+                           axis[1] * p->vel[0];
+                    for (j = 0; j < 3; j++)
+                        p->vel[j] = p->vel[j] * c + v[j] * s;
+                }
+                if (grounded)
+                    p->pos[1] = ground - 96;
+                vm_spawn_sprite(vm, 0, 3, p->pos, 18,
+                                0xc0c0c0c0u);
+                vm_add_point_light(vm, p->pos, 300, 200, 100,
+                                   3000);
             } else if (grounded) {
                 p->lifetime = 1;
             }

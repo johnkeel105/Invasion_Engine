@@ -1,0 +1,2 @@
+address,proposed_area,tier,evidence
+0x0044ed40,menu/ui,batch40-behaviour,"menu text hover highlight: 17 menu-page callers, mouse-y row takes highlight colour bytes, fade gate DAT_004d74bc"

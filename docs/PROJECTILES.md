@@ -92,7 +92,8 @@ projectiles). For each live pool record, in this order:
    the expire fn (+0x28) runs (bomb/spark spawners:
    `0x00477b70`/`0x00477ca0`/`0x00477d80` spawn 6 SPARK3/4,
    satellite weapons call the splash spawners
-   `0x00479510`/`0x00479690`/`0x00479750`).
+   `0x00479510`/`0x00479750`; `0x00479690` is the SMART
+   multi-fire, batch 35).
 3. Position += velocity (once per frame, no drag/gravity
    in the common path).
 4. Collision `0x0047b900`: spatial-grid neighbourhood

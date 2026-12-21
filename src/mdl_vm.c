@@ -306,6 +306,8 @@ int vm_compile_mdl(Vm *vm, const AscResult *mdl)
 static VmTaskNode *task_node_new(const AscCommand *cmd)
 {
     VmTaskNode *node = calloc(1, sizeof *node);
+    if (node)
+        node->powerup_kind = -1;
     node->cmd = cmd;
     node->line = cmd ? cmd->line : 0;
     return node;
@@ -684,6 +686,81 @@ static int w_generation_point(void *ctx, double out[3])
     return 1;
 }
 
+/* Batch 36: human player-slot scans.  Retail slots are
+ * 32 records at 0x00502a60 (alive bit, side pointer == 1,
+ * type flag bit0); ours are hero objects (hero 1/2, plus
+ * net ghosts with hero set).  0x00471360 counts them
+ * (mode 900 counts every alive slot); 0x00471210 returns
+ * the next one round-robin from a persistent cursor;
+ * 0x00471280 returns the cursor slot if still valid, else
+ * the next (startnetbaddie spawn centre). */
+static int human_count(Vm *vm)
+{
+    VmObject *o;
+    int n = 0;
+    for (o = vm->objects; o; o = o->next)
+        if (o->hero && !o->destroyed)
+            n++;
+    return n;
+}
+
+static VmObject *human_next(Vm *vm, int keep_current)
+{
+    VmObject *o;
+    int seen = 0, total = human_count(vm);
+    if (total == 0)
+        return NULL;
+    if (keep_current) {
+        for (o = vm->objects; o; o = o->next)
+            if (o->hero && !o->destroyed) {
+                if (seen == vm->human_slot_next % total)
+                    return o;
+                seen++;
+            }
+    }
+    vm->human_slot_next = (vm->human_slot_next + 1) % total;
+    for (o = vm->objects; o; o = o->next)
+        if (o->hero && !o->destroyed) {
+            if (seen == vm->human_slot_next)
+                return o;
+            seen++;
+        }
+    return NULL;
+}
+
+/* "at generation point RAND" (vector case 11): centre on
+ * the next human slot when more than one human is present
+ * (retail also gates on the multiplayer flag), else the
+ * hero; random XZ direction at radius 7000, clamped to
+ * [27000, 331400] on both axes, y = ground - 700. */
+static int w_generation_rand(void *ctx, double out[3])
+{
+    Vm *vm = ctx;
+    VmObject *centre = NULL;
+    double dx, dz, len;
+    if (human_count(vm) != 1)
+        centre = human_next(vm, 0);
+    if (!centre)
+        centre = human_next(vm, 1);
+    if (!centre)
+        centre = vm->hero;
+    if (!centre)
+        return w_generation_point(ctx, out);
+    dx = (double)w_rand(ctx) * 2.0 - 16384.0;
+    dz = (double)w_rand(ctx) * 2.0 - 16384.0;
+    len = sqrt(dx * dx + dz * dz);
+    if (len < 1)
+        len = 1;
+    out[0] = centre->pos[0] + dx / len * 7000.0;
+    out[2] = centre->pos[2] + dz / len * 7000.0;
+    if (out[0] < 27000.0) out[0] = 27000.0;
+    if (out[0] > 331400.0) out[0] = 331400.0;
+    if (out[2] < 27000.0) out[2] = 27000.0;
+    if (out[2] > 331400.0) out[2] = 331400.0;
+    out[1] = vm_ground_height_objects(vm, out[0], out[2]) - 700.0;
+    return 1;
+}
+
 static int w_camera(void *ctx, double out[3])
 {
     Vm *vm = ctx;
@@ -715,6 +792,7 @@ VmWorld vm_default_world(Vm *vm)
     w.me_position = w_me;
     w.ground_height = w_ground;
     w.generation_point = w_generation_point;
+    w.generation_rand = w_generation_rand;
     w.camera_position = w_camera;
     return w;
 }
@@ -759,6 +837,8 @@ static VmWorld effective_world(Vm *vm)
             merged.ground_height = w.ground_height;
         if (!merged.generation_point)
             merged.generation_point = w.generation_point;
+        if (!merged.generation_rand)
+            merged.generation_rand = w.generation_rand;
         if (!merged.camera_position)
             merged.camera_position = w.camera_position;
         if (!merged.ctx)
@@ -1112,6 +1192,12 @@ static int execute_command(Vm *vm, const AscCommand *cmd,
             }
             vm->hero = o;
             o->hero = 1;
+            /* Retail restores the saved hero body state
+             * into the pending global on swap; the next
+             * frame's broadcast 0x0042a030 applies it
+             * (batch 37, wiring inference). */
+            if (o->body_state >= 2 && o->body_state <= 11)
+                vm->pending_player_state = o->body_state;
         }
         return 1;
     }
@@ -1386,6 +1472,15 @@ static int execute_command(Vm *vm, const AscCommand *cmd,
             object->fixed_offset[1] = v.v[1];
             object->fixed_offset[2] = v.v[2];
             vec_phrase_clear(&v);
+        }
+        /* fixed_to tail 0x00488600: copy the master's
+         * side onto the attached subtree (batch 37). */
+        {
+            VmObject *master =
+                vm_find_label(vm, object->fixed_to);
+            if (master && master != object)
+                vm_propagate_side(vm, object,
+                                  vm_object_side(master));
         }
         return 1;
     }
@@ -1985,12 +2080,48 @@ static int step_task_node(Vm *vm, VmObject *obj, VmTaskNode *node,
 /* ------------------------------------------------------------------ */
 /* VM lifecycle */
 
+int vm_select_difficulty(int mode, int menu_difficulty,
+                         int hard_flag, int force_hard)
+{
+    /* 0x004493e0: DAT_004d59bc mode, DAT_004d6994 bit0x40
+     * hard flag, DAT_004d699c bit0 force-hard,
+     * DAT_004d69b0 menu difficulty.  The companion flag
+     * DAT_004efb2c is not modelled (no reader found). */
+    if (mode != 1)
+        return 1;
+    if (hard_flag)
+        return 2;
+    if (!force_hard) {
+        if (menu_difficulty < 0)
+            return 0;
+        if (menu_difficulty > 2)
+            return 2;
+        return menu_difficulty;
+    }
+    return 2;
+}
+
+double vm_difficulty_factor(const Vm *vm)
+{
+    static const double table[3] = { 1.35, 1.1, 1.0 };
+    int d = vm->difficulty;
+    if (d < 0)
+        d = 0;
+    if (d > 2)
+        d = 2;
+    return table[d];
+}
+
 void vm_init(Vm *vm, VmTypes *types)
 {
     memset(vm, 0, sizeof *vm);
     vm->types = types;
     vm->rand_state = 1;
     vm->next_object_id = 1;
+    vm->difficulty = 1; /* retail non-campaign default */
+    vm->lives = 3;      /* inference: initial lives write
+                           not located (struct-pointer or
+                           config load); EXTRA adds more */
     vm->gravity = 2.2; /* africa_action.mdl value; missions set */
     vm->drag_coeff = 0;
     vm->camera.forward[2] = 1;
@@ -2050,11 +2181,71 @@ void vm_free(Vm *vm)
     for (i = 0; i < vm->nrefuel_pads; i++)
         free(vm->refuel_pads[i]);
     free(vm->refuel_pads);
+    for (i = 0; i < VM_EFFECT_POOL; i++)
+        vm_effect_free_fragments(&vm->effects[i]);
     vm_terrain_free(vm);
     vm_present_free(vm);
     vm_env_free(vm);
     free(vm->app_root);
     memset(vm, 0, sizeof *vm);
+}
+
+
+/* Player-body state broadcast, retail 0x0042a030
+ * (batch 37; called at the head of the per-frame body
+ * update 0x0042a410).  A pending state (global
+ * 0x00f2dcc8, written from the saved hero state on
+ * hero swap) maps 2->2, 3->1, 4->4, 5->5, 6->7,
+ * 7->98 (cockpit camera 0x00429e60), 8->11, 9->10,
+ * 10->12, 11->99 (state 13) — the 8/9/10/11 arms are
+ * gated on options flag bit 0x20 in retail (unmodelled;
+ * applied unconditionally here, inference).  The mapped
+ * state is applied to every player body whose current
+ * state is not 14, 3 or 8, with spin 0.025 (state 13:
+ * 0.02, previous state saved unless 9).  Retail's first
+ * block (run the VM walker and copy the hero basis to
+ * the camera globals when player slot 0 has no state)
+ * is subsumed by our frame step, which always steps
+ * the VM and camera.  Returns mapped state or -1. */
+int vm_player_state_broadcast(Vm *vm, int pending)
+{
+    int mapped;
+    VmObject *o;
+    switch (pending) {
+    case 2: mapped = 2; break;
+    case 3: mapped = 1; break;
+    case 4: mapped = 4; break;
+    case 5: mapped = 5; break;
+    case 6: mapped = 7; break;
+    case 7: mapped = 98; break;
+    case 8: mapped = 11; break;
+    case 9: mapped = 10; break;
+    case 10: mapped = 12; break;
+    case 11: mapped = 99; break;
+    default: return -1;
+    }
+    for (o = vm->objects; o; o = o->next) {
+        if (!o->hero && o->player_index < 0)
+            continue;
+        if (o->body_state == 14 || o->body_state == 3 ||
+            o->body_state == 8)
+            continue;
+        if (mapped == 98) {
+            /* cockpit camera for this body */
+            vm->camera.mode = 1;
+            vm->camera.attached = o;
+        } else if (mapped == 99) {
+            if (o->body_state != 13 && o->body_state != 9)
+                o->body_state_prev = o->body_state;
+            o->body_state = 13;
+            o->body_spin = 0.02;
+        } else {
+            o->body_state = mapped;
+            o->body_state_prev = mapped;
+            o->body_spin = 0.025;
+        }
+    }
+    return mapped;
 }
 
 void vm_step_frame(Vm *vm)
@@ -2064,6 +2255,11 @@ void vm_step_frame(Vm *vm)
     const long budget = 100000;
     vm->framecount++;
     vm->stats.frames_run++;
+    if (vm->pending_player_state) {
+        vm_player_state_broadcast(vm,
+                                  vm->pending_player_state);
+        vm->pending_player_state = 0;
+    }
     vm_present_step(vm);
     vm_env_step(vm); /* lighting/sky transitions + trails */
     if (vm->timer > 0)
@@ -2108,7 +2304,7 @@ void vm_step_frame(Vm *vm)
         step_task_list(vm, vm->hero, &vm->camera_task, 0);
     }
     for (o = vm->objects; o; o = o->next) {
-        if (o->destroyed || !o->task)
+        if (o->destroyed || o->dying || !o->task)
             continue;
         vm->current = o;
         if (step_task_list(vm, o, &o->task, 0))
@@ -2171,12 +2367,14 @@ void vm_step_frame(Vm *vm)
      * 0x0042a410 -> dynamics dispatch 0x00435930), then
      * projectiles (0x00479380; both called from the frame
      * function 0x0043f7d0, order between them inferred). */
+    vm_dying_step(vm); /* sink/fall death handlers */
     vm_integrate_all(vm);
     /* Operate callbacks (batch 25; retail scene/grid update
      * order vs dynamics is inferred). */
     vm_operate_step(vm);
     vm_update_projectiles(vm);
     vm_update_effects(vm);
+    vm_respawn_step(vm);
     vm_camera_update(vm);
 }
 
@@ -2255,4 +2453,232 @@ int vm_attach_task_text(Vm *vm, VmObject *obj, const char *text)
         ncache++;
     }
     return 0;
+}
+
+/* Debug stats overlay (retail 0x004213a0, batch 39):
+ * debug-flag-gated text lines drawn over the scene
+ * (cdtrack / instructions / script labels / script data
+ * free / bonus / extra places / new conditions / total
+ * bads / build date, plus render and network sections).
+ * Ours emits the counters we track, in retail line
+ * shape; render/network sections are unmodelled.
+ * Side hitpoint totals (retail 0x0047a150, batch 40):
+ * sum of body hp over alive typed bodies per side,
+ * refreshed every 16 frames in retail; ours computes
+ * on demand.  Our side 2 reads as human, side 1 as
+ * alien (retail side ids are globals; inference).
+ * The "remain" figure is the same live sum; retail's
+ * paired total is unmodelled. */
+int vm_debug_stats(Vm *vm, char *buf, unsigned long size)
+{
+    VmObject *o;
+    long objects = 0, bads = 0;
+    long hp_human = 0, hp_alien = 0;
+    int n;
+    for (o = vm->objects; o; o = o->next) {
+        int side;
+        if (o->destroyed)
+            continue;
+        objects++;
+        if (o->team_gate & 0x400)
+            bads++;
+        side = vm_object_side(o);
+        if (o->type && o->hitpoints > 0) {
+            if (side == 2)
+                hp_human += o->hitpoints;
+            else if (side == 1)
+                hp_alien += o->hitpoints;
+        }
+    }
+    n = snprintf(buf, size,
+                 "cdtrack %d\n"
+                 "instructions %ld\n"
+                 "human hitpoints %ld remain %ld\n"
+                 "alien hitpoints %ld remain %ld\n"
+                 "bonus %ld remain %ld\n"
+                 "extra places %ld\n"
+                 "total bads %ld\n"
+                 "objects %ld frame %ld\n"
+                 "Tue Apr 14 17:01:06 1998\n",
+                 vm->present.cd_track,
+                 vm->stats.instructions_executed,
+                 hp_human, hp_human,
+                 hp_alien, hp_alien,
+                 vm->present.score, vm->lives,
+                 vm->stats.powerups_collected, bads,
+                 objects, vm->framecount);
+    return n < 0 ? 0 : n;
+}
+
+/* Hero respawn point (retail 0x004849d0, batch 40):
+ * called from the per-frame unit update state 8
+ * (0x0042a410) when more than one human is present.
+ * Centre is the next human slot, re-rolled once when it
+ * lands on the respawning player; offset is a random
+ * XZ direction (rand - 16384 per axis, normalised)
+ * times 7000; y is the wide ground height - 1100.
+ * Our human slots are hero objects (batch 36), so the
+ * re-roll compares against the local hero. */
+int vm_respawn_point(Vm *vm, double out[3])
+{
+    VmObject *centre = human_next(vm, 0);
+    double dx, dz, len;
+    if (centre && vm->hero && centre == vm->hero)
+        centre = human_next(vm, 0);
+    if (!centre || centre == vm->hero)
+        return 0;
+    dx = (double)w_rand(vm) * 2.0 - 16384.0;
+    dz = (double)w_rand(vm) * 2.0 - 16384.0;
+    len = sqrt(dx * dx + dz * dz);
+    if (len < 1)
+        len = 1;
+    out[0] = centre->pos[0] + dx / len * 7000.0;
+    out[2] = centre->pos[2] + dz / len * 7000.0;
+    out[1] = vm_ground_height_wide(vm, out[0], out[2]) - 1100.0;
+    return 1;
+}
+
+/* Respawn/death flow (batch 55), from destroy cleanup
+ * 0x0042ecc0 + per-player update 0x0042a410 case 8
+ * (objdump-verified where Ghidra dropped arguments):
+ *
+ * Death entry (hero body destroyed, or a critical
+ * group/subgroup wiped): player state = 8, countdown
+ * 0x96 = 150 frames, death position stored, camera
+ * orbit radius 600 (0x44160000).  Single player also
+ * decrements lives (player +0x4) unless the INF LIVES
+ * cheat bit (0x005cd7a0 bit2) is set, and clears the
+ * invulnerability timer (+0x6).  The multiplayer hero
+ * arms (0x42ef08/0x42f010) touch neither lives nor
+ * the timer; the critical-wipe arms decrement then
+ * zero lives in multiplayer.
+ *
+ * Expiry (countdown reaches 0):
+ * - single player, lives != 0: snapshot reload
+ *   0x00487770 (score/lives preserved across it, hero
+ *   hp restored to type max) and return — the phase
+ *   restarts from phasestart.  Ours emits
+ *   PRES_RESPAWN_RELOAD for the app to restart the
+ *   level (own-format snapshot, named deviation).
+ * - single player, lives == 0: DAT_004d59bc = 0,
+ *   game over.
+ * - multiplayer, lives == 0: game-timer globals
+ *   0x004d6b28/0x004d6b2c cleared, no respawn.
+ * - multiplayer, lives != 0: respawn in place —
+ *   roster hitpoint clear 0x004713d0 (net.c), grid
+ *   remove 0x00442e10, body re-init 0x0042e840 with
+ *   position preserved, alive = 1, state = 2 (chase),
+ *   spin 0.025 (0x3ccccccd), operate counter = 0,
+ *   weapon restored from the type, then position from
+ *   vm_respawn_point when >= 2 humans else the vector
+ *   resolve 0x0043a0e0 (generation point here,
+ *   inference), basis reset to the .data constants
+ *   up (0,1,0) / forward (0,0,1) at 0x004b9910/
+ *   0x004b9920, registry apply 0x004812f0, task table
+ *   swapped to the player table, alive flags set,
+ *   death count (body +0xc0) incremented. */
+void vm_respawn_begin(Vm *vm, const double at[3])
+{
+    VmObject *hero = vm_local_hero(vm);
+    if (vm->respawn_active || vm->game_over)
+        return;
+    vm->respawn_active = 1;
+    vm->respawn_timer = 150;
+    if (at) {
+        vm->death_pos[0] = at[0];
+        vm->death_pos[1] = at[1];
+        vm->death_pos[2] = at[2];
+    } else if (hero) {
+        vm->death_pos[0] = hero->pos[0];
+        vm->death_pos[1] = hero->pos[1];
+        vm->death_pos[2] = hero->pos[2];
+    }
+    if (!vm->multiplayer) {
+        if (!(vm->cheats & VM_CHEAT_INF_LIVES))
+            vm->lives--;
+        if (hero)
+            hero->invuln_timer = 0;
+    } else if (vm->present.fail_death) {
+        /* Critical-wipe arm in multiplayer: decrement
+         * then zero (net effect lives = 0). */
+        vm->lives = 0;
+    }
+    if (hero)
+        hero->body_state = 8;
+    vm->camera.mode = 8;
+}
+
+static void respawn_hero_in_place(Vm *vm)
+{
+    VmObject *hero = vm_local_hero(vm);
+    double pos[3];
+    int i;
+    if (!hero)
+        return;
+    /* Body re-init with position preserved, then the
+     * respawn point overwrites it (retail order). */
+    hero->destroyed = 0;
+    hero->dying = 0;
+    hero->hitpoints = hero->type ? hero->type->hitpoints : 100;
+    hero->vel[0] = hero->vel[1] = hero->vel[2] = 0;
+    hero->operate_counter = 0;
+    hero->body_state = 2;
+    hero->body_spin = 0.025;
+    if (human_count(vm) >= 2 &&
+        vm_respawn_point(vm, pos)) {
+        hero->pos[0] = pos[0];
+        hero->pos[1] = pos[1];
+        hero->pos[2] = pos[2];
+    } else if (vm->ngen_points > 0) {
+        /* Vector resolve 0x0043a0e0 arm: generation
+         * point (inference). */
+        i = vm->gen_point_next % vm->ngen_points;
+        hero->pos[0] = vm->gen_points[i][0];
+        hero->pos[1] = vm->gen_points[i][1];
+        hero->pos[2] = vm->gen_points[i][2];
+    }
+    hero->up[0] = 0; hero->up[1] = 1; hero->up[2] = 0;
+    hero->forward[0] = 0; hero->forward[1] = 0;
+    hero->forward[2] = 1;
+    hero->has_forward = 1;
+    vm->present.fail_death = 0;
+    vm->present.mission_failed = 0;
+    vm_present_event(vm, PRES_RESPAWN, vm->lives, 0,
+                     NULL, NULL, hero->pos);
+}
+
+void vm_respawn_step(Vm *vm)
+{
+    VmObject *hero = vm_local_hero(vm);
+    if (!vm->respawn_active) {
+        if (!vm->game_over && !vm->reload_pending &&
+            ((hero && hero->destroyed) ||
+             vm->present.fail_death))
+            vm_respawn_begin(vm, hero ? hero->pos : NULL);
+        return;
+    }
+    if (vm->respawn_timer > 0)
+        vm->respawn_timer--;
+    if (vm->respawn_timer > 0)
+        return;
+    vm->respawn_active = 0;
+    if (!vm->multiplayer) {
+        if (vm->lives != 0) {
+            vm->reload_pending = 1;
+            vm_present_event(vm, PRES_RESPAWN_RELOAD,
+                             vm->lives, vm->present.score,
+                             NULL, NULL, vm->death_pos);
+        } else {
+            vm->game_over = 1;
+            vm->present.fail_complete = 1;
+            vm_present_event(vm, PRES_MISSION_FAIL, 0, 1,
+                             NULL, NULL, vm->death_pos);
+        }
+    } else if (vm->lives == 0) {
+        /* Game-timer globals cleared; hero stays dead. */
+        vm->game_time_elapsed = 0;
+        vm->present.fail_death = 0;
+    } else {
+        respawn_hero_in_place(vm);
+    }
 }

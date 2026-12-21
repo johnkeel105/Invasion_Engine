@@ -541,3 +541,722 @@ Africa pilot unchanged (asserted in CTest; gate 436,
 shots 561, kills 24, hp 150). Ledger: 501 -> 513
 partial (+12), core 366 -> 378/570 (64.2% -> 66.3%),
 total real 43.0% -> 44.0%, matched 0%.
+
+## Batch 29: core buckets 0x487000/0x446000/0x477000 (2026-12-21)
+
+19 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch29-core.c; caller check via
+census calls.tsv + ILT-thunk scan + .data pointer scan
+for thunk addresses). No reclassification — all core.
+
+0x446000 is basis shear helpers: row1+=k*row0
+0x446770, row2+=k*row0 0x4467f0, row2+=k*row1
+0x446870 (renormalise + cross rebuild; 11-16 steering
+callers each), bigship steering basis reset/shear
+0x446990/0x446a30 (sole caller 0x438930) — all
+credited against axis-angle steering equivalents.
+0x4468f0 (shear toward a global vector) has no
+callers, no data pointers, no immediates — dead, not
+credited.
+
+0x477000: ground height incl. object tops 0x477170
+(bilinear terrain; grid bodies with type flags
+&0xffc0==0, alive: height-100 < body y -> surface
+y-radius-300) and wide variant 0x4773e0 (object tops
+at (±1400,±1400) corners, water tile -> level-100)
+— implemented as vm_ground_height_objects/wide in
+src/terrain.c, HUD altitude bars wired to the former.
+Projectile pool init 0x4777f0 credited. Weapon
+behaviours from the 0x4ce040 table (thunk pointers):
+BOMB 1 0x477ae0 (gravity while vy<400, ground snap
+-25 — our projectiles had no gravity), PLASMA BOLT
+1/4 + SPARK2/3/4 0x477e60 (spin 0.10471976, ground
+snap -10, sprite 88/12, light 400/550/150/5000),
+velocity re-aim 0x4779c0 (sole caller gap behaviour
+0x4784c0 = TRACER SHOT 1, direction rotates
+0.18 rad/frame, speed preserved, ground snap -96,
+sprite+light; rotation axis inference). All
+implemented in src/projectile.c.
+
+0x487000: pre-snapshot clear 0x487300 (two named
+types + 0x1000-flag types removed, type count 999;
+callers store.lev save/load) and 0x1000-only clear
+0x487420 — credited against own-format snapshot /
+level reset (deviation). Label registry register
+0x487c70 (cap 120, duplicate error), set 0x487d60,
+lookup 0x487e70, resolve 0x487f00 — credited against
+per-object labels / vm_find_label (cap and duplicate
+error unmodelled). Instruction emit 0x487f50 (cap
+2000) credited against the compiler.
+
+Ledger: 513 -> 531 partial (+18), core 378 -> 396/570
+(66.3% -> 69.5%), total real 44.0% -> 45.5%,
+matched 0%.
+
+## Batch 30: core buckets 0x412000/0x439000/0x47d000 (2026-12-21)
+
+18 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch30-core.c; caller check via
+census calls.tsv + ILT-thunk scan + PE pointer scan —
+all 18 reachable, no dead/editor-only, no
+reclassification).
+
+0x412000 is matrix helpers: 3x3 multiply 0x412220
+(16 callers), diagonal setter 0x4123a0, euler->3x3
+0x4123e0 (8 callers), dot 0x4127a0 (28 callers), 3x4
+transform+translation 0x4127d0 (frustum caller
+0x40d6f0), 3x3 x vec3 0x4128f0 — credited against
+basis compose/steering/hierarchy equivalents.
+
+0x439000: land shear sign 0x439750 (sole caller land
+0x48d0e0; sign from body field +0x10 vs 0.0, shear
+0x446870), capped distance 0x4397a0 (distance if
+within cap else 0; bhelipad/order/refuel callers),
+unit-pool counters 0x439860 (occupied, cond atom 9),
+0x439890 (type flags &0x200 usable, atom 14),
+0x4398d0 (&0x400 attacking + bit0, atom 15) over the
+32-slot pool at 0x54dad4 — credited against
+w_number_of_kind (pool/flag semantics differ from our
+group inference), PLACES registry count reset
+0x439910 (mission compile 0x480c00; cap 270 stride
+0x1c) credited against level registry reset.
+
+0x47d000 is sprite pool: startwuf wrapper 0x47d4a0,
+generic spawn 0x47d4e0 (200-pool round-robin, stage
+14 static), spawn variant 0x47d600 (type global+0x37,
+size 40), tick 0x47daa0, free wrapper 0x47df20,
+type-table base init 0x47dfe0 — credited against
+vm_spawn_sprite/env equivalents; tick frame-advance
+(cell every frame_period frames, stage!=14 gate)
+implemented in src/projectile.c (per-sprite callback
++0xac unmodelled), tested in test_core.
+
+Africa pilot unchanged (gate 436, shots 561, hits 29,
+kills 24, hp 150). Ledger: 531 -> 549 partial (+18),
+core 396 -> 414/570 (69.5% -> 72.6%), total real
+45.5% -> 47.1%, matched 0%.
+
+## Batch 31: core buckets 0x40c000/0x421000/0x43e000/0x443000 (2026-12-21)
+
+20 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch31-core.c; caller check via
+census calls.tsv + ILT-thunk/E8 scan + PE pointer scan).
+
+0x40c000 is wreck geometry, genuinely missing and now
+implemented in src/projectile.c + src/render.c: kind 4
+face shatter 0x40cd30 (step 2 over 0x17d faces) with
+triangle subdivision 0x40c720 (squared edges in
+[196,35344], midpoint recursion, cap 341 records,
+centroid velocity normalised x(20,30,20), local verts
+x1.3, retail centroid-y quirk kept), update 0x40cee0
+(gravity, shrink 0.97, smoke every 128th fragment);
+kind 5 vertex explode 0x40c470 (model copy, per-vert
+rand vel (rand&0x1f)*0.15 / -(rand&0x3f)*0.15), update
+0x40c680 (y<-10 gate, vel.y +0.981 while <96).
+Fragments render as flat-shaded triangles (texture/
+material unmodelled); synthetic test in test_core.
+
+0x421000: placeholder model alloc 0x4210a0 and
+sprite-pool model-space alloc 0x421200 (n*0xcc, type
+999) credited; debug stats overlay 0x4213a0
+(debug-flag gated, caller render) not credited;
+rdtsc frame pacing 0x421ab0 credited vs fixed-step;
+fatal shutdown 0x421cb0 credited.
+
+0x43e000 is DirectInput joystick, reclassified
+core -> input (ledger/classification-batch31.csv):
+init 0x43eef0, poll 0x43ec90 (axes clamp +-250),
+acquire 0x43ec40 / unacquire 0x43ec00 (wndproc
+callers found by E8 scan) credited vs SDL
+gamecontroller; force-feedback effect play 0x43e720
+not implemented (force setting stored only).
+
+0x443000: recursive child destroy 0x443280, body
+destroy 0x443320, destroy-with-hero-explode 0x443430,
+per-frame unit update 0x4435c0 (task walker,
+integrate, hp<0 death, hero shake) credited;
+0x443a90 inlined death-check copy dead (no thunk, no
+call sites, no pointers), not credited.
+
+Africa pilot unchanged (gate 436, shots 561, hits 29,
+kills 24, hp 150). Ledger: 549 -> 566 partial (+17),
+core 414/570 -> 427/565 (72.6% -> 75.6%; 5 moved to
+input 10/24 = 41.7%), total real 47.1% -> 48.5%,
+matched 0%.
+
+## Batch 32: core buckets 0x47e000/0x420000/0x428000/0x433000 (2026-12-21)
+
+17 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch32-core.c; caller check via
+census calls.tsv + ILT-thunk scan + E8 scan + PE pointer
+scan).
+
+0x47e000 is asc reader helpers: skip space/comments
+0x47e000, expect-or-fatal 0x47e0f0, string intern
+0x47e4b0 (overflow fatal), get_token with include-stack
+pop 0x47e700 — credited against asc_skip_space/
+asc_expect/asc_get_string/asc_get_token (interning and
+include stack unmodelled). Find-in-stream 0x47e670
+(raw substring scan, consume/restore; sole caller
+create error recovery) implemented as asc_find with
+synthetic tests in test_parse; line state recomputed
+(retail leaves it stale).
+
+0x420000 is model alloc variants 0x420db0/0x420e50/
+0x420f10/0x420fe0 (object-space bump alloc "Out of
+object space.", LOD record replicated x4, radius
+0x41fb30; flag 0x10 variants, 0x420f10 also forces
+material bit2 double-sided per face) — credited
+against ian_load_file/type model load; bit2 forcing
+unmodelled (sky object creation not modelled).
+
+0x428000: camera helpers 0x428a80/0x428ad0/0x428b60
+dead (no thunk, no call sites, no pointers — batch 19
+identification confirmed), editor 0x428c90 (sole caller
+frame dispatch 0x43fd60, debug-gated) — none credited.
+
+0x433000: stationary kind dispatch 0x4330f0 (attack
+steering by kind, then clear throttle/pitch) credited
+against stationary_attack; ancestor walk 0x4337a0
+(parent chain to flag-0x10 body) credited against
+slave_to master-target aim (flat hierarchy).
+Aim alignment 0x4337e0 implemented in rotate_gun:
+unscaled dot-error pitch/yaw inputs, aligned when both
+within 0.01, target dead astern gets yaw 0.7.
+Obstacle scan 0x433950 implemented as obstacle_scan
+in src/move.c, wired into plane/alien attack engage:
+probe ahead 2800x7, dot > 0.75, vertical-span overlap
+(type bounds), aim y raised to obstacle top - 750
+capped at dynamics ceiling, avoid substate 2.
+Flat object list replaces retail grid; lateral
+tolerance = obstacle radius (inference). Africa
+pilot unchanged (gate 436, shots 561, hits 29,
+kills 24, hp 150). Synthetic tests
+in test_core (alien climbs over tall obstacle,
+rotate_gun completes).
+
+Ledger: 566 -> 579 partial (+13), core 427 -> 440/565
+(75.6% -> 77.9%), total real 48.5% -> 49.7%,
+matched 0%.
+
+## Batch 33: core buckets 0x43c000/0x445000/0x453000/0x47a000 (2026-12-21)
+
+16 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch33-core.c; caller check via
+census calls.tsv + ILT-thunk/E8 scan + PE pointer scan).
+
+Implemented: body collision 0x47a870 + box push-out
+0x47a210 in src/move.c (other-side AABB push-out along
+least axis, velocity -0.5x penetration, downward push
+halves horizontal velocity, flying terrain-corner lift
+vel.y = 0.1 - 0.25xpen, impulse > 20 damage from the
+0x4b8e60 difficulty table x -25/-10; world AABB single
+box capped 500 half-extent replaces basis-transformed
+authored DEAF hierarchy boxes, hero shake/sound
+unmodelled); cannon recoil 0x43c730 in fire_at (anim
+node timer 1.0, tz pulled to rest-30, stepper recovers
+over 20 frames even without a clip; amount inference);
+create-page preview craft 0x453610 + destroy 0x453480
+in src/menu.c, reclassified core -> menu/ui
+(ledger/classification-batch33.csv): 0x4c116c craft
+table names/base angles/y-rate 0.04, destroy/recreate
+on craft change, slot-1 mirror for same craft, destroy
+on leaving page; preview body spawn/draw and numpad
+offset nudges unmodelled.  Craft row names now from the
+retail table (bug/lance/advanced_1/...), replacing the
+batch-22 registry guess.
+
+Credited equivalents: nearest side/group object
+0x43c880 (w_closest vector resolve), nearest idle
+usable/refuel pad 0x43c9d0 (refuel_order scan),
+hierarchy object alloc 0x445a10 (vm_create_object),
+nearest type/side match 0x445ef0 (HUD arrow pick;
+behind-offset/type filter unmodelled), nextdestroy
+morph stage advance 0x47af20 (projectile morph +
+damageall).  Not credited: child detach 0x43cac0
+(PlaneEngine detach arm; flat hierarchy has no parent
+link to detach), side HP totals 0x47a150 (sole caller
+debug overlay 0x4213a0).  Dead (ILT thunk only, no call
+sites, no pointers): 0x445470 sprite/light spawn,
+0x445ca0 nearest-attacker scan, 0x453540 preview spawn
+copy, 0x4535c0 preview tail wrapper — both inlined in
+0x453610.
+
+Africa pilot changed by body collision (alien rams the
+hero laser gun and is pushed up repeatedly): gate
+436 -> 472, shots 561 -> 629, hits 29, kills 24, hero
+hp 150 unchanged.  Render shadow check moved to frame
+240 (collision moved the in-frame tranheli caster by
+600).  Synthetic tests in test_core (push-out/damage/
+same-side gate/recoil) and test_menu (preview).
+
+Ledger: 579 -> 589 partial (+10), core 440/565 ->
+448/563 (77.9% -> 79.6%; 2 moved to menu/ui 53/104 =
+51.0%), total real 49.7% -> 50.5%, matched 0%.
+
+## Batch 34: core buckets 0x490000/0x491000/0x407000/0x413000 (2026-12-21)
+
+14 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch34-core.c + batch34-ctx.c;
+caller check via census calls.tsv + ILT-thunk/E8 scan +
+PE pointer scan).
+
+Implemented: death state machine. Retail type+0x66 is
+the death word: flameout N (0x404ed0) sets the low-14
+counter, sinkout1 (0x404e90) sets 0x4708 (fall with
+smoke; the duplicate sinkout1 handler 0x404eb0 = 0x8708
+fall without smoke is unreachable by first match).
+On hp < 0 the unit update (0x4435c0) calls the death
+install 0x491850, which replaces the task with the
+sink handler 0x491410 (counter = flameout frames,
+grey smoke sprite 0x444930 size radius*0.36, velocity
+damped 0.9, cleanup on counter expiry or wide ground
+within 300) or the fall handler 0x491510 (counter
+420, fall velocity 0.09 +0.025/frame capped 20,
+random spin rates (rand-16384)*5e-7 clamped +-0.004
+and (rand-16384)*1e-7, smoke sprite size 90 life 14
+while above ground). Cleanup is hp = -999999:
+explosion + destroy, group counts decrement only
+then. Ours now parses flameout/sinkout1 into
+VmType death_mode/death_frames and runs the same
+state (start_dying/vm_dying_step in src/move.c);
+dying objects are skipped by task/integrate/operate/
+projectile collision and target acquisition, still
+count for number_of. Unmodelled: fall random-velocity
+sprite, hero death arm (unchanged), spin axis
+assignment inference. The unconditional fall install
+0x491ad0 is covered by the same fall arm; its retail
+callers are caller-less baddie-pool wrappers
+0x4414a0/0x441510 (thunk + no E8/pointer callers).
+
+Also implemented: nearest group/subgroup member
+0x4909b0 (attack/shoot group argument now picks the
+member nearest a point 1000 ahead instead of the
+first created; basis column read as forward axis,
+inference).
+
+Credited equivalents: closest-enemy/hero-fallback
+body 0x490960 (closest_enemy), task advance helper
+0x490b90 and task walker 0x490c10 (step_task_list;
+walker was uncredited), group name->index 0x407ca0
+(string-group model, fatal-on-missing unmodelled),
+type name->record 0x407d40 (vm_types_find),
+recursive hierarchy instantiate 0x407dd0
+(vm_create_object, flat hierarchy), vector length
+0x413940 (vlen), rigid inverse 0x413d70 (dock attach;
+transpose unmodelled). Not credited: basis-from-
+forward/up 0x413b10 — callers are the dead camera
+helpers, the editor, and a caller-less gap function.
+
+Africa pilot changed by the death state (dying aliens
+untargetable, group gate waits for cleanup): gate
+472 -> 477, shots 629 -> 571, hits 29, kills 24,
+hero hp 150 unchanged. Synthetic tests in test_core
+(flameout sink + group count, sinkout1 fall, nearest
+group member).
+
+Ledger: 589 -> 602 partial (+13), core 448 -> 461/563
+(79.6% -> 81.9%), total real 50.5% -> 51.6%,
+matched 0%.
+
+## Batch 35: core buckets 0x444000/0x479000/0x42f000/0x430000 (2026-12-21)
+
+12 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch35-core.c; caller check via
+census calls.tsv + ILT-thunk/E8 scan + PE pointer scan;
+objdump reads for dropped register arguments in
+take_to/SMART/slot lookup). 11 implemented/credited,
+1 dead not credited.
+
+Implemented: take_to carry 0x00444710 — the pod body
+follows the rope end (retail global vec, inference),
+sway inputs yaw sin(frame*0.01) / pitch +-0.1 by
+forward alignment, release within 250 horizontal of
+the destination or when the rope goes idle (velocity
+from the rope-end XZ, inputs zeroed), then rope state
+2 -> 3 and the task completes; rope idle at entry
+blocks, as retail.  Death smoke 0x00444930 — size type
+radius*0.36, sized grey sprite (life 14, 0x80787878)
+every fourth frame, default sprite spawn otherwise
+(type-table size inference).  Nearest live projectile
+0x004792c0 — 40-record pool scan, lifetime nonzero,
+squared distance under 1e8; its object-update body
+states 10-12 consumer is unmodelled.  SMART multi-fire
+0x00479690 — weapon 18 SATLASER2 spawned 500 above
+every enemy body, direction (0,1,0) down; retail scans
+the 32 player slots with faction-short compare, ours
+scans the object list capped at 32 spawns (named
+deviation), wired into player main fire replacing the
+batch-27 glow approximation.  Closest-enemy grid
+search 0x00479fd0 bounds in closest_enemy — 7x7 cells
+of 2800, invulnerable skipped, squared distance under
+1e8, hero fallback 0x00490960 kept.  Vertical settle
+0x0042fba0 — helicopter throttle nudge by height error
+over max_altitude, settles within 5; other kinds zero
+throttle and integrate a damped vertical velocity
+(task +0x60 state) toward the target height, settling
+at scaled error within 0.02; land wired.  Break-off
+steer 0x0042fd30 — horizontal factor
+dist/(max_vel*50), arrival under 1000, plane/vtol roll
+from bank, helicopter pitch is the factor, throttle
+floor min_vel/max_vel; attack break-off wiring.
+Horizontal steer 0x0042ff60 — factor
+dist/(max_vel*60), per-kind throttle/pitch/yaw shaping
+(alien reverse under quarter speed facing away, vtol
+-0.1 factor, helicopter pitch gates at half speed /
+0.9 alignment), arrival 50 (helicopter/vtol 100),
+min-vel throttle floor; land wired, refuel consumer
+still simplified.  Altitude hold 0x00430790 —
+lookahead ground (radius*10 ahead, object tops),
+helicopter throttle toward mid height, other kinds
+pitch by height ratio (0 at requested height) with
+forward.y levelling outside the band; retail task
++0x40 pitch-override counter unmodelled; attack
+break-off and defend wiring replace the batch-13
+simplified hold.  World AABB 0x00430a80 — basis-
+transform both type bound corners, component min/max;
+obstacle-scan vertical span wired.  Slot lookup
+0x00430be0 — player-slot index of a body (first 31),
+ours by creation order vs retail allocation slots.
+Sign flips on yaw/roll/pitch writes are our basis
+convention (right = forward x up is the negated retail
+right row).
+
+Dead, not credited: cannon sprite emitter 0x00444ad0
+(counter reload from cannon record, sized sprite at
+cannon world position) — ILT thunk at 0x0040218f with
+zero E8 callers and no pointer-table entries.
+
+Africa pilot: gate 477, hits 29, kills 24, hero hp 150
+unchanged; shots 571 -> 623 (break-off/altitude/
+obstacle-span wiring keeps aliens in the turret's
+engagement longer).  Synthetic tests in test_core
+(steer/settle/altitude/AABB/slot/nearest/SMART/
+take_to/land/closest-grid); the alien-attack test now
+kills its hero outright.
+
+Ledger: 602 -> 613 partial (+11), core 461 -> 472/563
+(81.9% -> 83.8%), total real 51.6% -> 52.6%,
+matched 0%.
+
+## Batch 36: core buckets 0x435000/0x471000/0x47f000/0x481000 (2026-12-21)
+
+12 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch36-core.c + batch36-ctx.c;
+caller check via census calls.tsv + ILT/E8 scan + PE
+pointer scan). 11 implemented/credited, 1 dead.
+
+Implemented: ground avoidance 0x004351e0 — ground kinds
+skip; velocity projection probed at t=0,15,30,45,60
+against ground-with-objects height, trigger when ground
+<= projected y or ground - min_altitude < projected y;
+helicopter throttle -= ((pos_y - (lowest_ground -
+radius*10)) / max_altitude) * -0.05 with pitch clamped
+[0,1]; other kinds pitch_in = normalised velocity y
+(dot argument dropped, sign inference) and pitch
+override (task +0x40) set to 15. Altitude hold now
+decrements the override instead of writing pitch.
+Trail emitters: single 0x00435440 (20 nodes shift,
+colour fade 0xdc/256 per channel, head size 7, caller
+colour white inference) and twin bigship 0x004355a0
+(2x10 nodes generated behind, spacing speed capped 45
+x2.2, head size ~80, grey randomised head; lateral
+shape inference); node colour/size stored and rendered.
+Human player-slot scans 0x00471210 (next round-robin),
+0x00471280 (current-or-next), 0x00471360 (count; mode
+900 all-alive variant unmodelled) over hero objects,
+wired into "at generation point RAND" (vector case 11:
+centre next human when count != 1, radius 7000 random
+direction, XZ clamped [27000,331400], y = ground-700);
+the authored generation-points list form is now a
+separate vector kind. Parser helpers: get_float
+0x0047f9e0 incl. "rand % N" (rand_u16 / N, LCG source;
+no shipped numeric use), get_vec3 0x0047f830,
+get_colour 0x0047f040 (three get_ints packed RRGGBB).
+
+Credited equivalents: netbaddie registry apply
+0x004812f0 (spawn_baddie weapon/rate/secondary apply;
+flag bit unmodelled), kind-counter increment 0x00481c60
+(number_of_kind live count vs retail maintained
+counters). Dead, not credited: 0x00481f00 (type field
+copy + ftol arms) — ILT thunk 0x004013a2, zero E8
+callers, no pointer entries.
+
+Africa pilot: gate 477, hits 29, kills 24, hero hp 150
+unchanged; shots 623 -> 611 (evidenced avoidance probe
+replaces the batch-13 clearance shape, alien flight
+changes). Synthetic tests in test_core (pitch override,
+trail fade, generation RAND) and test_parse
+(get_float/vec3/colour).
+
+Ledger: 613 -> 624 partial (+11), core 472 -> 483/563
+(83.8% -> 85.8%), total real 52.6% -> 53.5%, matched 0%.
+
+## Batch 37: core buckets 0x488000/0x405000/0x42a000/0x42c000/0x42d000/0x434000/0x436000 (2026-12-21)
+
+15 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch37-core.c + batch37-ctx.c;
+caller check via census calls.tsv + ILT/E8 scan + PE
+pointer scan). 13 implemented/credited, 2 dead.
+
+Implemented: cutland 0x00405950 / waterfill 0x00405d10
+— five get_float args x1 y1 x2 y2 level; retail sorts
+both pairs and warns outside 0..359100, then derives a
+square tile range from x alone, t = (int)(x/2800) >> 1
+on both axes (y bounds-checked only, quirk kept); each
+tile tests its 5x5 height samples against level:
+cutland sets bit 0x10 when all samples >= level,
+waterfill sets bit 0x20 when any sample > level, else
+clears.  Signatures in the .odl table corrected to
+five numbers; applied after land load in command
+order; neither keyword occurs in shipped data.
+Player-body state broadcast 0x0042a030 — pending
+2..11 maps to body states 2/1/4/5/7/98(cockpit
+camera)/11/10/12/99(state 13), applied to player
+bodies not in state 14/3/8 with spin 0.025 (0.02 for
+state 13, previous state saved); the 8/9/10/11
+options-flag gate is unmodelled, switch_hero wiring
+is inference.  Terrain vertex-normal table builder
+0x0042de60 — normalised sum of adjacent triangle
+normals, per-triangle (-700*dh_x, -490000, 700*dh_z);
+now built at land load and used by the terrain
+renderer (y negated into orientation space),
+replacing the gradient inference.  Ground
+obstacle-detour steer 0x004343e0 + grid walk
+0x004340a0 — 17x17 obstacle-top grid (cell 200),
+max-component ray march, neighbour-height edge walk
+with at most 4 reversals stopping on a clear cell
+>750 from centre, stored waypoint, arrival 750;
+wired into move_to for ground kinds (retail callers
+are ground attack/move_to/refuel; goto does not use
+it — wiring it there moved the oceanic battleship
+and was reverted).  Side propagation 0x00488600 —
+fixed_to/dock copy the master's side short (body+200)
+onto the attached subtree (flat-list approximation);
+this changed the hierarchy-damage test fixture
+(child now same-side as master, retail behaviour).
+
+Credited equivalents: init wrapper 0x0042a3e0 and
+init VM-walker run 0x004881e0 (level load/frame step),
+turret yaw/pitch aim 0x0042c450/0x0042c7e0
+(turret_aim; retail rates 0.2/0.05 noted, ours
+inference), gravity-kind integrate arm 0x00436460
+(generic velocity update), procedure-instance name
+lookup 0x00488240 (cond/VM name resolution).
+
+Dead, not credited: hex integer parser 0x0042dd00 and
+ground clamp 0x00436660 — ILT thunks 0x004021a3 /
+0x004014ce with zero E8 callers and no pointer-table
+entries.
+
+Africa pilot unchanged: gate 477, shots 611, hits 29,
+kills 24, hero hp 150.  CTest 14/14 gcc; clang and
+ASan/UBSan non-SDL 11/11.  Synthetic tests in
+test_core (normals, tile marking, broadcast, side
+propagation, detour).
+
+Ledger: 624 -> 637 partial (+13), core 483 -> 496/563
+(85.8% -> 88.1%), total real 53.5% -> 54.6%,
+matched 0%.  Remaining core 67: proven dead/editor
+buckets 0x429000 (5) / 0x428000 (4) / 0x43b000 (4),
+then fifteen 2-function buckets and 27 singles.
+
+## Batch 38: core buckets 0x441000/0x445000/0x447000/0x449000/0x453000/0x465000/0x470000/0x476000 (2026-12-21)
+
+16 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch38-core.c; caller check via
+ILT-thunk/E8 scan + PE pointer scan). 9 implemented/
+credited, 7 dead.  One reclassification core -> menu/ui
+(ledger/classification-batch38.csv, applied 1 skipped 0).
+
+Implemented: difficulty select 0x004493e0 —
+non-campaign mode forces index 1, campaign hard flag
+or force-hard config forces 2, else menu difficulty;
+factor table 0x004b8e60 {1.35, 1.1, 1.0} now scales
+PlaneEngine thresholds (factor*450 flameout,
+factor*490 smoke; previously unscaled) and the menu
+difficulty option is wired into the VM at level start
+(mode/flags per level not tracked, inference).
+Per-player phasemessage 0x00465bb0 — second message
+slot (0x004d73f8) for the other player, id 1..0x70,
+stored and aged/revealed like slot 1, not rendered
+locally; retail presentation-flag gate unmodelled.
+
+Credited equivalents: model vertex/triangle arena
+copy 0x004478a0 (ian load, Out of object space);
+level object/message slot reset 0x00449550;
+initplayerstructs/initnetbaddies reset 0x00470da0,
+newnetgame 0x00470e80 (session reset + local player
+registration, no DirectPlay), net identity/keepalive
+broadcast + craft-type apply 0x00476540 (roster send;
+DirectPlay packet unmodelled), startup playerstruct/
+font init 0x00476c70.  Menu page 15 loading fade +
+initgame dispatch 0x004651b0 credited as menu
+transition equivalent and reclassified to menu/ui
+(thunk pointer in dispatch table 0x004c1c80).
+
+Dead, not credited (ILT thunk only, zero E8 callers,
+no aligned pointer entries; 0x00441280/0x004651b0
+pointer hits checked — unaligned false positives /
+dispatch table respectively): 0x00441280 body-field
+init, 0x00441ff0 sprite spawn pair, 0x00445470,
+0x00445ca0, 0x004475a0 legacy land loader,
+0x00453540, 0x004535c0 (last five re-proven).
+
+Africa pilot unchanged: gate 477, shots 611, hits 29,
+kills 24, hero hp 150.  CTest 14/14 gcc; clang and
+ASan/UBSan non-SDL 11/11 (one slot-2 leak found by
+ASan and fixed).  Synthetic tests in test_core
+(difficulty select/factor) and test_present (slot 2).
+
+Ledger: 637 -> 646 partial (+9), core 496/563 ->
+504/562 (88.1% -> 89.7%; 1 moved to menu/ui 54/105 =
+51.4%), total real 54.6% -> 55.4%, matched 0%.
+Remaining core 58: proven dead/editor 20 (0x429000
+5, 0x428000/0x43b000 4 each, 0x441000/0x445000/
+0x453000 2 each, 0x4475a0), live 2-function buckets
+0x480000/0x492000/0x494000/0x495000/0x499000, then
+28 singles.
+
+## Batch 39: core buckets 0x480000/0x492000/0x494000/0x495000/0x499000 + first singles (2026-12-21)
+
+16 not-implemented functions behaviour-read (evidence
+docs/ghidra-evidence/batch39-core.c + batch39-ctx.c;
+caller check via ILT-thunk/E8 scan + PE pointer scan;
+objdump resolved the texture-flag expect order).
+Singles taken in address order: 0x0040209f,
+0x00406580, 0x00413b10, 0x0041fc90, 0x004213a0,
+0x00425ed0.  15 implemented/credited, 1 not
+credited.  One reclassification core -> audio
+(ledger/classification-batch39.csv, applied 1
+skipped 0).
+
+Implemented: texture flag word 0x00480520 — defaults
+flags 0x20 (mipmap) / level 0x80; transparent 8,
+alphabright (clear 5, set 2), alphainv (clear 3,
+set 4), alpha (clear 6, set 1), uncompressable
+level 0, low level 0xff, high level 2, agponly
+0x10, mipmap 0x20, nomipmap clears 0x20; stored on
+the type (name copied, not interned).  Polyline
+0x00406580 — point + two colours (default
+0x80808080) stored on the type; not in shipped
+data, line rendering unmodelled.  Closest-attacker
+scan 0x00494490 (alive, team_gate 0x400, not
+0x100, other side, range gate) wired into move_to
+and stationary_attack acquire (the old test prey
+now carries the attacking flag, as retail requires);
+closest-usable scan 0x00494610 (0x200, not 0x100).
+Power-up generate 0x00495120 — bare kind 10
+resolves rand % 8, kind colour table on the body,
+waypoint placed on the power-up (mirror gate
+0x004d59b4 unmodelled); waypoint retarget
+0x00495da0 on collect/expire/ClearWaypoint
+(nearest hp > 1 same-subgroup body; ClearWaypoint
+gate 0x00430be0 unmodelled).  Debug stats overlay
+0x004213a0 — vm_debug_stats counter lines drawn in
+the HUD, F7 toggle (key ours; render/network
+sections unmodelled).
+
+Credited equivalents: parse-error reporter
+0x00480ac0 (asc_error; fatal dialog/include level
+unmodelled), task compile dispatch 0x00492200 and
+battlescape task node alloc 0x00492b90, weapon
+table load patch 0x00499520 + name lookup
+0x004995e0 (batch-6 code, previously uncredited),
+model struct init/radius 0x0041fc90 (ian load),
+quit-once 0x00425ed0 (SDL_QUIT/menu exit), speech
+play 0x0040209f (40-frame same-name dedupe, -5 dB;
+reclassified to audio).
+
+Not credited: basis-from-forward/up 0x00413b10 —
+callers are the editor cluster 0x428000 and a
+caller-less gap function at 0x444aab (between
+0x444930 size 279 and dead 0x444ad0).
+
+Africa pilot unchanged: gate 477, shots 611, hits
+29, kills 24, hero hp 150.  CTest 14/14 gcc; clang
+and ASan/UBSan non-SDL 11/11 (sysroot vorbis header
+warnings pre-existing).  Synthetic tests in
+test_core (texture flags, polyline, scans, power-up
+colour/waypoint/retarget, debug stats).
+
+Ledger: 646 -> 661 partial (+15), core 504/562 ->
+518/561 (89.7% -> 92.3%; 1 moved to audio 23/32 =
+71.9%), total real 55.4% -> 56.7%, matched 0%.
+Remaining core 43: proven dead/editor 21 (previous
+20 + 0x413b10), then 22 live singles.
+
+## Batch 40: last live core singles (2026-12-21)
+
+16 singles behaviour-read (evidence
+docs/ghidra-evidence/batch40-core.c + batch40-ctx.c;
+caller check via census calls.tsv + ILT-thunk/E8 scan +
+PE pointer scan).  12 implemented/credited, 3 dead,
+1 editor-only.  One reclassification core -> menu/ui
+(ledger/classification-batch40.csv, applied 1
+skipped 0).  After this batch every live core function
+is accounted for.
+
+Implemented: timed-mode countdown 0x0045de90 —
+limit minutes (create-page table 0x004c2ec8, armed
+from the menu for bodycount/defence/teamplay),
+remaining formatted h:mm:ss with zero fields dropped,
+"time low" speech crossing below 60/30/10/5 s,
+"time out" + expiry at zero; retail measures rdtsc
+wall time and gates on the timed-mode flags, ours
+counts 30 fps frames (named deviation).  Menu text
+hover highlight 0x0044ed40 — 17 menu-page callers,
+the 25 px row under mouse_y - 240 takes the highlight
+colour bytes, fade gate DAT_004d74bc; ours moves the
+selection (menu_hover, SDL mouse motion wired),
+reclassified to menu/ui.  Side hitpoint totals
+0x0047a150 — alive typed bodies summed per side into
+the debug overlay human/alien hitpoints lines (its
+sole caller is the debug overlay 0x004213a0,
+implemented batch 39, so the batch-33 debug-only
+verdict no longer blocks credit).  Hero respawn point
+0x004849d0 — next human slot (re-rolled off the
+respawning player), random XZ direction normalised
+x 7000, y = wide ground - 1100; respawn flow wiring
+unmodelled.  PlaneEngine detach 0x0043cac0 — kind
+other (12) below factor*450 clears fixed_to/docked
+(world pos already on the body; retail reparent-
+upward hierarchy unmodelled).  Netbaddie occupied-
+slot delete (dostartnetbaddie/newbaddie arm) in the
+PKT_SPAWN handler.
+
+Credited equivalents: look-at basis builder
+0x0042ba10 (camera/render basis), condition-pool
+count reset 0x0043a810 (DAT_004d6f1c = 0 at mission
+compile), levels.txt record scan 0x004400e0
+(level/barlen/ODL/WDL/MDL/load_pic/scenario_text;
+catalogue retains barlen + scenario_text),
+dostartnetbaddie 0x00474ba0 + newbaddie 0x00475b60
+(spawn_baddie; powerup broadcast and owner/task-table
+arms unmodelled), body destroy helper 0x004829f0
+(kind counters are live counts), lighting colour
+byte-table conversion 0x0048a3c0 (env float colours
+consumed directly; 8-entry table unmodelled).
+
+Dead, not credited (no ILT thunk, zero E8 callers, no
+aligned pointer entries): lead aim point 0x00432fb0,
+basis shear 0x004468f0 (re-proved, batch 29),
+battlescape selection order/ack helper 0x00459b80.
+Editor-only, not credited: create+grid insert
+0x00442bf0 (sole caller editor 0x00428c90, re-proved
+batch 25 verdict).
+
+Africa pilot unchanged: gate 477, shots 611, hits
+29, kills 24, hero hp 150.  Synthetic tests in
+test_core (debug hp totals, respawn radius, detach,
+countdown format/warning/expiry) and test_menu
+(hover, create minutes).
+
+Ledger: 661 -> 673 partial (+12), core 518/561 ->
+529/560 (92.3% -> 94.5%; 1 moved to menu/ui 55/106 =
+51.9%), total real 56.7% -> 57.7%, matched 0%.
+Remaining core 31, all proven dead/editor: editor
+cluster 0x428c90 + basis-row setters + 0x442bf0 (5),
+dead-chain basis builder 0x413b10, and 25 caller-less
+dead functions.  No live core function remains
+unaccounted.

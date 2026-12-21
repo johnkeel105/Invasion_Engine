@@ -554,6 +554,7 @@ static int sky_handler(AscParser *p, AscCommand *cmd,
 int asc_parse_mdl(AscReader *r, AscResult *res)
 {
     AscParser p;
+    memset(&p, 0, sizeof p);
     p.r = r;
     p.res = res;
     p.depth = 0;

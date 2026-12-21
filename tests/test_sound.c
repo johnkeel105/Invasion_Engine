@@ -365,6 +365,52 @@ int main(int argc, char **argv)
         sound_free(&e2);
         printf("batch19 sound tests ok\n");
     }
+    /* Batch 44 audio finish: music pause toggle
+     * 0x004261c0, speaker config 0x0048be90, shutdown
+     * 0x0048bb30.  Buffer/state checks only. */
+    {
+        SoundEngine e3;
+        float buf[64];
+        long frames_before;
+        sound_init(&e3, app_dir);
+        CHECK(sound_music_pause_toggle(&e3) == 0,
+              "pause toggle no track no-op");
+        CHECK(sound_set_speaker_config(&e3, 4, 30) ==
+              ((30u << 16) | 4u), "speaker config packed");
+        if (sound_play_cd_track(&e3, 4)) {
+            memset(buf, 0, sizeof buf);
+            sound_render(&e3, buf, 32);
+            frames_before = e3.music_frames;
+            CHECK(sound_music_pause_toggle(&e3) == 1,
+                  "music paused");
+            sound_render(&e3, buf, 32);
+            CHECK(e3.music_frames == frames_before,
+                  "paused music renders nothing");
+            CHECK(sound_music_pause_toggle(&e3) == 0,
+                  "music resumed");
+        }
+        sound_shutdown(&e3);
+        CHECK(!e3.enabled && e3.music_track == 0,
+              "shutdown clears");
+        sound_shutdown(&e3);   /* idempotent */
+        CHECK(sound_set_speaker_config(&e3, 1, 1) ==
+              ((30u << 16) | 4u),
+              "speaker config gated when shut down");
+        sound_free(&e3);
+        /* Batch 60 volume table 0x004c6338: 100 = 0 dB,
+         * 20 = -8 dB (retail jump), 0 = -100 dB. */
+        CHECK(sound_sfx_volume_gain(100) == 1.0,
+              "volume 100 unity");
+        CHECK(sound_sfx_volume_gain(20) > 0.39 &&
+              sound_sfx_volume_gain(20) < 0.41,
+              "volume 20 -8dB");
+        CHECK(sound_sfx_volume_gain(0) < 0.001,
+              "volume 0 silent");
+        CHECK(sound_sfx_volume_gain(50) <
+              sound_sfx_volume_gain(51),
+              "volume monotonic at 50");
+        printf("batch44 sound tests ok\n");
+    }
     test_census();
     test_synthetic();
     test_music();

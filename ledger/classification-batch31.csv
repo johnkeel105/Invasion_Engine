@@ -1,0 +1,6 @@
+address,proposed_area,tier,evidence
+0x0043e720,input,batch31-behaviour,"DirectInput force-feedback effect play (cases 1/2/4/8/0x10/0x20/0x40, gain clamp 10000); callers fire/secondary/controller page; not implemented (force setting stored only)"
+0x0043ec00,input,batch31-behaviour,joystick unacquire; caller wndproc gap 0x425be7
+0x0043ec40,input,batch31-behaviour,joystick acquire; caller wndproc gap 0x425d2c
+0x0043ec90,input,batch31-behaviour,"joystick buffered poll, axes clamp +-250, buttons 0xc/0xd; caller menu nav 0x44c750"
+0x0043eef0,input,batch31-behaviour,joystick init CreateEvent/SetDataFormat; caller DINPUT init 0x43d000

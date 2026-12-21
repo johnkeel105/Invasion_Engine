@@ -121,6 +121,52 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: test_parse <asc-dir>\n");
         return 2;
     }
+    /* asc_find (retail 0x0047e670): raw substring scan,
+     * consume/restore semantics. */
+    {
+        AscReader r;
+        const char *buf = "alpha beta\ngamma delta end";
+        asc_reader_init(&r, buf, "synthetic");
+        if (!asc_find(&r, "gamma", 0) ||
+            strncmp(r.pos, "gamma", 5) != 0 || r.line != 2) {
+            printf("FAIL asc_find match/line\n");
+            failures++;
+        }
+        if (!asc_find(&r, "delta", 1) ||
+            strncmp(r.pos, " end", 4) != 0) {
+            printf("FAIL asc_find consume\n");
+            failures++;
+        }
+        if (asc_find(&r, "omega", 0) ||
+            strncmp(r.pos, " end", 4) != 0) {
+            printf("FAIL asc_find miss restores\n");
+            failures++;
+        }
+        printf("asc_find: ok\n");
+    }
+    /* Batch 36: get_float rand % N (0x0047f9e0),
+     * get_vec3 (0x0047f830), get_colour (0x0047f040). */
+    {
+        AscReader r;
+        double v, vec[3];
+        unsigned col;
+        const char *buf = "rand % 100 1.5 -2 3 255 128 0";
+        asc_reader_init(&r, buf, "synthetic");
+        if (!asc_get_float(&r, &v) || v < 0 || v > 655) {
+            printf("FAIL asc_get_float rand\n");
+            failures++;
+        }
+        if (!asc_get_vec3(&r, vec) || vec[0] != 1.5 ||
+            vec[1] != -2 || vec[2] != 3) {
+            printf("FAIL asc_get_vec3\n");
+            failures++;
+        }
+        if (!asc_get_colour(&r, &col) || col != 0xff8000u) {
+            printf("FAIL asc_get_colour\n");
+            failures++;
+        }
+        printf("asc get_float/vec3/colour: ok\n");
+    }
     walk(argv[1]);
     {
         int fi;

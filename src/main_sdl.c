@@ -29,6 +29,7 @@
 #include "level.h"
 #include "menu.h"
 #include "net.h"
+#include "snapshot.h"
 #include "sound.h"
 
 #define SDL_MAIN_HANDLED
@@ -49,6 +50,8 @@ typedef struct {
     int width, height;
     int width_given;    /* --width/--height override video page */
     int nosound, nocd, no3dsound;  /* retail switches */
+    int nofog, noshadows, nosky, nolensflare; /* batch 51 */
+    RenderSwitches switches;
     const char *audio_wav;   /* dump mix instead of device */
     int level_given;         /* --level skips the menu */
     int menu;                /* --menu forces menu boot */
@@ -219,31 +222,73 @@ static void human_input(Vm *vm, double mouse_axis[2],
         if (menu->options.flip_y) ay = -ay;
     }
     if (menu->options.controller == 1 && gamepad) {
-        /* Joystick controller via SDL gamepad (retail:
-         * DirectInput joystick; axis mapping inference). */
-        double gx = SDL_GameControllerGetAxis(
-                        gamepad, SDL_CONTROLLER_AXIS_LEFTX) /
-                    32767.0;
-        double gy = SDL_GameControllerGetAxis(
-                        gamepad, SDL_CONTROLLER_AXIS_LEFTY) /
-                    32767.0;
-        static const int act[MENU_PTR_BINDINGS] = {
-            VM_BTN_FIRE, VM_BTN_SECONDARY, 0, 0,
-            VM_BTN_ROLL_NEG, VM_BTN_ROLL_POS
-        };
-        int i;
-        if (gx > 0.2 || gx < -0.2) ax += gx * sens;
-        if (gy > 0.2 || gy < -0.2) ay -= gy * sens;
-        for (i = 0; i < MENU_PTR_BINDINGS; i++) {
-            int b = menu->joy_bindings[i];
-            if (b < 0 || b >= SDL_CONTROLLER_BUTTON_MAX)
-                continue;
-            if (!SDL_GameControllerGetButton(
-                    gamepad, (SDL_GameControllerButton)b))
-                continue;
-            if (i == 2) ay += 1;
-            else if (i == 3) ay -= 1;
-            else buttons |= (unsigned)act[i];
+        /* Joystick via the batch-45 retail poll
+         * (0x0043def0): SDL axes scaled to the retail
+         * -1000..1000 range, dpad as POV hat, menu joy
+         * bindings reordered to retail bit order
+         * (fire/secondary/speed-up/speed-down/roll+/
+         * roll-).  Axis mapping inference as before. */
+        unsigned char jbtn[INPUT_JOY_BUTTONS];
+        int povs[INPUT_JOY_POVS] = { -1, -1, -1, -1 };
+        int bindings[6];
+        int i, dx, dy;
+        static const int order[6] = { 0, 1, 2, 3, 5, 4 };
+        for (i = 0; i < INPUT_JOY_BUTTONS; i++)
+            jbtn[i] = i < SDL_CONTROLLER_BUTTON_MAX &&
+                SDL_GameControllerGetButton(
+                    gamepad, (SDL_GameControllerButton)i);
+        dx = SDL_GameControllerGetButton(
+                 gamepad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) -
+             SDL_GameControllerGetButton(
+                 gamepad, SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+        dy = SDL_GameControllerGetButton(
+                 gamepad, SDL_CONTROLLER_BUTTON_DPAD_DOWN) -
+             SDL_GameControllerGetButton(
+                 gamepad, SDL_CONTROLLER_BUTTON_DPAD_UP);
+        if (dx || dy)
+            povs[0] = dy < 0 ? (dx > 0 ? 4500 :
+                                 dx < 0 ? 31500 : 0) :
+                      dy > 0 ? (dx > 0 ? 13500 :
+                                dx < 0 ? 22500 : 18000) :
+                               (dx > 0 ? 9000 : 27000);
+        for (i = 0; i < 6; i++) {
+            int b = menu->joy_bindings[order[i]];
+            bindings[i] = b >= 0 &&
+                b < SDL_CONTROLLER_BUTTON_MAX ? 256 + b : -1;
+        }
+        input_force_set_gain(&input_state,
+                             menu->options.force_strength *
+                             1000);
+        buttons |= input_joystick_poll(
+            &input_state, 0,
+            SDL_GameControllerGetAxis(
+                gamepad, SDL_CONTROLLER_AXIS_LEFTX) *
+                1000 / 32767,
+            SDL_GameControllerGetAxis(
+                gamepad, SDL_CONTROLLER_AXIS_LEFTY) *
+                1000 / 32767,
+            jbtn, povs, bindings);
+        ax += input_state.joystick[0].axis_x * sens;
+        ay += input_state.joystick[0].axis_y * sens;
+        /* Force feedback (0x0043f0f0 dispatcher): fire /
+         * secondary edges rumble via SDL (effect choice
+         * and duration inference). */
+        {
+            static unsigned prev_bits;
+            unsigned edge = buttons & ~prev_bits;
+            int effect = edge & VM_BTN_FIRE ? 4 :
+                         edge & VM_BTN_SECONDARY ? 8 : 0;
+            if (effect &&
+                input_force_trigger(
+                    &input_state, effect, 0, 0,
+                    menu->options.force_strength > 0)) {
+                Uint16 mag = (Uint16)(
+                    input_state.joystick[0].force_magnitude *
+                    65535 / 10000);
+                SDL_GameControllerRumble(gamepad, mag, mag,
+                                         100);
+            }
+            prev_bits = buttons;
         }
     } else if (menu->options.controller == 2) {
         ax *= sens;
@@ -334,10 +379,28 @@ static void apply_options(App *app)
     sound_engine.positional = o->sound3d &&
                               !app->opt->no3dsound;
     sound_engine.speech_enabled = o->speech;
-    sound_engine.master_gain = 0.05 * o->sfx_volume;
-    if (app->has_inst)
+    /* Retail volume table 0x004c6338 (batch 60) with
+     * our 0.5 headroom (inference). */
+    sound_engine.master_gain =
+        0.5 * sound_sfx_volume_gain(o->sfx_volume);
+    sound_set_speaker_config(&sound_engine,
+                             o->speaker_type,
+                             o->speaker_geometry);
+    if (app->has_inst) {
         app->inst.vm.present.music_enabled =
             sound_engine.music_enabled;
+        /* Menu difficulty honoured as in campaign mode
+         * (0x004493e0; mode/flags not tracked per level). */
+        app->inst.vm.difficulty =
+            vm_select_difficulty(1, o->difficulty, 0, 0);
+        /* Timed modes (bodycount/defence/teamplay) arm
+         * the create-page time limit (0x0045de90). */
+        if (app->menu.mode >= 3 &&
+            app->inst.vm.game_time_limit == 0)
+            vm_set_game_time_limit(
+                &app->inst.vm,
+                menu_create_minutes(&app->menu));
+    }
     {
         RenderSettings *rs = &app->render_settings;
         memset(rs, 0, sizeof *rs);
@@ -350,6 +413,12 @@ static void apply_options(App *app)
         rs->shadows = o->video_shadows ? 1 : -1;
         rs->sky = o->video_sky ? 1 : -1;
         rs->lensflare = o->video_lensflare ? 1 : -1;
+        rs->lighting = o->video_lighting ? 1 : -1;
+        /* Retail single-dash switches force off (batch 51). */
+        if (app->opt->nofog) rs->fog = -1;
+        if (app->opt->noshadows) rs->shadows = -1;
+        if (app->opt->nosky) rs->sky = -1;
+        if (app->opt->nolensflare) rs->lensflare = -1;
         /* Retail terrain detail (batch 24): high unless
          * toggle off AND controls locked; -1 = toggle
          * off here, renderer applies the lock gate. */
@@ -357,8 +426,21 @@ static void apply_options(App *app)
         rs->gamma_rgb[0] = o->gamma_rgb[0];
         rs->gamma_rgb[1] = o->gamma_rgb[1];
         rs->gamma_rgb[2] = o->gamma_rgb[2];
-        /* mip/filter stored only: software rasteriser is
-         * nearest-sampled, no mip chain to toggle. */
+        /* Separate bilinear/trilinear toggles (batch
+         * 60): trilinear -> filter 6, else bilinear ->
+         * 2, else nearest 1.  Mip alone is stored only
+         * (no software mip chain, named limit); the
+         * sampler is bilinear for 2/6 (batch 58). */
+        rs->filter_mode = o->video_trilinear ? 6
+            : o->video_bilinear ? 2 : 1;
+        /* Typed render cheats (batch 42 values): wire sets
+         * fill 2, flat sets shade 1, gouraud shade 2. */
+        if (app->menu.cheat_render_mode == 2)
+            rs->fill_mode = 2;
+        else if (app->menu.cheat_render_mode == 1)
+            rs->shade_mode = 1;
+        else if (app->menu.cheat_render_mode == 3)
+            rs->shade_mode = 2;
     }
 }
 
@@ -389,6 +471,11 @@ static int start_level(App *app, int level)
     app->inst.vm.fire_ctx = &sound_engine;
     if (app->net)
         net_attach(&app->inst.vm, app->net);
+    /* Typed cheat codes (0x0044b000): flags/gravity
+     * carry into the mission. */
+    app->inst.vm.cheats |= app->menu.cheat_flags;
+    if (app->menu.cheat_gravity != 0.0)
+        app->inst.vm.gravity = app->menu.cheat_gravity;
     apply_options(app);
     app->state = 1;
     app->menu.in_game = 1;
@@ -400,22 +487,54 @@ static int start_level(App *app, int level)
 
 static void write_snapshot(App *app, const char *path)
 {
-    MenuSnapshot snap;
     Vm *vm = &app->inst.vm;
-    memset(&snap, 0, sizeof snap);
-    snap.level = app->current_level;
-    snap.phase_count = vm->present.phase_count;
-    snap.score = vm->present.score;
-    snap.frame = vm->framecount;
-    if (vm->hero) {
-        int i;
-        snap.hero_hp = vm->hero->hitpoints;
-        for (i = 0; i < 3; i++)
-            snap.hero_pos[i] = vm->hero->pos[i];
-    }
-    if (menu_snapshot_write(path, &snap))
+    /* Batch 57: full mid-phase state (own format v2;
+     * retail store.lev is a raw global dump).  The header
+     * lines keep the slot-census keys readable. */
+    if (vm_snapshot_write(path, vm, app->current_level))
         printf("snapshot %s level %d phase %ld score %ld\n",
-               path, snap.level, snap.phase_count, snap.score);
+               path, app->current_level,
+               vm->present.phase_count, vm->present.score);
+}
+
+/* Load a snapshot file: fresh level load, then restore
+ * the captured mid-phase state over it (retail slot load
+ * 0x00487b30 shape).  Falls back to the batch-12 header
+ * restore for v1 files.  Returns 1 when a level started. */
+static int load_snapshot(App *app, const char *path)
+{
+    MenuSnapshot snap;
+    int level = -1;
+    if (vm_snapshot_peek(path, &level, NULL, NULL)) {
+        if (!start_level(app, level))
+            return 0;
+        if (vm_snapshot_read(path, &app->inst.vm, NULL)) {
+            printf("snapshot restored %s level %d "
+                   "frame %ld score %ld\n",
+                   path, level, app->inst.vm.framecount,
+                   app->inst.vm.present.score);
+            return 1;
+        }
+        fprintf(stderr, "snapshot %s: restore failed, "
+                        "level restarted\n", path);
+        return 1;
+    }
+    if (!menu_snapshot_read(path, &snap))
+        return 0;
+    if (!start_level(app, snap.level))
+        return 0;
+    {
+        Vm *vm = &app->inst.vm;
+        vm->present.score = snap.score;
+        vm->present.phase_count = snap.phase_count;
+        if (vm->hero && snap.hero_hp > 0) {
+            int i;
+            vm->hero->hitpoints = snap.hero_hp;
+            for (i = 0; i < 3; i++)
+                vm->hero->pos[i] = snap.hero_pos[i];
+        }
+    }
+    return 1;
 }
 
 /* Returns 1 to quit. */
@@ -440,31 +559,11 @@ static int handle_action(App *app, MenuAction act)
         app->menu.screen = MENU_SCREEN_PAUSE;
         app->menu.selection = 0;
         break;
-    case MENU_ACTION_LOAD_SLOT: {
-        MenuSnapshot snap;
+    case MENU_ACTION_LOAD_SLOT:
         menu_slot_path(&app->menu, app->menu.pending_slot,
                        path, sizeof path);
-        if (menu_snapshot_read(path, &snap)) {
-            /* Retail restores the raw state dump; we reload
-             * the level and restore score/phase/hero state
-             * (named deviation, docs/MENU.md). */
-            if (start_level(app, snap.level)) {
-                Vm *vm = &app->inst.vm;
-                vm->present.score = snap.score;
-                vm->present.phase_count = snap.phase_count;
-                if (vm->hero && snap.hero_hp > 0) {
-                    int i;
-                    vm->hero->hitpoints = snap.hero_hp;
-                    for (i = 0; i < 3; i++)
-                        vm->hero->pos[i] = snap.hero_pos[i];
-                }
-                printf("loaded slot %d level %d score %ld\n",
-                       app->menu.pending_slot, snap.level,
-                       snap.score);
-            }
-        }
+        load_snapshot(app, path);
         break;
-    }
     case MENU_ACTION_OPTIONS_CHANGED:
         apply_options(app);
         break;
@@ -693,6 +792,8 @@ int main(int argc, char **argv)
     opt.save_dir = "save";
     opt.net_port = NET_DEFAULT_PORT;
     opt.net_addr = "127.0.0.1";
+    memset(&opt.switches, 0, sizeof opt.switches);
+    render_switches_defaults(&opt.switches);
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--app") == 0 && i + 1 < argc)
             opt.app_root = argv[++i];
@@ -753,6 +854,11 @@ int main(int argc, char **argv)
                    "user-supplied game data)\n",
                    INCOMING_VERSION);
             return 0;
+        } else if (argv[i][0] == '-' && argv[i][1] != '-' &&
+                   argv[i][1] != '\0' &&
+                   render_parse_switch(&opt.switches,
+                                       argv[i] + 1)) {
+            /* retail single-dash switch (0x00424ff0) */
         } else if (strcmp(argv[i], "--help") == 0) {
             usage();
             return 0;
@@ -762,6 +868,17 @@ int main(int argc, char **argv)
             return 2;
         }
     }
+    render_switches_finish(&opt.switches);
+    if (!(opt.switches.features & 8u))
+        opt.nosound = 1;
+    if (!(opt.switches.features & 0x10u))
+        opt.no3dsound = 1;
+    if (opt.switches.disable & 0x40u)
+        opt.nocd = 1;
+    opt.nofog = (opt.switches.disable & 1u) != 0;
+    opt.noshadows = (opt.switches.disable & 0x20u) != 0;
+    opt.nosky = !(opt.switches.features & 4u);
+    opt.nolensflare = !(opt.switches.features & 2u);
     if (opt.width < 64 || opt.height < 64) {
         fprintf(stderr, "window too small\n");
         return 2;
@@ -856,14 +973,25 @@ int main(int argc, char **argv)
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         goto done;
     }
+    input_init(&input_state);
+    input_keyboard_acquire(&input_state);
     {
         int gi;
         for (gi = 0; gi < SDL_NumJoysticks(); gi++)
             if (SDL_IsGameController(gi)) {
                 gamepad = SDL_GameControllerOpen(gi);
-                if (gamepad)
+                if (gamepad) {
+                    /* Batch 45 registry (retail enum
+                     * 0x0043d180 + prepare 0x0043e520). */
+                    input_joystick_register(
+                        &input_state,
+                        SDL_GameControllerName(gamepad),
+                        SDL_CONTROLLER_BUTTON_MAX, 1,
+                        SDL_GameControllerHasRumble(gamepad));
+                    input_joystick_prepare(&input_state, 0);
                     printf("gamepad: %s\n",
                            SDL_GameControllerName(gamepad));
+                }
                 break;
             }
     }
@@ -941,14 +1069,62 @@ int main(int argc, char **argv)
                         continue;
                     }
                     if (app.state == 1 && !app.chat_open &&
+                        sym == SDLK_F7) {
+                        /* Debug stats overlay toggle
+                         * (retail debug flags, 0x004213a0;
+                         * key choice ours). */
+                        app.inst.vm.debug_overlay =
+                            !app.inst.vm.debug_overlay;
+                    } else if (app.state == 1 && !app.chat_open &&
+                        (sym == SDLK_F8 || sym == SDLK_F9 ||
+                         sym == SDLK_F11)) {
+                        /* Retail 0x0043fd90 (batch 59):
+                         * F8 (DIK 0x42) STORE slot save
+                         * 0x00487b00 to save\\testsave.xxx,
+                         * banner 30; F9 (0x43) RELOAD slot
+                         * load 0x00487b30, banner 30; F11
+                         * (0x57) snapshot reload 0x00487770
+                         * (phasestart store.lev), RESTART
+                         * banner 200.  Own snapshot format
+                         * (named deviation); banner text via
+                         * present banner. */
+                        char path[1024];
+                        const char *banner = "RESTART";
+                        int frames = 200;
+                        if (sym == SDLK_F11)
+                            menu_store_path(&app.menu, path,
+                                            sizeof path);
+                        else
+                            snprintf(path, sizeof path,
+                                     "%s/testsave.xxx",
+                                     app.menu.save_dir);
+                        if (sym == SDLK_F8) {
+                            write_snapshot(&app, path);
+                            banner = "STORE";
+                            frames = 30;
+                        } else {
+                            if (sym == SDLK_F9) {
+                                banner = "RELOAD";
+                                frames = 30;
+                            }
+                            load_snapshot(&app, path);
+                        }
+                        free(app.inst.vm.present.banner_text);
+                        app.inst.vm.present.banner_text =
+                            malloc(strlen(banner) + 1);
+                        if (app.inst.vm.present.banner_text)
+                            strcpy(app.inst.vm.present
+                                       .banner_text, banner);
+                        app.inst.vm.present.banner_frames =
+                            frames;
+                    } else if (app.state == 1 && !app.chat_open &&
                         sym >= SDLK_F2 && sym <= SDLK_F10 &&
                         sym != SDLK_F7 && sym != SDLK_F8 &&
                         sym != SDLK_F9) {
                         /* Cheat/debug toggles 0x0043fd90:
                          * F2 EASY SHOOT, F3 INVUN, F4 INF
                          * LIVES, F5 INF WEPS, F6 SMART,
-                         * F10 FRAME WAIT OFF.  F8/F9 testsave
-                         * and F11 snapshot not wired. */
+                         * F10 FRAME WAIT OFF. */
                         static const unsigned cheat_bits[9] = {
                             VM_CHEAT_EASY_SHOOT, VM_CHEAT_INVUN,
                             VM_CHEAT_INF_LIVES, VM_CHEAT_INF_WEPS,
@@ -1051,8 +1227,19 @@ int main(int argc, char **argv)
                 } else if (ev.type == SDL_TEXTINPUT) {
                     const char *t = ev.text.text;
                     while (*t) {
-                        if (app.state == 0)
+                        if (app.state == 0) {
+                            int fired;
                             menu_text_input(&app.menu, *t);
+                            /* Typed cheat codes
+                             * (0x0044b000). */
+                            fired = menu_cheat_feed(
+                                &app.menu, *t);
+                            if (fired >= 0)
+                                printf("cheat %s\n",
+                                       menu_cheat_code(
+                                           fired));
+                            app.menu.idle_frames = 0;
+                        }
                         else if (app.chat_open)
                             menu_text_edit_key(&app.chat_edit,
                                                *t);
@@ -1092,6 +1279,20 @@ int main(int argc, char **argv)
                            ev.button.button ==
                                SDL_BUTTON_LEFT) {
                     double wx, wz;
+                    /* Toolbar row (0x0045e600 icons,
+                     * batch 42): bottom strip clicks
+                     * fire the icon instead of drag. */
+                    if (ev.button.y > opt.height - 76 &&
+                        ev.button.x >= 48) {
+                        static const int icons[14] = {
+                            0, 1, 17, 12, 13, 16, 7, 8,
+                            11, 9, 10, 14, 15, 2
+                        };
+                        int ii = (ev.button.x - 48) / 40;
+                        if (ii >= 0 && ii < 14)
+                            vm_present_map_toolbar(
+                                &app.inst.vm, icons[ii], 0);
+                    }
                     vm_present_map_screen_to_world(
                         &app.inst.vm, ev.button.x, ev.button.y,
                         opt.width, opt.height, &wx, &wz);
@@ -1165,9 +1366,21 @@ int main(int argc, char **argv)
                     }
                     vm_present_map_menu_fire(vm, row);
                 } else if (ev.type == SDL_MOUSEMOTION &&
+                           app.state == 0) {
+                    /* Menu hover highlight (0x0044ed40)
+                     * + cursor quad (0x0046de70). */
+                    menu_hover(&app.menu, &levels,
+                               ev.motion.y);
+                    menu_cursor_set(&app.menu, ev.motion.x,
+                                    ev.motion.y);
+                } else if (ev.type == SDL_MOUSEMOTION &&
                            app.state == 1 &&
                            app.inst.vm.present.map_on) {
                     double wx, wz;
+                    app.inst.vm.present.map_mouse_x =
+                        ev.motion.x;
+                    app.inst.vm.present.map_mouse_y =
+                        ev.motion.y;
                     vm_present_map_screen_to_world(
                         &app.inst.vm, ev.motion.x, ev.motion.y,
                         opt.width, opt.height, &wx, &wz);
@@ -1188,7 +1401,20 @@ int main(int argc, char **argv)
             }
             if (opt.frames > 0) {
                 steps = 1;
+            } else if (!app.menu.options
+                            .video_frame_scaling) {
+                /* Frame scaling off (batch 60, retail
+                 * 0x0043f7d0): no pacing wait, one
+                 * simulation step per render, game
+                 * speed ties to render rate.  Headless
+                 * --frames above stays deterministic. */
+                steps = 1;
+                accumulator = 0;
+                last = SDL_GetTicks();
             } else {
+                /* Frame scaling on: accumulator pacing
+                 * with catch-up, as retail's rdtsc
+                 * budget wait + repeat-while-behind. */
                 Uint32 now = SDL_GetTicks();
                 accumulator += (double)(now - last);
                 last = now;
@@ -1277,18 +1503,70 @@ int main(int argc, char **argv)
                                             sizeof path);
                             write_snapshot(&app, path);
                         }
+                        if (pev->kind ==
+                            PRES_RESPAWN_RELOAD) {
+                            /* Retail snapshot reload
+                             * 0x00487770: phasestart state
+                             * restored, score/lives-class
+                             * fields preserved across it,
+                             * hero hp reset from type.
+                             * Ours restores the v2 snapshot
+                             * over a fresh level load
+                             * (own format, named
+                             * deviation); without a usable
+                             * snapshot the level restarts. */
+                            long lives = app.inst.vm.lives;
+                            long score =
+                                app.inst.vm.present.score;
+                            char path[1024];
+                            int restored = 0;
+                            menu_store_path(&app.menu, path,
+                                            sizeof path);
+                            if (vm_snapshot_peek(path, NULL,
+                                                 NULL, NULL) &&
+                                start_level(
+                                    &app,
+                                    app.current_level) &&
+                                vm_snapshot_read(
+                                    path, &app.inst.vm,
+                                    NULL))
+                                restored = 1;
+                            if (!restored &&
+                                !start_level(
+                                    &app,
+                                    app.current_level))
+                                break;
+                            app.inst.vm.lives = lives;
+                            app.inst.vm.present.score =
+                                score;
+                            app.inst.vm.respawn_active = 0;
+                            app.inst.vm.reload_pending = 0;
+                            if (app.inst.vm.hero &&
+                                app.inst.vm.hero->type)
+                                app.inst.vm.hero->hitpoints =
+                                    app.inst.vm.hero->type
+                                        ->hitpoints;
+                            break;
+                        }
                     }
                     vm_present_clear_events(&app.inst.vm);
                     sound_sync(&sound_engine, &app.inst.vm);
                     /* Mission end flow (inference: retail
                      * lives/victory flow unknown). */
                     if (pr->mission_failed && pr->fail_complete) {
+                        /* Retail outcome dispatcher
+                         * 0x00463330 sends the subtype-4
+                         * score request 0x00474590. */
+                        if (app.net)
+                            net_request_scores(app.net, 0);
                         menu_mission_end(&app.menu,
                                          app.current_level, 0,
                                          pr->score);
                         app.state = 0;
                         SDL_SetRelativeMouseMode(SDL_FALSE);
                     } else if (pr->next_level >= 0) {
+                        if (app.net)
+                            net_request_scores(app.net, 0);
                         menu_mission_end(&app.menu,
                                          app.current_level, 1,
                                          pr->score);
@@ -1412,6 +1690,13 @@ int main(int argc, char **argv)
                                          &stats))
                             backdrop = &backdrop_img;
                     }
+                    /* Menu frame step (0x00449030):
+                     * attract idle + cursor fade; FPS
+                     * meter (0x0044b4b0). */
+                    menu_frame_step(&app.menu, 0);
+                    menu_fps_step(&app.menu,
+                                  (long)SDL_GetTicks(),
+                                  frame, 1000);
                     menu_render(&app.menu, &levels, backdrop,
                                 &img, &mstats);
                 }
@@ -1499,6 +1784,7 @@ done_img:
     render_image_free(&img);
     render_image_free(&backdrop_img);
 done:
+    input_shutdown(&input_state);
     if (texture)
         SDL_DestroyTexture(texture);
     if (renderer)

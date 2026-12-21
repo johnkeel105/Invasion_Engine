@@ -196,3 +196,44 @@ instead of stubbing them.
 
 40-frame same-name repeat suppression (`0x0048b590`) and
 low-health speech lines now played. See `docs/UNKNOWN.md`.
+
+## Batch 44 audio finish (2026-12-21)
+
+Last 9 audio functions behaviour-read (evidence
+`docs/ghidra-evidence/batch44-menu-audio.c` +
+`batch44-ctx.c`).  3 implemented, 4 credited
+equivalents, 2 proven dead — closes the area.
+
+- Music pause toggle 0x004261c0 (caller options
+  reset 0x00449800 resumes when paused): MCI pause
+  0x809 / play 0x806 with flag DAT_004d6c24, no-op
+  with no device.  Ours `sound_music_pause_toggle`
+  gates the Ogg render, keeping track/position.
+- Shutdown 0x0048bb30 (caller odl init 0x00404380):
+  stop channels 0x0048bf20, release three COM
+  objects, CoUninitialize, clear init flag.
+  `sound_shutdown`, idempotent, called by
+  `sound_free`.
+- Speaker config 0x0048be90 (caller config load
+  0x0046ed10): IDirectSound SetSpeakerConfig
+  (vtable +0x24), geometry<<16 | type, gated on
+  init.  Stored only; mixer stays stereo (deviation).
+- Credited equivalents (COM/DirectSound forms
+  unmodelled): buffer create + 3D QueryInterface
+  0x004281c0 (IID 279afa86-4981-11ce-a521-0020af0be560
+  = IDirectSound3DBuffer) -> sample/voice alloc;
+  sample free 0x00428230 -> `sound_sample_free`;
+  buffer Lock/copy/Unlock 0x004287e0 -> wav-load
+  sample copy; named-wav channel create + registry
+  slot 0x0048b7b0 -> sfx registry/voice caps.
+- Dead, not credited (no thunk, 0 callsites, 0
+  direct E8, 0 aligned pointers): embedded-resource
+  WAV probe 0x00428630 and load 0x00428900
+  (FindResource/LoadResource/LockResource arms —
+  retail loads from wavs\ files instead).
+
+Audibility still not verifiable on this box; buffer/
+state checks only (paused music renders 0 frames,
+Africa mix unchanged, shots 611).  Ledger: audio
+23/32 -> 30/32 (71.9% -> 93.8%), remaining 2 proven
+dead — the honest ceiling.

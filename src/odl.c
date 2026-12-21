@@ -6,10 +6,11 @@
  * body, land 0x00405500 calling the environment reader 0x0042ce60.
  * Because include is textual, a type body can span the include
  * boundary — which is how land/sky blocks after an include are
- * dispatched.  Here each file is parsed on its own and include is
- * recorded, not inlined, so land/sky also parse at top level;
- * that is a deliberate, documented deviation of the test harness
- * model, not of the grammar.  Module name is ours.
+ * dispatched.  Batch 59: asc_parse_odl_with_includes splices
+ * includes in textually via the batch-46 stack (cap 4), at top
+ * level and inside type/child bodies; plain asc_parse_odl still
+ * records includes without inlining so per-file reconciliation
+ * counts stay per file.  Module name is ours.
  */
 #include "asc.h"
 
@@ -31,7 +32,7 @@ static int sky_handler(AscParser *p, AscCommand *cmd,
                        const AscDispatch *entry);
 
 #define TEXFLAGS "{(transparent|alphainv|alphabright|alpha|low|" \
-                 "nomipmap|ipmap|agponly|uncompressable)}"
+                 "high|nomipmap|mipmap|agponly|uncompressable)}"
 
 const AscDispatch asc_odl_table[] = {
     { "objfile",          0x00404f00, "(lod N S|as S|S) [scale N]", NULL },
@@ -39,7 +40,7 @@ const AscDispatch asc_odl_table[] = {
     { "hemisphere",       0x004051d0, "{K} [N]", NULL },
     { "sprite",           0x00406690, "{K} [colour K N N]", NULL },
     { "fuzzline",         0x00406470, "{K}", NULL },
-    { "polyline",         0x00406580, "{K}", NULL }, /* not in data */
+    { "polyline",         0x00406580, "N N N [K] [K]", NULL }, /* not in data */
     { "scale",            0x004067d0, "N", NULL },   /* not in data */
     { "drawtype",         0x00404d30,
       "{(reflective|viewh|double|sided|semiinv|semi|self|illuminating|"
@@ -74,8 +75,8 @@ const AscDispatch asc_odl_table[] = {
     { "pulseengine",      0x00405090, "{K}", NULL },
     { "land",             0x00405500, "", land_handler },
     { "water",            0x00405540, "N", NULL },
-    { "waterfill",        0x00405d10, "N", NULL }, /* not in data */
-    { "cutland",          0x00405950, "", NULL },  /* not in data */
+    { "waterfill",        0x00405d10, "N N N N N", NULL }, /* not in data; batch 37 */
+    { "cutland",          0x00405950, "N N N N N", NULL }, /* not in data; batch 37 */
     { "animate",          0x00409560, "", animate_handler },
     { "nextdestroy",      0x00409130, "S", NULL },
     { "with_turret",      0x00409a20, "", NULL },
@@ -134,6 +135,49 @@ static const AscDispatch sky_table[] = {
     { NULL, 0, NULL, NULL }
 };
 
+static int include_splice_fields(AscParser *p, AscCommand *parent,
+                                 const char *const *terminators);
+static int parse_fields(AscParser *p, AscCommand *parent,
+                        const char *const *terminators);
+
+/* Resolve + push an include; reader ends up on the
+ * included text.  Returns 0 on missing/over-cap. */
+static int include_push_resolved(AscParser *p, const char *inc)
+{
+    char path[1024];
+    if (!p->include_resolve(p->include_ctx, inc, path,
+                            sizeof path)) {
+        p->includes_missing++;
+        asc_error(p->r, "include not found: %s", inc);
+        return 0;
+    }
+    if (!asc_include_push(p->r, p->include_stack, path)) {
+        p->includes_missing++;
+        return 0;
+    }
+    p->includes_inlined++;
+    return 1;
+}
+
+/* Consume `include "x"` at the cursor and splice the
+ * included field commands into parent. */
+static int include_splice_fields(AscParser *p, AscCommand *parent,
+                                 const char *const *terminators)
+{
+    char tok[128], inc[512];
+    int ok;
+    if (!asc_get_token(p->r, tok, sizeof tok) ||
+        !asc_get_string(p->r, inc, sizeof inc))
+        return 0;
+    if (!include_push_resolved(p, inc))
+        return 0;
+    ok = parse_fields(p, parent, terminators);
+    asc_include_pop(p->r, p->include_stack);
+    if (!ok)
+        return 0;
+    return parse_fields(p, parent, terminators);
+}
+
 /* Parse field commands into parent until a peeked terminator. */
 static int parse_fields(AscParser *p, AscCommand *parent,
                         const char *const *terminators)
@@ -144,8 +188,17 @@ static int parse_fields(AscParser *p, AscCommand *parent,
         if (!asc_peek_token(p->r, tok, sizeof tok))
             return 1;
         for (i = 0; terminators && terminators[i]; i++)
-            if (strcmp(tok, terminators[i]) == 0)
+            if (strcmp(tok, terminators[i]) == 0) {
+                /* Textual include inside a type/child
+                 * body (batch 59): splice the included
+                 * fields into this same body, then keep
+                 * parsing the parent stream. */
+                if (strcmp(tok, "include") == 0 &&
+                    p->include_resolve)
+                    return include_splice_fields(p, parent,
+                                                 terminators);
                 return 1;
+            }
         rc = asc_parse_one(p, asc_odl_table, parent);
         if (rc < 0)
             return 0;
@@ -282,19 +335,66 @@ static int land_handler(AscParser *p, AscCommand *cmd,
     return rc >= 0;
 }
 
+static int include_handler(AscParser *p, AscCommand *cmd,
+                           const AscDispatch *entry);
+static const AscDispatch odl_top_table[] = {
+    { "include", 0, "S", include_handler },
+    { "type",    0x00404930, "S", type_handler },
+    { "land",    0x00405500, "", land_handler },
+    { "sky",     0, "", sky_handler },
+    { "water",   0x00405540, "N", NULL },
+    { NULL, 0, NULL, NULL }
+};
+
+/* Top-level include (retail loader 0x00404380): record
+ * the directive; with a resolver, splice the included
+ * top-level commands in after it (batch 59). */
+static int include_handler(AscParser *p, AscCommand *cmd,
+                           const AscDispatch *entry)
+{
+    int ok;
+    (void)entry;
+    if (!asc_consume_spec(p, cmd, "S"))
+        return 0;
+    if (!p->include_resolve)
+        return 1;
+    if (cmd->nargs < 1 || !cmd->args[0].text)
+        return 0;
+    if (!include_push_resolved(p, cmd->args[0].text))
+        return 0;
+    asc_command_add_arg(cmd, ASC_ARG_WORD, "inlined", 0, 0, 0);
+    ok = asc_parse_list(p, odl_top_table, NULL, NULL, NULL, 0);
+    asc_include_pop(p->r, p->include_stack);
+    return ok;
+}
+
 int asc_parse_odl(AscReader *r, AscResult *res)
 {
-    static const AscDispatch top_table[] = {
-        { "include", 0, "S", NULL },
-        { "type",    0x00404930, "S", type_handler },
-        { "land",    0x00405500, "", land_handler },
-        { "sky",     0, "", sky_handler },
-        { "water",   0x00405540, "N", NULL },
-        { NULL, 0, NULL, NULL }
-    };
     AscParser p;
+    memset(&p, 0, sizeof p);
     p.r = r;
     p.res = res;
-    p.depth = 0;
-    return asc_parse_list(&p, top_table, NULL, NULL, NULL, 0);
+    return asc_parse_list(&p, odl_top_table, NULL, NULL, NULL, 0);
+}
+
+int asc_parse_odl_with_includes(AscReader *r, AscResult *res,
+                                AscIncludeResolveFn resolve,
+                                void *ctx, int *inlined_out)
+{
+    AscParser p;
+    AscIncludeStack stack;
+    int ok;
+    memset(&p, 0, sizeof p);
+    memset(&stack, 0, sizeof stack);
+    p.r = r;
+    p.res = res;
+    p.include_resolve = resolve;
+    p.include_ctx = ctx;
+    p.include_stack = &stack;
+    ok = asc_parse_list(&p, odl_top_table, NULL, NULL, NULL, 0);
+    while (asc_include_pop(r, &stack))
+        ;
+    if (inlined_out)
+        *inlined_out = p.includes_inlined;
+    return ok;
 }

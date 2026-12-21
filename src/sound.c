@@ -622,8 +622,80 @@ void sound_stop_music(SoundEngine *e)
     }
 #endif
     e->music_track = 0;
+    e->music_paused = 0;
     e->music_buf_frames = 0;
     e->music_buf_pos = 0;
+}
+
+/* Music pause/resume toggle (retail 0x004261c0): with
+ * the MCI device open, paused -> play (0x806) and clear
+ * the flag, playing -> pause (0x809) and set it.  Ours
+ * gates the Ogg render; track/position are kept. */
+int sound_music_pause_toggle(SoundEngine *e)
+{
+    if (!e || !e->music_track)
+        return e ? e->music_paused : 0;
+    e->music_paused = !e->music_paused;
+    return e->music_paused;
+}
+
+/* Sfx volume attenuation table (retail .data
+ * 0x004c6338, 101 entries, hundredths of a dB): the
+ * audio page (0x00460e50) and options init
+ * (0x00449800) pass table[volume] to the primary
+ * buffer SetVolume (vtable +0x3c).  Note the jump at
+ * volume 20 (-2200 -> -800) is retail's own. */
+double sound_sfx_volume_gain(int volume)
+{
+    static const short atten[101] = {
+        -10000, -10000, -9500, -9000, -8500, -8000,
+        -7500, -7000, -6500, -6000, -5500, -5000,
+        -4500, -4000, -3500, -3000, -2800, -2600,
+        -2400, -2200, -800, -790, -780, -770, -760,
+        -750, -740, -730, -720, -710, -700, -690,
+        -680, -670, -660, -650, -640, -630, -620,
+        -610, -600, -590, -580, -570, -560, -550,
+        -540, -530, -520, -510, -500, -490, -480,
+        -470, -460, -450, -440, -430, -420, -410,
+        -400, -390, -380, -370, -360, -350, -340,
+        -330, -320, -310, -300, -290, -280, -270,
+        -260, -250, -240, -230, -220, -210, -200,
+        -190, -180, -170, -160, -150, -140, -130,
+        -120, -110, -100, -90, -80, -70, -60, -50,
+        -40, -30, -20, -10, 0
+    };
+    if (volume < 0)
+        volume = 0;
+    if (volume > 100)
+        volume = 100;
+    return pow(10.0, atten[volume] / 2000.0);
+}
+
+/* Speaker config (retail 0x0048be90): packed
+ * geometry<<16 | type to IDirectSound SetSpeakerConfig
+ * (vtable +0x24), only when sound is initialised.
+ * Stored; our mixer stays stereo (deviation). */
+unsigned sound_set_speaker_config(SoundEngine *e, int type,
+                                  int geometry)
+{
+    if (!e || !e->enabled)
+        return e ? e->speaker_config : 0;
+    e->speaker_config =
+        ((unsigned)geometry << 16) | (unsigned)type;
+    return e->speaker_config;
+}
+
+/* Sound shutdown (retail 0x0048bb30): stop channels,
+ * release listener/primary/DirectSound objects,
+ * CoUninitialize, clear the init flag (DAT_004f083c).
+ * Ours: stop all + music, clear enabled.  Idempotent. */
+void sound_shutdown(SoundEngine *e)
+{
+    if (!e || !e->enabled)
+        return;
+    sound_stop_all(e);
+    sound_stop_music(e);
+    e->enabled = 0;
 }
 
 int sound_play_cd_track(SoundEngine *e, int track)
@@ -667,7 +739,7 @@ static long render_music(SoundEngine *e, float *out, long want)
 #ifdef HAVE_VORBISFILE
     OggVorbis_File *vf = (OggVorbis_File *)e->music_file;
     long done = 0;
-    if (!vf)
+    if (!vf || e->music_paused)
         return 0;
     while (done < want) {
         long avail, take, i;
@@ -979,6 +1051,7 @@ void sound_fire_hook(Vm *vm, VmObject *shooter,
 void sound_free(SoundEngine *e)
 {
     int i;
+    sound_shutdown(e);
     sound_stop_music(e);
     for (i = 0; i < e->nentries; i++)
         free(e->entries[i].name);

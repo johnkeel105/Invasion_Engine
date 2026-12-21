@@ -469,35 +469,79 @@ void vm_env_step(Vm *vm)
                 e->sky_rgb[i][k] += e->sky_delta[i][k];
         e->sky_frames--;
     }
-    /* Trail ribbons: each settrail emitter drops a node at
-     * the authored offset every frame the object moves;
-     * history keeps the newest 20 (retail node count).
-     * Rendered as fading billboards (batch 14). */
+    /* Trail ribbons (batch 36, evidenced emitters).
+     * Single trail 0x00435440 (dynamics kind != 0, called
+     * from integrate 0x00435930 per settrail slot): shift
+     * the 20 nodes down, fading each colour channel by
+     * 0xdc/256, head node at the emitter world position
+     * with size 7 and the caller colour (dropped by the
+     * decompiler; white here, inference).  Twin trail
+     * 0x004355a0 (bigship): two 10-node ribbons generated
+     * behind the ship each frame, spacing from speed
+     * capped at 45 (x2.2), head size ~80, grey head colour
+     * randomised per ribbon; lateral offset shape is
+     * inference from the basis-row arithmetic. */
     for (o = vm->objects; o; o = o->next) {
         int t;
         if (o->destroyed || o->ntrails == 0)
-            continue;
-        if (vm_object_speed(o) < 1)
             continue;
         for (t = 0; t < o->ntrails && t < 2; t++) {
             double world[3];
             int n;
             vm_object_local_to_world(o, o->trail_offset[t],
                                      world);
-            n = o->trail_hist_n[t];
-            if (n > 0) {
-                double dx = world[0] - o->trail_hist[t][0][0];
-                double dy = world[1] - o->trail_hist[t][0][1];
-                double dz = world[2] - o->trail_hist[t][0][2];
-                if (dx * dx + dy * dy + dz * dz < 60 * 60)
-                    continue; /* node spacing (inference) */
+            if (o->type && o->type->has_dynamics &&
+                o->type->dyn.kind == DYN_BIGSHIP) {
+                double sp = vm_object_speed(o);
+                double right[3], grey;
+                int i;
+                if (sp > 45)
+                    sp = 45;
+                right[0] = o->forward[1] * o->up[2] -
+                           o->forward[2] * o->up[1];
+                right[1] = o->forward[2] * o->up[0] -
+                           o->forward[0] * o->up[2];
+                right[2] = o->forward[0] * o->up[1] -
+                           o->forward[1] * o->up[0];
+                vm->rand_state = (long)((unsigned)vm->rand_state *
+                                                1103515245u +
+                                        12345u);
+                grey = 24 + ((vm->rand_state >> 16) & 0x1f);
+                for (i = 0; i < 10; i++) {
+                    double lat = (t == 0 ? 0.4 : -0.4) * 100.0;
+                    for (k = 0; k < 3; k++)
+                        o->trail_hist[t][i][k] =
+                            world[k] + right[k] * lat -
+                            o->forward[k] * sp * 2.2 * i;
+                    o->trail_hist[t][i][1] += 1.2 * sp * i * 0.45;
+                    o->trail_size[t][i] = 80.0 + i * 30.0;
+                    o->trail_col[t][i] =
+                        ((unsigned)(grey * (10 - i) / 10) << 16) |
+                        ((unsigned)(grey * (10 - i) / 10) << 8) |
+                        (unsigned)(grey * (10 - i) / 10);
+                }
+                o->trail_hist_n[t] = 10;
+                vm->stats.trail_nodes++;
+                continue;
             }
+            n = o->trail_hist_n[t];
             memmove(&o->trail_hist[t][1], &o->trail_hist[t][0],
                     19 * sizeof o->trail_hist[t][0]);
+            memmove(&o->trail_size[t][1], &o->trail_size[t][0],
+                    19 * sizeof o->trail_size[t][0]);
+            for (k = 19; k >= 1; k--) {
+                unsigned c = o->trail_col[t][k - 1];
+                o->trail_col[t][k] =
+                    ((((c >> 16) & 0xff) * 0xdc >> 8) << 16) |
+                    ((((c >> 8) & 0xff) * 0xdc >> 8) << 8) |
+                    ((c & 0xff) * 0xdc >> 8);
+            }
             for (k = 0; k < 3; k++)
                 o->trail_hist[t][0][k] = world[k];
-            if (o->trail_hist_n[t] < 20)
-                o->trail_hist_n[t]++;
+            o->trail_size[t][0] = 7.0;
+            o->trail_col[t][0] = 0xffffffu;
+            if (n < 20)
+                o->trail_hist_n[t] = n + 1;
             vm->stats.trail_nodes++;
         }
     }

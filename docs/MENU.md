@@ -108,7 +108,8 @@ evidence (analysis only, never copied into `src/`):
   `fileN.sav` in `--save-dir`, default `save/`) because
   retail files are raw pointer dumps. Snapshot restore
   reloads the level and restores score/phase/hero hp+pos,
-  not full VM state. Screen layout/colours are inference;
+  not full VM state. (Batch 57: snapshots now capture
+  and restore full mid-phase VM state; see below.) Screen layout/colours are inference;
   backdrop is the setup attract scene darkened (pause uses
   the live scene), logo is `menu/loading.ppm`.
 - Phasestart now writes the snapshot file (batch 10 queued
@@ -228,3 +229,481 @@ round-trip, reset) and CTest `sdl_pages_smoke` scripted keys
 video (resolution applied 800x600) ->scoreboard->main.
 Screenshots `docs/images/menu-{rebind,video,scoreboard,
 system,intro}.png` (local-only, retail font).
+
+## Batch 41 menu text machinery (2026-12-21)
+
+Buckets 0x44d000 + 0x46d000 + 0x46c000 (17 functions)
+behaviour-read (evidence
+`docs/ghidra-evidence/batch41-menu.c`, incl. the
+0x0045e600 HUD anchor). 13 implemented/credited, 4
+proven dead (no ILT thunk, zero call sites in
+calls.tsv, no aligned pointer entries) and not
+credited: CreateTextObject alloc 0x0046ccf0 and
+single-char create 0x0046d6e0 (both inlined into
+0x0046d170), char-width table fill 0x0046d510 and
+single-char width 0x0046d5f0 (the table is filled
+elsewhere in retail; our fill equivalent exists but
+the retail function is dead, so no credit).
+
+Implemented: nth-of-list menu.txt pick 0x0044d060
+(id 0 = empty, -1 terminates; sole caller video page);
+gated debug print 0x0044d460 (line list drawn at
+18 px step; retail draws immediately, white, bank
+0x100); font-bank select 0x0044d640/0x0044d670
+(banks 0x100/0x200, japanese glyph offsets
+0x5d8/0x8b0, bank 0 shifts 0x300; sizes 28/15/7);
+central text-item layout 0x0044d6a0 (centre-origin
+coords — screen = x+320, y+240 — align 0 centre /
+1 right / 2 left, correcting the batch-15 inference;
+cursor-x arm; selection box in menu_render; glyph
+quad submission unmodelled); animated text ease
+0x0044df50 (step diff/8 clamped 2..25 px,
+pi/64..pi/8 rad, 2pi wrap; intro title block eases
+in); HUD message line 0x0046c1e0 (y=152, 310 when
+the battlescape flag is clear — ours keys on map_on,
+inference; filled rect x 30..608, y+4..y+8);
+LenTextObject width 0x0046cca0 (rage0-3 logo glyphs
+for bytes 0xfa-0xfd, width = model bbox + 1 - 10);
+char placement 0x0046cdc0/0x0046cfa0 (140 units
+ahead of camera, scale arm; basis copy unmodelled);
+create 3D text objects 0x0046d170 (only rage glyphs
+allocate, pool cap 50 = 0x1980/0xcc, width-table pen,
+align modes; body spawn/draw unmodelled);
+font/rage census 0x0046db30 (shipped ppm/menu pages
+n_font/font16/ragelotp present, jfont1-3 absent;
+rage sfx numbers unmodelled); mouse cursor quad
+0x0046de70 (128x59 half-extents, cos spin after 500
+frames; textured quad drawn as outline, inference;
+SDL motion wired).
+
+Africa pilot unchanged (gate 477, shots 611).
+Ledger: 673 -> 686 partial (+13), menu/ui 55/106 ->
+68/106 (51.9% -> 64.2%), total real 57.7% -> 58.8%,
+matched 0%. Remaining menu/ui 38: largest buckets
+0x44b000 (4), 0x449000/0x44a000/0x45d000/0x463000/
+0x46d000-dead (3 each), incl. HUD draw 0x0045e600
+and texture-page init 0x004996f0.
+
+## Batch 42 menu frame/init + battlescape page (2026-12-21)
+
+Buckets 0x449000 + 0x44a000 + 0x44b000 (10 functions)
+plus phase-select page 0x004549c0, battlescape page
+0x0045e600 (dispatch idx22 — not a HUD draw; the
+instrument HUD is 0x00418090, batch 20) and builtin
+texture registry 0x004996f0.  Evidence
+`docs/ghidra-evidence/batch42-menu.c` + `batch42-ctx.c`
+(callers 0x0040f1a0 frame, 0x00463330 page host,
+0x00404380 odl init, 0x00424ff0 cmdline).  All 13
+implemented/credited, none dead.
+
+- Menu frame 0x00449030: cheat scan, language-cycle
+  key, page dispatch, attract/cursor tail.  Ours:
+  `menu_frame_step` + typed cheat feed + language
+  cycle; screen switch is the dispatch equivalent.
+- keychar.txt 0x00449c10: `#`-separated DirectInput-
+  order key names under `asc/language/<prefix>`,
+  `@` rows empty, cap 256.  Loaded in `menu_init`;
+  binding labels still use SDL scancodes (deviation).
+- Language select 0x00449db0: stored-id switch to
+  the 0x004c0818 prefix table (./, Brazilian
+  Portuguese, Dutch, English, French, German,
+  Italian, LA Spanish, Swedish); ids 4/17/18 set the
+  double-byte flag.  Indices past the table keep the
+  default prefix (deviation).
+- Options reset 0x0044a2e0 credited to
+  `menu_reset_options`; menu init 0x0044a310 credited
+  to `menu_init` + keychar/language load (raw cfg
+  blocks remain own-format, batch 12).
+- Typed cheat codes 0x0044b000, table 0x004c1e90:
+  22 codes (NUMBERONEDACRESTREET … 
+  MASTEROFTHEUNIVERSE), wrong key resets progress.
+  Callbacks are the tiny cluster
+  0x0044ab10..0x0044af80 — only 0x0044ab10 is a
+  census row; the other 21 were missed by the census
+  (noted, no rows invented).  Effects wired: cheat
+  flag bits (HAVEALL/MASTER set the F-key set +
+  unlock), render/shading mode values, level jumps
+  700/701 recorded, gravity 0.5/0/5, strapline/tanks
+  flags.  SDL text input feeds the matcher; flags +
+  gravity carry into the mission on level start.
+- Crosshair 0x0044b0a0: alpha fade 0.2/frame,
+  32-frame pulse bracket by hover class; brackets
+  drawn at the mouse in the battlescape.
+- FPS meter 0x0044b4b0: current/worst/best/average
+  with the retail >2.0 gate; `fps.txt` write
+  unmodelled.  Shown on the phase page when enabled.
+- Frame tail 0x0044bb90: attract idle after 1200
+  frames (intro screen stands in, inference), cursor
+  fade; difficulty select already credited batch 38.
+- Phase select 0x004549c0: scenario rows + 8
+  high-score rows (rank/score/name) + phase label
+  drawn; per-phase/mode tables remain our single
+  table (deviation).  Screenshot
+  `docs/images/menu-phase-batch42.png` (local-only).
+- Battlescape page 0x0045e600: usable/attacking
+  counters (0x00439890/0x004398d0), focus name+hp%
+  panel, toolbar icons (height -6000/-16000/-11000,
+  zoom percent 0..200 step 2, toggles, prev/next,
+  launch) in `vm_present_map_toolbar`, drawn as a
+  labelled bottom row (glyph cells unmodelled).
+- Builtin textures 0x004996f0: white/font16/smoke/
+  lens02/rage/HUDPAG1/hudpag2/flack2 registered
+  before .odl types; ours preloads the same 8 pages
+  into the texture cache (sprite quad templates are
+  the existing billboard rects).
+
+Africa pilot unchanged (shots 611, kills 24, hp 150).
+Ledger: 686 -> 699 partial (+13), menu/ui 68/106 ->
+81/106 (64.2% -> 76.4%), total real 58.8% -> 59.9%,
+matched 0%.  Remaining menu/ui 25, all singles:
+0x45d000 text-object trio, 0x463000 page-host trio,
+0x46d000 dead quartet (batch 41), error/print
+0x43cd20/0x43ced0, quad submit 0x453da0/0x453b00,
+0x452110, 0x454070, 0x459c70/0x459d00, 0x446ab0,
+0x44e4c0, 0x409250, 0x468c70, 0x46e270, 0x46f130,
+0x4762a0.
+
+## Batch 43 menu singles (2026-12-21)
+
+12 singles behaviour-read (evidence
+`docs/ghidra-evidence/batch43-menu.c`), all reachable,
+none dead, all implemented/credited:
+
+- Battlescape markers 0x0045d0b0/0x0045d400/0x0045d9a0:
+  marker pass over alive attacking/usable/selected
+  bodies, selected pulse + rotating diamond, 16 px
+  square otherwise, hp bar x-22 height hp%*32 clamped
+  2..32, minimap blips in the 16..116 x 368..464
+  inset (border via 0x00453da0).  Textured rrects
+  drawn as outlines; minimap scale via map range
+  (inference).  Screenshot
+  `docs/images/battlescape-batch43.png` (local-only).
+- End stats 0x00463220 + outcome dispatcher
+  0x00463330: snapshot on mission end; outcome flags
+  8 high-score / 0x10,0x20 advance / 0x40 clear /
+  0x80 reset (screen mapping inference).
+- Wrapped briefing text 0x00463df0:
+  `menu_briefing_wrap` ('@' blank, wrap measure;
+  per-line y fade unmodelled).
+- Error report 0x0043cd20 (144 callers): format +
+  CRLF, stderr + exit(-1); message boxes / memory
+  dump are a named deviation.  Formatted text draw
+  0x0043ced0: `menu_text_drawf`.
+- Quad submit 0x00453b00 cell UV table + bordered
+  rectangle 0x00453da0 (8 quads, 8 px border, cells
+  0..7): geometry helpers, selection border drawn
+  from them.
+- Modem page idx28 0x00452110 as a screen: launch /
+  comport 1-4 / baud 110..256000 / stop 1,1.5,2 /
+  parity / flow control / exit, defaults
+  {0,11,0,0,4} from .data, persisted; launch records
+  the attempt only (no serial device — deviation).
+  Reachable from the net page.  Screenshot
+  `docs/images/menu-modem.png` (local-only).
+- Backdrop presets 0x00454070: 6-entry table decoded
+  (orbit centre, sky, ambient, fog, light dir),
+  camera orbit radius 9000 / focus 12000.
+
+Africa pilot unchanged (gate 477, shots 611).
+Ledger: 699 -> 711 partial (+12), menu/ui 81/106 ->
+93/106 (76.4% -> 87.7%), total real 59.9% -> 61.0%,
+matched 0%.  Remaining menu/ui 13: 4 proven dead
+(0x46ccf0/0x46d510/0x46d5f0/0x46d6e0, batch 41) +
+9 singles (0x409250, 0x446ab0, 0x44e4c0, 0x459c70,
+0x459d00, 0x468c70, 0x46e270, 0x46f130, 0x4762a0).
+
+## Batch 44 menu finish (2026-12-21)
+
+Last 9 menu/ui singles behaviour-read (evidence
+`docs/ghidra-evidence/batch44-menu-audio.c` +
+`batch44-ctx.c` callers).  6 implemented, 3 proven
+dead; with batch 41's dead quartet that closes the
+area — every remaining menu/ui function is dead.
+
+- Basis builder 0x00446ab0 (caller char placement
+  0x0046cdc0): three rows normalised (0x00413990),
+  translation in the 0x004d70d8 column, then 3x3
+  compose 0x00412220.  Ours `menu_basis_from_vectors`
+  records rows + translation; compose unmodelled.
+- Angle ease 0x0044e4c0 (caller text ease
+  0x0044df50): diff/8, min pi/64, cap pi/8, crossing
+  +-2pi wraps current and target.  `menu_angle_ease`;
+  `menu_text_ease` angle arm now calls it.
+- Mouse anchor sync 0x00459c70 (caller battlescape
+  hover 0x0045a820): centred mode copies mouse to
+  both anchor pairs, else anchor = mouse-(320,240).
+- Intro camera path 0x00468c70 (sole caller intro
+  page 0x00469220): waypoint advance, pos tol 10 /
+  angle tol 0.05 per axis, sentinel pos.x=1234 loops
+  to 0.  State machine only — waypoint data source
+  unread (named gap).
+- Loading fade quads 0x0046e270 (caller loading page
+  0x004651b0, cl=0 dl=0x60 stack 0/0xc0 + fade
+  alpha): two 640x240 half-screen rects, colour
+  bytes scaled by alpha (ftol), packed ARGB,
+  gradient flag swaps full/alpha-only corners.
+  Textured submit (0x00414940 queue) is rendering.
+- Player banner 0x004762a0 (caller nethostgo
+  0x004891c0): once-only "PLAYER 1/2 %s" lines.
+- Dead, not credited (no thunk, 0 callsites in
+  calls.tsv, 0 direct E8, 0 aligned pointer dwords
+  in the whole PE): 0x00409250 text-entry list loader
+  (cap 132, "max text entries %d"), 0x00459d00 warp
+  mouse to unit screen pos, 0x0046f130 charset
+  collect.
+
+Africa pilot unchanged (gate 477, shots 611).
+Ledger: 711 -> 724 partial (+13 with audio),
+menu/ui 93/106 -> 99/106 (87.7% -> 93.4%), total
+real 61.0% -> 62.1%, matched 0%.  Remaining menu/ui
+7, all proven dead (batch 41 quartet + 3 above) —
+the honest ceiling, same as core.
+
+## Batch 57 snapshot fidelity (2026-12-21)
+
+Retail coverage, from evidence + objdump of the call
+sites (Ghidra drops the register arguments):
+
+- Phasestart `0x00487510` execute arm: stops sounds,
+  zeroes three globals, phase count `0x0054da78`++,
+  lockcamera 99, clears 32 player-slot records, then
+  writes `save\store.lev` via `0x00448e80` with buffer
+  `0x0054bd6c`, size `0x81a24` (530,980 bytes).  Before
+  the write it bumps the main-pc global `0x0054da24`,
+  records the next instruction's state in `0x0054da28`,
+  and stores the RNG-ish global `0x005d343c` at
+  `0x0054da90` — so the dump resumes just past
+  phasestart.
+- Reload `0x00487770`: preserves four fields across the
+  read (`0x0054bd74` dword, `0x0054bd78` short,
+  `0x0054cafc` dword, `0x0054cb00` short — score/lives
+  class, exact mapping inference), reads the dump back
+  over `0x0054bd6c`, resets both heroes' hitpoints from
+  their type record (+0x68 -> body +0xb8), resets every
+  instruction state to 1 except the saved main-pc state,
+  then pre-snapshot clear `0x00487300`, a global-byte
+  call, lighting setup `0x004878a0` (20), player update,
+  VM walker, frame tail.
+- Slot save `0x00487b00`: dumps `0x81a30` bytes from
+  `0x0054bd60` (12 bytes earlier, so the first dword is
+  the level id).  Slot load `0x00487b30`: zeroes the
+  whole range, reads 12 bytes, loads the level named by
+  the first dword (`0x004401d0`), reads the full dump
+  over the state, pre-snapshot clear, then rewrites
+  `store.lev` from the restored state.
+
+Ours (`src/snapshot.c`, `include/snapshot.h`): versioned
+own-format text (v2), header keys kept for the slot
+census, doubles at %.17g, strings hex-encoded, object /
+task references by id.  Captured: VM scalars (main pc,
+flags, framecount, timers, RNG, waypoint/generation
+points, refuel pads, gravity/drag, rope, lives/respawn,
+difficulty/cheats, input, stats, stub counts),
+instruction + procedure runtime state, every object
+(all fields, anim nodes, trails, task/saved/order/
+retired task trees with cursors and owned command
+copies), camera + camera task, projectile/effect/sprite
+pools (incl. wreck fragments), point lights, present
+state (map/battlescape, objective, critical groups,
+message slots, speech/CD, standings, waves), env
+overrides, and terrain tile marks.  Not captured
+(named): sound-engine voices, network session, queued
+presentation events, language tables (reloaded with the
+level).  Restore validates level instruction/procedure
+counts before mutating; v1 header-only files still load
+through the batch-12 fallback.
+
+Wiring: phasestart (`PRES_SAVE_SNAPSHOT`) and save slots
+write v2; slot load = fresh level + restore; respawn
+reload restores `store.lev` over a fresh level load,
+preserving current lives/score and resetting hero hp
+from type (retail shape), falling back to a plain level
+restart without a usable snapshot.
+
+Determinism test (`tests/test_core.c` batch57): synthetic
+mission (phasestart, bonuspoints, attacking alien,
+spawning procedure with pause/create/task, pause +
+wait_until main stream) snapshotted at frame 300;
+reference run and fresh-VM restore both stepped 600
+frames and matched exactly — framecount, main pc, flags,
+score, RNG, object count, shots/hits/created/instruction
+stats, and every object's id/destroyed/hp/pos/vel and
+task cursor keyword (5 objects, 19 shots, 17 hits,
+score 350).  Count-mismatch restore refuses untouched.
+Africa pilot unchanged (gate 477, shots 611, hits 29,
+kills 24, hero hp 150).  Ledger unchanged: 913 partial /
+1,101 not implemented / 0 matched; four snapshot rows'
+notes updated to the batch-57 implementation.
+
+## Batch 58: menu layout constants
+
+Retail text-item structs in .data (stride 0x28,
+centre-origin y, sampled across menu pages): title
+item y=-27 (screen 213); bank-0 (28px font) rows at
+y=8, 43 (screen 248, step 35) with exit item y=78
+(318); dense bank-0x100 (15px font) rows at y=-12,
+3, 18, 33 (screen 228, step 15).  Wired:
+`MENU_ROW_Y=248`, `MENU_ROW_H=35`, dense pages
+(options/video/keyboard/mouse/phase/load/save/
+scoreboard) at 228/15, title at 213 on row pages.
+Which pages retail renders dense is inferred from
+row count; per-page item arrays were sampled, not
+fully mapped.  Briefing/intro/system/debrief/
+highscore layouts remain inference.  Menu before/
+after frame 30: 211,797/307,200 px differ (68.94%),
+mostly bilinear filtering plus row/title moves.
+
+## Batch 59: per-page item mapping
+
+Full text-item arrays dumped from .data (stride 0x28,
+id = menu.txt index, centre-origin x/y, flags low byte
+align 0/1/2, bits 8-15 font bank 0/0x100/0x200) and
+assigned via the 41-entry page dispatch table
+0x004c1c80 (ILT-resolved).  Wired per page (screen
+y = centre y + 240): main 0x004c2c78 (Start/Load/
+Options/Exit, y=-44.5 step 35), mode 0x004c2d30
+(arcade/campaign action/campaign tactics/network/
+split screen/Exit, same geometry; our row set/order
+still differs), pause 0x004c6c00 (y=-44.5 step 35,
+confirm items follow), confirm-exit 0x004c68b0
+(cancel y=-9.5, confirm y=25.5; our yes/no order
+differs), controls hub 0x004c67d0 (y=-114.5..25.5),
+controller 0x004c6db0 (configure y=-62 step 35),
+video 0x004c6560 (14 dense rows y=-52 step 15, exit
+383; retail order detail/lighting/fog/shadows/sky/
+lens flare/mip/bilinear/trilinear/frame scaling/
+red/green/blue/exit — our row set still amalgamates
+resolution/fullscreen and lacks lighting/frame
+scaling rows), audio 0x004c6200 (dense y=-7 step 15)
+and options 0x004c6040 (bank-0 y=-62 step 35:
+audio/video/difficulty/statistics/controller/reset/
+exit) — our options screen amalgamates both, so it
+keeps dense 228/15 as labelled inference.  Modem
+0x004c2b18 non-uniform (launch 178 bank-0, dense
+settings 233..293, exit 353) via menu_row_y.
+Briefing 0x004c6b00 / debrief 0x004c6930 titles
+y=-226 (screen 14); debrief six dense left lines
+x=-288, y=-176..-96 step 16 (our three stats take
+the first three); briefing dynamic bank-0 item
+y=-56 (184) takes the brief title, body wrap below
+is inference.  System 0x004c64d0 dense left item
+x=-280 y=-90 (40,150) takes the value lines.
+Highscore 0x004c7da0 dense rows y=-42 step 15 (198),
+exit y=148 (388); score line at dynamic title
+y=-79 (161).  Scoreboard 0x004c7a48 (human/alien
+x=+-180 y=-35 dense, shots/missiles/deaths/kills
+columns y=50/65) mapped but our list layout kept.
+Still inference: rebind/phase/load/save/create row
+geometry (generated rows, arrays not fully mapped),
+intro (camera-path structs, no text items), options
+amalgam, mode/main extra rows.  Menu frame 30
+before/after: 4,323/307,200 px differ (1.41%),
+mean |delta| 1.20 — main rows moved 248->196 start.
+
+## Batch 60: options/audio/video alignment
+
+The amalgamated options screen is split into the retail
+pages (page functions read by objdump: options
+0x004607f0, audio 0x00460e50, difficulty 0x00461ca0,
+video 0x00461f40; defaults from options init
+0x00449800).  Options (bank-0 178 step 35): Audio /
+Video / difficulty / statistics / Controller / reset
+options / Exit, routing to the audio, video, difficulty
+(value + Exit, 248/283), statistics/system, and
+controls-hub pages; reset asks yes/no first (items
+0x004c6158, default no).  Audio (dense 233 step 15):
+Music / Sfx Volume / sound / 3D sound / SPEAKER TYPE /
+SPEAKER GEOMETRY / Exit with retail ranges — volume
+0..100 step 1 (default 100, gain from the attenuation
+table at 0x004c6338), speaker type 1..5 (default 4
+stereo), geometry 5..180 step 5 (default 180, row
+skipped while stereo, as retail).  Speaker config
+applies through `sound_set_speaker_config`; the mixer
+stays stereo (named deviation).  Retail Music toggles
+the CD pause state; ours gates music.  SPEECH has no
+retail row and is kept as a deviation row before Exit.
+Video (dense 188 step 15) is in retail order: Detail
+Level / lighting / fog / shadows / sky / lens flare /
+mip-mapping / bilinear filtering / trilinear / frame
+scaling / red / green / blue / Exit, defaults detail
+high and every toggle on.  Bilinear/trilinear are
+separate toggles with retail interaction rules (mip on
++ bilinear on, or bilinear on + mip on, sets trilinear;
+trilinear on sets bilinear+mip); capability row-skipping
+is not modelled (software supports every row), mip alone
+is stored only (no mip chain).  RGB is retail
+-250..250 step 10 shown as percent, stored as percent
+-100..100 step 4.  Resolution/fullscreen have no retail
+row and sit after the retail set, before Exit (named
+deviation rows).  Lighting off takes the unlit
+authored-colour path in the model/display-object paths
+only (retail readers 0x00411c30/0x0041ad20; terrain
+stays lit; unlit = fullbright 255, inference).  Frame
+scaling on = accumulator pacing with catch-up; off =
+one step per render, no wait (retail 0x0043f7d0);
+headless `--frames` stays deterministic either way.
+Config migration: legacy `sfx_volume` 0..10,
+`gamma_*` -10..10, and `video_filter` enum keys still
+load (scaled/split) and are still written alongside the
+new keys.  The presents row is gone (retail has none);
+intro is reached by attract idle and skips to the saved
+page/main.  Screenshots: `docs/images/menu-options-
+batch60.png`, `menu-audio-batch60.png`,
+`menu-video-batch60.png` (local-only).  Dense rows still
+render with the 19px font16 glyphs at 15px step
+(pre-existing overlap; retail dense bank is smaller —
+fixed batch 61).  Ledger unchanged: 913 partial /
+1,101 not implemented / 0 matched retail.
+
+## Batch 61: font banks + main/mode rows
+
+The retail glyph table is initialised in .data at
+0x004ba818 (stride 0x20: u0/v0/u1/v1 floats, w, h,
+base code, kern partner, page), indexed by char code
+plus bank offset (0 / 0x100 dense / 0x200 tiny, select
+functions 0x0044d640/0x0044d670).  All three banks
+share UVs into the "newfont" page (font census
+0x0046db30; shipped as ppm/menu/n_font.ppm, 256x256,
+cells ~30x23 px); only quad size scales: full-width
+glyphs 31x24 / 15x12 / 7x6, advance w + 1 (emit
+0x00415dc0).  Narrower: space 16/8/4, I 5/2/1,
+1 16/8/4, most punctuation; ',' is taller (27/13/6),
+'_' 30/15/7, dense/tiny '-' has a wider UV rect
+(table anomaly, kept).  Zero table entries (no glyph,
+no advance): " # & * < > [ ] ^ ` { | } ~, and $ outside
+bank 0.  Lowercase duplicates uppercase.  Wired:
+`render_font_glyph`/`render_font_text_width`/
+`render_font_draw` (black-keyed atlas sampling,
+luminance-modulated colour, font16 fallback when the
+atlas is missing); menu rows/titles draw in their
+page bank (dense: video/audio/highscore/keyboard/
+mouse/joystick/phase/load/save/scoreboard, modem
+settings; bank-0 elsewhere, modem launch/exit bank-0),
+briefing body/debrief/system/debug dense, phase
+high-score rows dense, FPS tiny.  HUD counters/
+standings/lives use the tiny bank: retail 0x004179f0
+calls the 0x200 select (0x0044d670) before each row —
+batch 59's "counter bank is 0" was a misread of that
+call (0x0044d670 sets bank 0x200, it is not a cursor
+reset).  Dense 15px-step rows no longer overlap
+(12px glyphs).  Title sits one row step above the
+first row (the sampled y=-27/213 title only fits
+pages whose rows start at 248; main/mode rows start
+196 — placement inference).
+
+Main/mode rows aligned to retail: main Start/Load/
+Options/Exit with teamplay/score as deviation rows
+after Exit; mode arcade/campaign action/campaign
+tactics/network/split screen/Exit with bodycount/
+defence/teamplay deviation rows after Exit (mode
+step 28 instead of retail 35 so the deviation rows
+fit — named deviation).  Network opens the net page;
+split screen opens the two-player create page (second
+local player unmodelled).  Screenshots (local-only):
+`menu-{main,audio,video}-batch61-{before,after}.png`,
+`menu-mode-batch61-after.png`; before/after pixel
+diff main 27,049/307,200 (8.81%), audio 12,000
+(3.91%), video 19,648 (6.40%).  Ledger unchanged:
+913 partial / 1,101 not implemented / 0 matched
+retail.  Africa pilot exact (gate 477, shots 611,
+hits 29, kills 24, hero hp 150).

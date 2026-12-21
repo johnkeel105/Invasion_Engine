@@ -390,3 +390,392 @@ register arguments. Analysis only, not shipped.
 - objdump ILT-thunk scan + Python PE pointer scan for
   caller-less functions (dead-code proof). Reference
   only, binary never executed.
+
+## Batch 29 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 19 bucket
+  addresses -> docs/ghidra-evidence/batch29-core.c
+  (evidence only, excluded from packages). JDK 25 at
+  /tmp/jdk25 (cached .deb extraction); reference only.
+- objdump -d read of gap behaviour 0x4784c0 (tracer)
+  + Python PE reader for weapon table 0x4ce040 thunk
+  pointers, float constants, ILT/pointer dead-code
+  scans. Reference only, binary never executed.
+
+## Batch 30 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 18 bucket
+  addresses -> docs/ghidra-evidence/batch30-core.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for float constants (0.0 sign/cap
+  comparisons) + ILT/pointer caller scans. Reference
+  only, binary never executed.
+
+## Batch 31 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 20 bucket
+  addresses -> docs/ghidra-evidence/batch31-core.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for float constants + E8/ILT/pointer
+  caller scans (found wndproc callers of joystick
+  acquire/unacquire; proved 0x443a90 dead).
+- `ledger/classification-batch31.csv` — 5 joystick
+  functions core -> input; `tools/build_ledger.py`
+  batch31 addendum overrides batch-8b proposal areas
+  like batch22/27.
+
+## Batch 32 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 17 bucket
+  addresses -> docs/ghidra-evidence/batch32-core.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for float constants + calls.tsv/ILT/
+  E8/pointer caller scans (proved 0x428a80/0x428ad0/
+  0x428b60 dead). Reference only, binary never executed.
+
+## Batch 33 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 16 bucket
+  addresses -> docs/ghidra-evidence/batch33-core.c
+  (evidence only, excluded from packages). JDK 25
+  re-extracted from cached .debs to /tmp/jdk25 after VM
+  restart (java.security symlink fix); reference only.
+- Python PE reader for float constants, difficulty
+  table 0x4b8e60 and craft table 0x4c116c; calls.tsv/
+  ILT/E8/pointer caller scans (proved 0x445470/
+  0x445ca0/0x453540/0x4535c0 dead). Reference only,
+  binary never executed.
+- `ledger/classification-batch33.csv` — 2 preview-craft
+  functions core -> menu/ui; `tools/build_ledger.py`
+  batch33 addendum overrides batch-8b proposal areas
+  like batch22/27/31.
+
+## Batch 34 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 14 bucket
+  addresses + 4 context functions ->
+  docs/ghidra-evidence/batch34-core.c, batch34-ctx.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for float constants, static task
+  nodes 0x4cfac8/0x4cfad8 thunk resolution, ILT/E8/
+  pointer caller scans; objdump -d reads of gap
+  wrappers 0x4414a0/0x441510 and sinkout1/flameout
+  handlers 0x404e90/0x404eb0/0x404ed0. Reference only,
+  binary never executed.
+
+## Batch 35 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 12 bucket
+  addresses -> docs/ghidra-evidence/batch35-core.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for float/double constants +
+  calls.tsv/ILT/E8/pointer caller scans (proved
+  0x444ad0 dead); objdump -d reads of take_to
+  0x444710, SMART 0x479690, slot lookup 0x430be0,
+  AABB 0x430a80 for dropped register arguments.
+  Reference only, binary never executed.
+
+## Batch 36 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 12 bucket
+  addresses + 3 context functions ->
+  docs/ghidra-evidence/batch36-core.c, batch36-ctx.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for float constants + calls.tsv/ILT/
+  E8/pointer caller scans (proved 0x481f00 dead).
+  Reference only, binary never executed.
+
+## Batch 37 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 15 bucket
+  addresses + 7 context functions ->
+  docs/ghidra-evidence/batch37-core.c, batch37-ctx.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for float constants + calls.tsv/ILT/
+  E8/pointer caller scans (proved 0x42dd00/0x436660
+  dead); objdump -d reads of cutland ftol scaling and
+  turret aim for dropped register arguments.
+  Reference only, binary never executed.
+
+## Batch 38 core buckets (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 16 bucket
+  addresses -> docs/ghidra-evidence/batch38-core.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for difficulty table 0x004b8e60 /
+  config defaults + ILT/E8/pointer caller scans
+  (proved 0x441280/0x441ff0 dead, re-proved five;
+  found 0x4651b0 thunk in menu dispatch table
+  0x004c1c80). Reference only, binary never executed.
+- `ledger/classification-batch38.csv` — 1 menu-page
+  function core -> menu/ui; `tools/build_ledger.py`
+  batch38 addendum overrides batch-8b proposal areas
+  like batch22/27/31/33.
+
+## Batch 39 core buckets + singles (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 16 bucket/
+  single addresses + 4 context functions ->
+  docs/ghidra-evidence/batch39-core.c, batch39-ctx.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for texture-flag strings + ILT/E8/
+  pointer caller scans; objdump -d read of 0x480520
+  expect order (alpha/uncompressable/low/high/
+  agponly/mipmap/nomipmap). Reference only, binary
+  never executed.
+- `ledger/classification-batch39.csv` — 1 speech-play
+  function core -> audio; `tools/build_ledger.py`
+  batch39 addendum overrides batch-8b proposal areas
+  like batch22/27/31/33/38.
+
+## Batch 40 last live core singles (2026-12-21)
+
+- Ghidra headless DecompileEvidence.java on 16 single
+  addresses + 16 context functions ->
+  docs/ghidra-evidence/batch40-core.c, batch40-ctx.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25; reference only.
+- Python PE reader for float constants (respawn
+  7000/1100, hover row 25) + debug/timer format
+  strings; ILT/E8/pointer caller scans (proved
+  0x432fb0/0x4468f0/0x459b80 dead); objdump -d read
+  of respawn 0x4849d0 normalise-then-scale and timer
+  speech names. Reference only, binary never executed.
+- `ledger/classification-batch40.csv` — 1 menu hover
+  function core -> menu/ui; `tools/build_ledger.py`
+  batch40 addendum overrides batch-8b proposal areas
+  like batch22/27/31/33/38/39.
+
+- Batch 41: Ghidra evidence export
+  `docs/ghidra-evidence/batch41-menu.c` (17 menu
+  text functions + 0x0045e600 anchor; evidence only,
+  excluded from packages). Float constants and the
+  dead-code proof (calls.tsv + ILT scan + PE pointer
+  scan) read with a small Python PE reader + objdump
+  spot checks (analysis only). Pillow converted menu
+  screenshots for viewing (local-only).
+- Batch 42: Ghidra evidence exports
+  `docs/ghidra-evidence/batch42-menu.c` (13 menu
+  functions) + `batch42-ctx.c` (10 callers/helpers;
+  evidence only, excluded from packages).  Python PE
+  reader for the cheat table 0x004c1e90, language
+  table 0x004c0818 and key map 0x004c1a78; objdump
+  reads of the cheat callback cluster
+  0x0044ab10..0x0044af80 and dropped register
+  arguments in 0x004996f0.  Reference only, binary
+  never executed.  Pillow converted the phase-select
+  screenshot for viewing (local-only).
+
+- Batch 43: Ghidra evidence export
+  `docs/ghidra-evidence/batch43-menu.c` (12 menu
+  singles; evidence only, excluded from packages).
+  Python PE reader for modem tables/defaults, quad
+  cell UVs and float constants; objdump read of
+  border cell order 0x00453da0.  Reference only,
+  binary never executed.  Pillow converted menu/
+  battlescape screenshots for viewing (local-only).
+
+- Batch 44: Ghidra evidence exports
+  `docs/ghidra-evidence/batch44-menu-audio.c` (18
+  menu/audio singles) + `batch44-ctx.c` (9 callers/
+  callees; evidence only, excluded from packages).
+  Python PE reader for float constants (angle-ease
+  pi/64/pi/8/2pi, cam-path tol 10/0.05/sentinel
+  1234), IID at 0x004ad9c8 and banner strings;
+  objdump reads of fade-quad args 0x0046e270 and its
+  call site in 0x004651b0; calls.tsv/ILT/E8/aligned-
+  pointer scans proved 5 dead.  Reference only,
+  binary never executed.
+
+- Batch 45: Ghidra evidence export
+  `docs/ghidra-evidence/batch45-input-fileio.c` (20
+  input/file-io functions; evidence only, excluded from
+  packages).  Python PE reader for float constants
+  (axis -1000/0.001, deadzone shape), force magnitude
+  table 0x004b99a4; calls.tsv/ILT (both thunk blocks)/
+  E8/aligned-pointer scans proved 0x0043d4f0 and
+  0x004488e0 dead.  SDL2 gamecontroller rumble API
+  (already-linked SDL2) for force feedback.  Reference
+  only, binary never executed.
+
+- Batch 46: Ghidra evidence exports
+  `docs/ghidra-evidence/batch46-fileio.c` (14 file/io
+  functions) + `batch46-ctx.c` (8 callers; evidence
+  only, excluded from packages).  Python PE reader for
+  thunk targets (0x00402284 -> 0x00447470) and
+  calls.tsv/ILT (both thunk blocks)/E8/aligned-pointer
+  caller scans (proved 0x00447000 dead, re-proved
+  0x004488e0).  `ledger/classification-batch46.csv` —
+  2 reclassifications (input sample file/io -> input,
+  lighting transition file/io -> rendering);
+  `tools/build_ledger.py` batch46 addendum overrides
+  batch-8b proposal areas like batch22/27/31/33/38/
+  39/40.  Reference only, binary never executed.
+
+- Batch 47: Ghidra headless DecompileEvidence.java on 18
+  network addresses -> docs/ghidra-evidence/
+  batch47-network.c (evidence only, excluded from
+  packages). System OpenJDK 25 at
+  /usr/lib/jvm/java-25-openjdk-amd64 (java not on PATH).
+  Python PE reader for float constants (pump throttle
+  0.7/0.0 at 0x004ad0d0/d4); objdump -d reads of the
+  1-byte score-request senders 0x00474520/0x00474590
+  (bytes 0x6e/0x4e dropped by Ghidra) and object-
+  destroyed sender 0x004750a0; calls.tsv/ILT (both
+  thunk blocks)/E8/aligned-pointer scans proved
+  0x004701c0 and 0x00474600 dead. Reference only,
+  binary never executed.
+
+- Batch 48: Ghidra headless DecompileEvidence.java on 18
+  network addresses + 5 context functions ->
+  docs/ghidra-evidence/batch48-network.c, batch48-ctx.c
+  (evidence only, excluded from packages). System
+  OpenJDK 25. objdump -d reads of died/bundle call
+  sites (0x0047b5e3, 0x0049571c, 0x00443490,
+  0x004437ab, 0x00443c6a) and the keepalive gate
+  0x004217c6 for dropped register arguments;
+  calls.tsv/ILT (both thunk blocks)/E8/aligned-pointer
+  scans proved 0x00475d70/0x00475e80/0x0049aa20/
+  0x0049b490 dead and found gap-code callers
+  (0x0044f0c9/0x0044f0ed, 0x00450b4c, 0x004511f6,
+  0x00451a18). Reference only, binary never executed.
+
+- Batch 49: Ghidra headless DecompileEvidence.java on 24
+  rendering addresses + 7 context functions + drawtype
+  handler -> docs/ghidra-evidence/batch49-render.c,
+  batch49-ctx.c, batch49-drawtype.c (evidence only,
+  excluded from packages).  objdump reads of drawtype
+  expect() strings (0x00404d30: double sided 1, flipx 2,
+  flipy 4, flipz 8) and mirror/material call sites
+  (0x00408df2, 0x00404b55) for dropped register args;
+  calls.tsv/ILT (both thunk blocks)/E8/aligned-pointer
+  scans proved 0x004146b0 dead.  Pillow converted the
+  wireframe screenshot for viewing (local-only).
+  Reference only, binary never executed.
+
+- Batch 50: Ghidra headless DecompileEvidence.java on 20
+  rendering addresses -> docs/ghidra-evidence/
+  batch50-render.c (evidence only, excluded from
+  packages).  objdump reads of the texture-convert
+  alpha arm (0x00497740-0x00497960) and Python PE
+  reader for .rdata float constants (0.3/0.8/255.0/
+  -0.83333/42.5/80.0); calls.tsv/ILT (both thunk
+  blocks)/E8/aligned-pointer scans showed all 20 live.
+  Reference only, binary never executed.
+
+- Batch 51: Ghidra headless DecompileEvidence.java on 20
+  rendering addresses -> docs/ghidra-evidence/
+  batch51-render.c (evidence only, excluded from
+  packages).  Python PE reader for switch token strings
+  (8mb/4mb/3mb/2mb/1mb/1b/nocd) + calls.tsv/ILT (both
+  thunk blocks)/E8/aligned-pointer caller scans (all 20
+  live; enum callback referenced as immediate operand).
+  Reference only, binary never executed.
+
+- Batch 52: Ghidra headless DecompileEvidence.java on 22
+  rendering addresses -> docs/ghidra-evidence/
+  batch52-render.c (evidence only, excluded from
+  packages).  Python PE reader for the 117-entry
+  HRESULT error-string table (codes from the evidence
+  comparisons, strings read from .rdata) +
+  calls.tsv/ILT (both thunk blocks)/E8/E9-jmp-chain/
+  aligned-pointer/immediate-operand caller scans
+  (19 live, 3 dead/dead-chain).  Reference only, binary
+  never executed.
+
+- Batch 53: Ghidra headless DecompileEvidence.java on 24
+  rendering addresses -> docs/ghidra-evidence/
+  batch53-render.c (evidence only, excluded from
+  packages).  Python PE reader for .rdata/.data
+  constants (rescue thresholds, neighbour offsets,
+  hemisphere/smooth-normal doubles) + objdump field-
+  offset checks + calls.tsv/ILT (both thunk blocks)/
+  E8/E9-jmp-chain/aligned-pointer/immediate-operand
+  caller scans (23 live, 1 dead; viewport callback
+  referenced only as an immediate operand).  Reference
+  only, binary never executed.
+
+- Batch 54: Ghidra headless DecompileEvidence.java on 28
+  rendering addresses -> docs/ghidra-evidence/
+  batch54-render.c (evidence only, excluded from
+  packages).  Python PE reader for .rdata constants
+  (projection depth factor, fuzzline clamp/jitter,
+  flare thresholds incl. the 0.92 double, clip plane
+  table, bbox +-48, sphere/plane steps) + calls.tsv/
+  ILT (both thunk blocks)/E8/E9-jmp-chain/aligned-
+  pointer/immediate-operand caller scans (26 live,
+  2 dead).  Reference only, binary never executed.
+
+- Batch 55: no new tools.  Respawn evidence read from
+  existing Ghidra exports (batch15-depth destroy
+  cleanup 0x0042ecc0, batch37/40-ctx update
+  0x0042a410 case 8, batch47-network roster clear
+  0x004713d0) plus objdump reads of the death/expiry
+  arms (0x42b117-0x42b2af, 0x42ed80-0x42f140) and a
+  Python PE reader for the basis constants at
+  0x004b9910/0x004b9920 and disp32 write scans.
+  Reference only, binary never executed.
+
+- Batch 56: no new tools.  Draw-path wiring from
+  existing batch-53/54 evidence (projection/clip,
+  mesh generators, fuzzline, marker candidates);
+  before/after screenshots via the SDL app headless
+  pilot (`--level N --pilot --frames 600
+  --screenshot`, dummy drivers) and a Python PPM
+  pixel-diff.  Reference only, binary never executed.
+
+- Batch 57: no new tools.  Snapshot coverage read from
+  existing Ghidra evidence (presentation.c phasestart
+  0x00487510, menu.c / batch46-ctx.c reload 0x00487770
+  and slot load 0x00487b30, batch45 fileio helpers)
+  plus objdump reads of the dump call sites
+  (0x487594-0x4875b2, 0x48778e-0x48779d,
+  0x487b00-0x487bc0) recovering the dropped register
+  arguments: buffer 0x0054bd6c / size 0x81a24 for
+  store.lev, 0x0054bd60 / 0x81a30 for slots.  Reference
+  only, binary never executed.
+
+- Batch 58 visual-parity constants: `objdump -d` on the
+  local retail copy plus a small Python PE section
+  reader (throwaway, not shipped) to read .rdata/.data
+  float constants and text-item structs by virtual
+  address.  Reference only; binary never executed.
+
+- Batch 59 per-page menu mapping: throwaway Python PE
+  reader (not shipped) dumping .data text-item structs
+  (stride 0x28) + objdump ILT resolution of the menu
+  dispatch table 0x004c1c80 and key handler 0x0043fd90
+  / counters 0x004179f0.  Reference only; binary never
+  executed.  Before/after menu screenshots via the SDL
+  app headless --menu --screenshot, PPM pixel diff in
+  Python (local-only, retail font/backdrop).
+
+- Batch 60 options/audio/video alignment: no new tools.
+  `objdump -d` reads of the options/audio/difficulty/
+  video page functions (0x004607f0/0x00460e50/
+  0x00461ca0/0x00461f40) and options init 0x00449800
+  plus a throwaway Python PE reader for the .data
+  text-item arrays and the volume attenuation table
+  0x004c6338.  Reference only; binary never executed.
+  Screenshots via the SDL app headless --menu --keys
+  --screenshot, PPM converted with Pillow (local-only,
+  retail font/backdrop).
+
+- Batch 61 font banks: throwaway Python PE reader
+  (not shipped) dumping the .data glyph table at
+  0x004ba818 (stride 0x20) for all three banks, plus
+  Pillow crops of the shipped menu font sheets to
+  identify n_font.ppm as the atlas (local-only,
+  retail font).  Reference only; binary never
+  executed.  Before screenshots from a git worktree
+  build of HEAD 46ed169, after from the working tree,
+  PPM pixel diff in Python (local-only).

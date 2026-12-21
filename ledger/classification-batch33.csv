@@ -1,0 +1,3 @@
+address,proposed_area,tier,evidence
+0x00453480,menu/ui,batch33-behaviour,"create-page preview craft destroy (slot body teardown); callers create pages 0x455930/0x4572a0"
+0x00453610,menu/ui,batch33-behaviour,"create-page preview craft update (0x4c116c craft table, rotation accumulate, destroy/recreate on change); callers create pages 0x455930/0x4572a0 + phase select 0x4549c0"

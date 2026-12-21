@@ -190,6 +190,59 @@ static int parse_app_file(const char *app_root, const char *rel,
     return 1;
 }
 
+/* .odl include resolver (batch 59): retail paths are
+ * app-relative with backslashes ("asc\\misc\\x.odl");
+ * try app_root/<inc> then app_root/asc/<inc>, matching
+ * the old types_follow_include search order. */
+static int odl_include_resolve(void *ctx, const char *include,
+                               char *path, size_t path_size)
+{
+    const char *app_root = ctx;
+    char converted[512];
+    size_t i;
+    FILE *f;
+    snprintf(converted, sizeof converted, "%s", include);
+    for (i = 0; converted[i]; i++)
+        if (converted[i] == '\\')
+            converted[i] = '/';
+    snprintf(path, path_size, "%s/%s", app_root, converted);
+    f = fopen(path, "rb");
+    if (f) {
+        fclose(f);
+        return 1;
+    }
+    snprintf(path, path_size, "%s/asc/%s", app_root, converted);
+    f = fopen(path, "rb");
+    if (f) {
+        fclose(f);
+        return 1;
+    }
+    return 0;
+}
+
+static int parse_odl_app_file(const char *app_root,
+                              const char *rel, AscResult *res,
+                              char **buf_out, char *err,
+                              size_t err_size)
+{
+    char path[1024];
+    AscReader r;
+    *buf_out = read_app_file(app_root, rel, path, sizeof path);
+    if (!*buf_out) {
+        snprintf(err, err_size, "cannot read %s (%s)", rel, path);
+        return 0;
+    }
+    asc_reader_init(&r, *buf_out, path);
+    asc_result_init(res);
+    if (!asc_parse_odl_with_includes(&r, res,
+                                     odl_include_resolve,
+                                     (void *)app_root, NULL)) {
+        snprintf(err, err_size, "parse %s: %s", rel, r.error);
+        return 0;
+    }
+    return 1;
+}
+
 int level_load(const char *app_root, const LevelEntry *entry,
                LevelInstance *inst, char *err, size_t err_size)
 {
@@ -210,8 +263,9 @@ int level_load(const char *app_root, const LevelEntry *entry,
                  entry->level);
         return 0;
     }
-    if (!parse_app_file(app_root, entry->odl, asc_parse_odl,
-                        &inst->odl, &inst->odl_buf, err, err_size))
+    if (!parse_odl_app_file(app_root, entry->odl,
+                            &inst->odl, &inst->odl_buf,
+                            err, err_size))
         return 0;
     inst->has_odl = 1;
     vm_types_load(&inst->types, &inst->odl, app_root, &inst->keep);

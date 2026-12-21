@@ -111,6 +111,17 @@ static void message_timing_tests(void)
     vm_present_phasemessage(&vm, 999, 5);
     CHECK(vm.present.warnings == 1, "out of range warns");
     CHECK(vm.present.message.id == 23, "out of range dropped");
+    /* Per-player slot 0x00465bb0: other player writes
+     * slot 2, id range 1..0x70, aged like slot 1. */
+    vm_present_phasemessage_player(&vm, 23, 5, 1);
+    CHECK(vm.present.message2.id == 23, "slot2 written");
+    CHECK(vm.present.message.id == 23, "slot1 untouched id");
+    vm_present_phasemessage_player(&vm, 0x71, 5, 1);
+    CHECK(vm.present.warnings == 2, "slot2 range warns");
+    for (i = 0; i < 9; i++)
+        vm_present_step(&vm);
+    CHECK(vm.present.message2.revealed == 9,
+          "slot2 reveal 1/frame");
     vm_free(&vm);
 }
 
@@ -425,6 +436,28 @@ static void batch19_tests(void)
     vm_present_map_orbit(&vm, 0, -10, -1000000);
     CHECK(vm.present.map_pitch == 0.0245 &&
           vm.present.map_dist == 5000, "pitch/dist clamp low");
+    /* Battlescape toolbar (0x0045e600, batch 42). */
+    vm.present.map_on = 1;
+    vm.present.map_dist = 60000;
+    CHECK(vm_present_map_toolbar(&vm, 12, 1) &&
+          vm.present.map_zoom_pct == 102, "toolbar zoom+");
+    CHECK(vm_present_map_toolbar(&vm, 13, 0) &&
+          vm.present.map_zoom_pct == 0, "toolbar zoom jump");
+    CHECK(vm_present_map_toolbar(&vm, 16, 0) &&
+          vm.present.map_zoom_pct == 100, "toolbar zoom reset");
+    CHECK(vm_present_map_toolbar(&vm, 0, 0) &&
+          vm.present.map_dist == 6000, "toolbar height");
+    CHECK(vm_present_map_toolbar(&vm, 7, 0) &&
+          (vm.present.map_toggles & 8), "toolbar toggle");
+    CHECK(!vm_present_map_toolbar(&vm, 99, 0),
+          "toolbar unknown icon");
+    {
+        long usable = -1, attacking = -1;
+        vm_present_map_counts(&vm, &usable, &attacking);
+        CHECK(usable >= 0 && attacking >= 0, "map counts");
+    }
+    CHECK(vm_present_map_toolbar(&vm, 2, 0) &&
+          !vm.present.map_on, "toolbar launch closes");
     vm_free(&vm);
     asc_result_free(&res);
     printf("batch19 present tests ok\n");

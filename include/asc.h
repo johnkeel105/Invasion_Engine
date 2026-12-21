@@ -41,6 +41,7 @@ typedef struct {
     long tokens;          /* get_token calls that returned a token */
     long strings;         /* get_string calls */
     long numbers;         /* get_number/get_int calls */
+    unsigned rand_state;  /* get_float rand % N source (LCG) */
 } AscReader;
 
 typedef struct {
@@ -63,6 +64,11 @@ int asc_peek_token(AscReader *r, char *out, size_t out_size);
  * and comments (strncmp, no word-boundary check).  Consumes the
  * matched prefix when consume != 0.  Returns 1 on match. */
 int asc_expect(AscReader *r, const char *word, int consume);
+/* Retail find (0x0047e670): raw substring scan of the remaining
+ * stream (no space/comment skipping).  On a match the cursor is
+ * left at the match, or past it when consume != 0; returns 1.
+ * On no match returns 0 and restores the cursor unless consume. */
+int asc_find(AscReader *r, const char *word, int consume);
 /* Quoted string; fails (error set) if the next non-space char is not
  * '"' or the string runs to end of line. */
 int asc_get_string(AscReader *r, char *out, size_t out_size);
@@ -71,7 +77,41 @@ int asc_get_string(AscReader *r, char *out, size_t out_size);
  * multiplies by 30 (frames); asc_get_int mirrors that. */
 int asc_get_number(AscReader *r, double *out, int *percent);
 int asc_get_int(AscReader *r, long *out);
+/* Retail get_float 0x0047f9e0: asc_get_number plus the
+ * "rand % N" form (rand_u16 / N).  get_vec3 0x0047f830 is
+ * three get_floats; get_colour 0x0047f040 is three get_ints
+ * packed 0xRRGGBB (seconds suffix applies, as retail). */
+int asc_get_float(AscReader *r, double *out);
+int asc_get_vec3(AscReader *r, double out[3]);
+int asc_get_colour(AscReader *r, unsigned *out);
 void asc_error(AscReader *r, const char *fmt, ...);
+/* Nested include push (retail 0x0047db80, called from
+ * the .odl loader 0x00404380): only 4 nested includes
+ * (depth > 3 is fatal in retail, "only %d nested
+ * includes (%s)"); the parent cursor first skips
+ * whitespace/comments, the included file is read whole
+ * and becomes the stream at line 1, parent state is
+ * saved on a 0x10-stride stack.  Ours returns 0 on
+ * cap/missing instead of the fatal path, and the pop
+ * arm is ours (retail pop is in the reader cluster).
+ * Wired into the .odl include directive in batch 59
+ * (asc_parse_odl_with_includes; plain asc_parse_odl
+ * still records includes for per-file reconciliation). */
+#define ASC_INCLUDE_MAX 4
+typedef struct {
+    char *buf;              /* owned included text */
+    const char *saved_buf;
+    const char *saved_filename;
+    AscMark saved;
+} AscIncludeFrame;
+typedef struct {
+    AscIncludeFrame frames[ASC_INCLUDE_MAX];
+    int depth;
+} AscIncludeStack;
+int asc_include_push(AscReader *r, AscIncludeStack *st,
+                     const char *path);
+int asc_include_pop(AscReader *r, AscIncludeStack *st);
+
 
 /* ------------------------------------------------------------------ */
 /* Parsed command tree */
@@ -144,10 +184,22 @@ struct AscDispatch {
     AscHandlerFn handler;    /* NULL = generic spec handler */
 };
 
+/* Resolve an .odl include name to a filesystem path.
+ * Returns 1 and fills path on success. */
+typedef int (*AscIncludeResolveFn)(void *ctx,
+                                   const char *include,
+                                   char *path, size_t path_size);
 struct AscParser {
     AscReader *r;
     AscResult *res;
     int depth;
+    /* Batch 59 textual-include state (NULL = record
+     * includes only, the asc_parse_odl default). */
+    AscIncludeResolveFn include_resolve;
+    void *include_ctx;
+    AscIncludeStack *include_stack;
+    int includes_inlined;
+    int includes_missing;
 };
 
 /* Parse a command list against a dispatch table until EOF or one of
@@ -172,6 +224,16 @@ int asc_consume_spec(AscParser *p, AscCommand *cmd, const char *spec);
  * textually; see docs/PARSERS.md). */
 int asc_parse_wdl(AscReader *r, AscResult *res);
 int asc_parse_odl(AscReader *r, AscResult *res);
+/* Batch 59: .odl parse with retail textual includes
+ * (loader 0x00404380 + push 0x0047db80, cap 4 nested):
+ * included commands splice in at the directive, and a
+ * type body may span the include boundary.  Each
+ * inlined include command gains a second "inlined"
+ * word arg so type loading does not follow it twice.
+ * Missing/over-cap includes fail the parse. */
+int asc_parse_odl_with_includes(AscReader *r, AscResult *res,
+                                AscIncludeResolveFn resolve,
+                                void *ctx, int *inlined_out);
 int asc_parse_mdl(AscReader *r, AscResult *res);
 
 /* The four retail dispatch tables, mirrored. */

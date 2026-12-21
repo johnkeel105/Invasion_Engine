@@ -312,13 +312,9 @@ void vm_player_controls(Vm *vm, VmObject *obj, int player_index)
         if (!aimed)
             player_fire(vm, obj, 0);
         if (vm->cheats & VM_CHEAT_SMART) {
-            /* SMART: retail also calls splash spawner
-             * 0x00479690 on main fire; approximated with a
-             * glow sprite + point light at the shooter. */
-            vm_spawn_sprite(vm, 0, 14, obj->pos, 220,
-                            0xc0ffffffu);
-            vm_add_point_light(vm, obj->pos, 400, 400, 400,
-                               6000);
+            /* SMART multi-fire 0x00479690 (batch 35):
+             * SATLASER2 dropped on every enemy body. */
+            vm_smart_fire(vm, obj);
         }
     }
     if (in->buttons & VM_BTN_SECONDARY) {

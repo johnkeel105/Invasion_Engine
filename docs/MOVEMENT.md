@@ -152,8 +152,9 @@ require dynamics in retail), then per-frame execute until done.
   keeps angular rates in retail; mirrored).
 - `set_vel` `0x0048f370` — velocity = forward × N instantly.
 - `towards` `0x0048eae0` — face point/label (batch 4, kept).
-- `land` `0x0048d0e0` — steer to point, descend to ground
-  (retail ground check `0x0042fba0`; simplified descent).
+- `land` `0x0048d0e0` — horizontal steer `0x0042ff60` to
+  the point, then vertical settle `0x0042fba0` to its
+  height (batch 35).
 - `attack` `0x0048db50` — acquire target (label / `group "x"` /
   closest enemy), retry acquisition 10 frames then give up,
   steer at target (gun kind aims in place, turret `0x00432890`
@@ -173,9 +174,9 @@ require dynamics in retail), then per-frame execute until done.
   fire at current/labelled target through the fire callback.
 - `wingman` `0x00492e80` — hold offset from leader
   (**inference** from argument shape; handler body not read).
-- `take_to` `0x00491320` — treated as goto (**inference**;
-  retail resolves the vector and calls `0x00444710`, carry
-  semantics not read).
+- `take_to` `0x00491320` — carry `0x00444710` (batch 35):
+  pod follows the rope end, releases within 250 of the
+  destination, rope state 2 -> 3.
 - Mission `gravity` / `drag_coeff` (above).
 
 Side determination for closest-enemy is **inference** from data

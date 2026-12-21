@@ -367,11 +367,12 @@ int vm_oncollision_death(Vm *vm, VmObject *obj)
         vm->stats.objects_destroyed++;
         return 1;
     }
-    /* ClearWaypoint 0x00495d70: clears the waypoint global
-     * (and a second state via 0x00495da0 when 0x00430be0
-     * returns non-zero — not modelled). */
+    /* ClearWaypoint 0x00495d70: clears the waypoint, then
+     * retargets it via 0x00495da0 when 0x00430be0 returns
+     * non-zero (gate unmodelled; retarget always runs,
+     * batch 39). */
     if (strcmp(name, "ClearWaypoint") == 0) {
-        vm->has_waypoint = 0;
+        vm_waypoint_retarget(vm, obj);
         vm_explode_object(vm, obj);
         obj->destroyed = 1;
         obj->task = NULL;
@@ -851,19 +852,31 @@ static void operate_bhelipad(Vm *vm, VmObject *obj)
 static void operate_plane_engine(Vm *vm, VmObject *obj)
 {
     /* PlaneEngine 0x0043cb90: difficulty-indexed hp
-     * thresholds (table 0x004b8e60; factor 1.0 = normal
-     * difficulty here, menu difficulty not wired to the
-     * VM).  Below 450: hp = -1 (kind-specific detach arms
-     * not modelled).  Below 490: counter++ and a size-45
-     * grey smoke sprite (life 42, 0x80787878) at the
-     * cannon position.  Batch 19 read this as generic
-     * low-health smoke; it is the PlaneEngine operate. */
+     * thresholds (table 0x004b8e60 via
+     * vm_difficulty_factor, batch 38).  Below factor*450:
+     * dynamics kind 12 (other) detaches from its parent
+     * (0x0043cac0, batch 40: reparent upward preserving
+     * world position, flag 0x40 cleared — our flat
+     * hierarchy keeps world pos on the body, so clearing
+     * fixed_to/docked is the observable arm), kind 10
+     * (cow) writes -80 x a global into its slot record
+     * (unmodelled), then hp = -1.  Below factor*490:
+     * counter++ and a size-45 grey smoke sprite (life
+     * 42, 0x80787878) at the cannon position.  Batch 19
+     * read this as generic low-health smoke; it is the
+     * PlaneEngine operate. */
     double pos[3];
-    if (obj->hitpoints < 450) {
+    if (obj->hitpoints < vm_difficulty_factor(vm) * 450) {
+        if (obj->type && obj->type->has_dynamics &&
+            obj->type->dyn.kind == DYN_OTHER) {
+            free(obj->fixed_to);
+            obj->fixed_to = NULL;
+            obj->docked_to = NULL;
+        }
         obj->hitpoints = -1;
         return;
     }
-    if (obj->hitpoints < 490) {
+    if (obj->hitpoints < vm_difficulty_factor(vm) * 490) {
         obj->operate_counter++;
         cannon_world(obj, 0, pos);
         vm_spawn_sprite(vm, VM_SPRITE_SMOKE, 42, pos, 45,
@@ -1058,7 +1071,7 @@ void vm_operate_step(Vm *vm)
     vm->npoint_lights = 0;
     vm->point_light_next = 0;
     for (o = vm->objects; o; o = o->next) {
-        if (o->destroyed)
+        if (o->destroyed || o->dying)
             continue;
         if (o->sink_mode) {
             /* Sinking state (sink1/sink2): descend

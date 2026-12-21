@@ -32,7 +32,9 @@ add_library(vm STATIC
     src/level.c
     src/menu.c
     src/input.c
+    src/fileio.c
     src/net.c
+    src/snapshot.c
 )
 target_include_directories(vm PUBLIC include)
 target_compile_options(vm PRIVATE -Wall -Wextra)
@@ -170,20 +172,21 @@ if(SDL2_FOUND)
              COMMAND incoming
                      --app ${CMAKE_SOURCE_DIR}/data/extracted/app
                      --menu --frames 200
-                     --keys enter,enter,enter,enter,back
+                     --keys enter,down,enter,enter,enter,back
                      --save-dir ${CMAKE_BINARY_DIR}/menu-save
                      --screenshot
                      ${CMAKE_BINARY_DIR}/sdl-menu-smoke.ppm)
     set_tests_properties(sdl_menu_smoke PROPERTIES
         ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
-    # Batch 18 pages flow: main -> options -> controls hub
-    # -> keyboard rebind (capture G) -> back -> video page
-    # (resolution up) -> back -> scoreboard -> main.
+    # Batch 18/60 pages flow: main -> options (retail
+    # rows) -> Controller hub -> keyboard rebind
+    # (capture G) -> back -> Video page -> back ->
+    # scoreboard -> main.
     add_test(NAME sdl_pages_smoke
              COMMAND incoming
                      --app ${CMAKE_SOURCE_DIR}/data/extracted/app
                      --menu --frames 460
-                     --keys down,down,down,enter,down,down,down,down,down,down,down,down,enter,down,down,enter,enter,capture:10,back,back,down,down,down,down,down,down,down,down,down,enter,right,back,back,down,down,down,down,enter,back
+                     --keys down,down,enter,down,down,down,down,enter,down,down,enter,enter,capture:10,back,back,down,enter,right,back,back,down,down,down,down,down,enter,back
                      --save-dir ${CMAKE_BINARY_DIR}/pages-save
                      --screenshot
                      ${CMAKE_BINARY_DIR}/sdl-pages-smoke.ppm)

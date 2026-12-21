@@ -125,6 +125,396 @@ static void batch15_tests(Menu *menu)
     printf("batch15 menu helpers ok\n");
 }
 
+static void batch41_tests(Menu *menu)
+{
+    char buf[128];
+    int ids[4] = { 0, 1, 2, -1 };
+    MenuTextItem item;
+    int x, y, w, h, i;
+    double origin[3] = { 0, 0, 0 }, right[3] = { 1, 0, 0 };
+    double rage[4] = { 40, 42, 44, 46 }, width, pos[3];
+    double cam[3] = { 10, 20, 30 }, fwd[3] = { 0, 0, 1 };
+    double quad[4];
+
+    /* nth-of-list pick (0x0044d060): id 0 = empty */
+    CHECK(menu_text_pick(menu, 0, ids, buf, sizeof buf) &&
+          buf[0] == '\0', "pick empty");
+    CHECK(menu_text_pick(menu, 1, ids, buf, sizeof buf) &&
+          strcmp(buf, menu_text(menu, 1)) == 0, "pick 1");
+    CHECK(!menu_text_pick(menu, 5, ids, buf, sizeof buf),
+          "pick past end");
+
+    /* font banks (0x0044d640/0x0044d670/0x0044d6a0) */
+    menu_font_select(menu, 0x100);
+    CHECK(menu->font_bank == 0x100, "bank select");
+    CHECK(menu_font_bank_offset(0x100, 0) == 0x100 &&
+          menu_font_bank_offset(0x100, 1) == 0x5d8 &&
+          menu_font_bank_offset(0x200, 1) == 0x8b0 &&
+          menu_font_bank_offset(0, 1) == 0x300, "bank offsets");
+    CHECK(menu_font_bank_size(0) == 28 &&
+          menu_font_bank_size(0x100) == 15 &&
+          menu_font_bank_size(0x200) == 7, "bank sizes");
+
+    /* text-item layout (0x0044d6a0): centre-origin,
+     * align 0 centre / 1 right / 2 left */
+    memset(&item, 0, sizeof item);
+    item.align = 0;
+    menu_text_item_layout(&item, 100, &x, &y, &w, &h);
+    CHECK(x == 270 && y == 240 && w == 100 && h == 24,
+          "layout centre %d %d %d", x, y, h);
+    item.align = 1;
+    menu_text_item_layout(&item, 100, &x, &y, &w, &h);
+    CHECK(x == 220, "layout right %d", x);
+    item.align = 2;
+    item.flags = 0x100;
+    menu_text_item_layout(&item, 100, &x, &y, &w, &h);
+    CHECK(x == 320 && h == 11, "layout left %d %d", x, h);
+    item.align = 0;
+    item.flags = 0;
+    CHECK(menu_text_item_cursor_x(&item, "abcd", 2,
+                                  glyph8, NULL) ==
+              320 - 16 + 16,
+          "cursor x");
+    CHECK(menu_text_item_cursor_x(&item, "abcd", -1,
+                                  glyph8, NULL) == -1,
+          "cursor none");
+
+    /* gated debug print (0x0044d460) */
+    menu->debug_print = 0;
+    CHECK(!menu_debug_print(menu, "hidden %d", 1),
+          "debug gated off");
+    menu->debug_print = 1;
+    menu->n_debug_lines = 0;
+    CHECK(menu_debug_print(menu, "line %d", 7) &&
+          strcmp(menu->debug_lines[0], "line 7") == 0,
+          "debug line");
+    for (i = 0; i < 10; i++)
+        menu_debug_print(menu, "n%d", i);
+    CHECK(menu->n_debug_lines == 8, "debug cap");
+    menu->debug_print = 0;
+    menu->n_debug_lines = 0;
+
+    /* text ease (0x0044df50): diff/8, min 2, cap 25 */
+    CHECK(menu_text_ease(0, 80, 0) == 10.0, "ease step");
+    CHECK(menu_text_ease(0, 8, 0) == 2.0, "ease min");
+    CHECK(menu_text_ease(0, 1000, 0) == 25.0, "ease cap");
+    CHECK(menu_text_ease(5, 5, 0) == 5.0, "ease rest");
+    CHECK(menu_text_ease(6.2, 6.2 + 3.141592653589793, 1) <
+              6.2 + 0.4, "ease angle cap");
+
+    /* 3D text objects (0x0046cca0/0x0046d170/0x0046d510) */
+    CHECK(menu_char_object_width(0xfa, 50.0, &width) &&
+          width == 41.0, "rage width %f", width);
+    CHECK(!menu_char_object_width('A', 50.0, &width) &&
+          width == 0.0, "plain width");
+    menu_char_widths_fill(menu, rage);
+    menu->n_text_objects = 0;
+    CHECK(menu_create_text_object(menu, "A\xfa\xfb" "B",
+                                  origin, right, 0) == 2,
+          "create text objects");
+    CHECK(menu->n_text_objects == 2 &&
+          menu->text_objects[0].byte == 0xfa &&
+          menu->text_objects[0].pos[0] == -21.0,
+          "text object pos %f", menu->text_objects[0].pos[0]);
+    menu_text_char_place(pos, cam, fwd, 1.0);
+    CHECK(pos[0] == 10 && pos[2] == 170, "char place");
+
+    /* font/rage census (0x0046db30): shipped pages */
+    CHECK(menu->font_pages[0] && menu->font_pages[1] &&
+          menu->font_pages[5], "font pages present");
+    CHECK(!menu->font_pages[2], "jfont absent");
+
+    /* cursor quad (0x0046de70) */
+    menu_cursor_set(menu, 320, 240);
+    menu_cursor_quad(menu, 192.0, 430.0, 6.0, quad);
+    CHECK(quad[0] == 192 && quad[2] == 448 &&
+          quad[1] == 174 && quad[3] == 306,
+          "cursor quad %f %f", quad[0], quad[1]);
+    menu_cursor_set(menu, -1, -1);
+    printf("batch41 menu text machinery ok\n");
+}
+
+static void batch42_tests(Menu *menu)
+{
+    const char *s;
+    int i, fired = -1;
+
+    /* language select (0x00449db0) */
+    CHECK(menu_language_select(menu, 0, 0) == 0,
+          "language default");
+    CHECK(menu_language_select(menu, 19, 0) == 3 &&
+          strcmp(menu_language_prefix(menu),
+                 "English/") == 0, "language dutch id");
+    CHECK(menu_language_select(menu, 17, 0) == 8 &&
+          menu->japanese, "language japanese flag");
+    CHECK(menu_language_select(menu, 10, 3) == 11,
+          "language spanish sublang");
+    menu_language_select(menu, 0, 0);
+    CHECK(menu_cycle_language(menu) == 1, "language cycle");
+    menu->language = 8;
+    CHECK(menu_cycle_language(menu) == 0,
+          "language cycle wraps");
+
+    /* keychar.txt (0x00449c10): shipped names, @ empty */
+    CHECK(menu->n_key_names > 80, "keychar count %d",
+          menu->n_key_names);
+    CHECK(strcmp(menu_key_name(menu, 17), "Q") == 0,
+          "keychar Q %s", menu_key_name(menu, 17));
+    CHECK(menu_key_name(menu, 0)[0] == '\0',
+          "keychar @ empty");
+
+    /* typed cheat codes (0x0044b000): wrong key resets */
+    for (s = "HAVEALX"; *s; s++)
+        fired = menu_cheat_feed(menu, *s);
+    CHECK(fired == -1 && !(menu->cheat_flags & 0x02),
+          "cheat wrong key resets");
+    for (s = "haveall"; *s; s++)
+        fired = menu_cheat_feed(menu, *s);
+    CHECK(fired == 8 && (menu->cheat_flags & 0x3f) == 0x3f &&
+          menu->unlocked == 9, "HAVEALL fired %d", fired);
+    for (s = "FLYMETOTHEMOON"; *s; s++)
+        fired = menu_cheat_feed(menu, *s);
+    CHECK(fired == 7 && menu->cheat_level == 701,
+          "FLYMETOTHEMOON level");
+    for (s = "FATWALK"; *s; s++)
+        fired = menu_cheat_feed(menu, *s);
+    CHECK(fired == 19 && menu->cheat_gravity == 0.0,
+          "FATWALK gravity");
+    CHECK(strcmp(menu_cheat_code(21),
+                 "MASTEROFTHEUNIVERSE") == 0, "cheat table");
+
+    /* attract idle (0x0044bb90): 1200 frames */
+    menu->screen = MENU_SCREEN_MAIN;
+    menu->in_game = 0;
+    menu->idle_frames = 1199;
+    menu_frame_step(menu, 0);
+    CHECK(menu->attract_active &&
+          menu->screen == MENU_SCREEN_INTRO, "attract on");
+    menu_frame_step(menu, 1);
+    CHECK(!menu->attract_active &&
+          menu->screen == MENU_SCREEN_MAIN, "attract off");
+    CHECK(menu->cursor_alpha > 0, "cursor fade up");
+
+    /* crosshair (0x0044b0a0) fade + pulse */
+    menu->crosshair_alpha = 0;
+    menu->crosshair_frame = 0;
+    CHECK(menu_crosshair_step(menu, 3, 1) == 1.0 &&
+          menu->crosshair_alpha > 0.19, "crosshair step");
+    for (i = 0; i < 10; i++)
+        menu_crosshair_step(menu, 3, 0);
+    CHECK(menu->crosshair_alpha == 0, "crosshair fades out");
+
+    /* FPS meter (0x0044b4b0) */
+    menu->fps_start_ticks = 0;
+    menu_fps_step(menu, 1000, 0, 1000);
+    menu_fps_step(menu, 2000, 30, 1000);
+    CHECK(menu->fps_current == 30.0 &&
+          menu->fps_best == 30.0 &&
+          menu->fps_average == 30.0, "fps meter %.2f",
+          menu->fps_current);
+    printf("batch42 menu frame tests ok\n");
+}
+
+
+static int glyph_w(void *ctx, char c)
+{
+    (void)ctx; (void)c;
+    return 10;
+}
+
+static void batch43_tests(Menu *menu, const LevelList *levels)
+{
+    MenuQuad quads[8];
+    MenuBackdropPreset preset;
+    char buf[256], wrapped[512];
+    double uv[4], pos[3], focus[3];
+    int i;
+
+    /* Border quads 0x00453da0 + cell UVs 0x00453b00. */
+    CHECK(menu_border_quads(116, 464, 16, 368, quads) == 8,
+          "border quad count");
+    CHECK(quads[0].x == 8 && quads[0].y == 360 &&
+          quads[0].w == 8 && quads[0].cell == 0,
+          "border TL normalised");
+    CHECK(quads[1].x == 16 && quads[1].w == 100 &&
+          quads[3].h == 96 && quads[7].x == 116,
+          "border edges");
+    CHECK(menu_quad_cell(3, uv) && uv[1] == 0.8125,
+          "quad cell uv");
+    CHECK(!menu_quad_cell(8, uv), "quad cell range");
+
+    /* Error format 0x0043cd20 + text drawf 0x0043ced0. */
+    CHECK(menu_error_format(buf, sizeof buf,
+                            "too many %s", "rrects") > 0 &&
+          strcmp(buf, "too many rrects\r\n") == 0,
+          "error format crlf");
+    menu->debug_print = 0;
+    menu->n_debug_lines = 0;
+    CHECK(menu_text_drawf(menu, "score %d", 42) &&
+          menu->n_debug_lines == 1 &&
+          strcmp(menu->debug_lines[0], "score 42") == 0 &&
+          menu->debug_print == 0, "text drawf ungated");
+
+    /* Briefing wrap 0x00463df0: '@' blank, lines. */
+    i = menu_briefing_wrap("alpha beta@gamma delta",
+                           110, glyph_w, NULL,
+                           wrapped, sizeof wrapped);
+    CHECK(i >= 2 && strchr(wrapped, '@') == NULL &&
+          strchr(wrapped, '\n') != NULL, "briefing wrap");
+
+    /* Modem page 0x00452110: defaults, labels, cycle,
+     * launch, exit; reachable from net page. */
+    CHECK(menu->modem[0] == 0 && menu->modem[1] == 11 &&
+          menu->modem[4] == 4, "modem defaults");
+    menu->screen = MENU_SCREEN_NET;
+    menu->selection = 4;
+    menu_key(menu, levels, MENU_KEY_ENTER);
+    CHECK(menu->screen == MENU_SCREEN_MODEM &&
+          menu_row_count(menu, levels) == 7, "modem page");
+    menu_row_label(menu, levels, 2, buf, sizeof buf);
+    CHECK(strstr(buf, "57600") != NULL, "modem baud label");
+    menu->selection = 2;
+    menu_key(menu, levels, MENU_KEY_RIGHT);
+    CHECK(menu->modem[1] == 12, "modem baud cycle");
+    menu_key(menu, levels, MENU_KEY_LEFT);
+    menu->selection = 1;
+    menu_key(menu, levels, MENU_KEY_LEFT);
+    CHECK(menu->modem[0] == 3, "modem comport wrap");
+    menu_key(menu, levels, MENU_KEY_RIGHT);
+    menu->selection = 0;
+    menu_key(menu, levels, MENU_KEY_ENTER);
+    CHECK(menu->modem_launched, "modem launch recorded");
+    menu->selection = 6;
+    menu_key(menu, levels, MENU_KEY_ENTER);
+    CHECK(menu->screen == MENU_SCREEN_NET, "modem exit");
+
+    /* End stats 0x00463220 + outcome 0x00463330. */
+    menu_mission_end(menu, 600, 1, 1234);
+    CHECK(menu->end_stats.level == 600 &&
+          menu->end_stats.score == 1234 &&
+          menu->end_stats.total == menu->total_score,
+          "end stats snapshot");
+    CHECK(menu_mission_outcome(menu, 0x10) == 0x10 &&
+          menu->pending_level == 601 &&
+          menu->screen == MENU_SCREEN_BRIEFING,
+          "outcome advance");
+    CHECK(menu_mission_outcome(menu, 8) == 8 &&
+          menu->screen == MENU_SCREEN_HIGHSCORE,
+          "outcome highscore");
+    CHECK(menu_mission_outcome(menu, 0x40) == 0x40 &&
+          menu->outcome_flags == 0, "outcome clear");
+    CHECK(menu_mission_outcome(menu, 0x80) == 0x80 &&
+          menu->screen == MENU_SCREEN_MAIN,
+          "outcome reset");
+
+    /* Backdrop presets 0x00454070. */
+    CHECK(menu_backdrop_preset(0, &preset) &&
+          preset.centre[0] == 72909 &&
+          preset.sky[0] == 18 && preset.sky[2] == 69,
+          "backdrop preset 0");
+    CHECK(menu_backdrop_preset(4, &preset) &&
+          preset.ambient[0] == 2, "backdrop preset dark");
+    CHECK(!menu_backdrop_preset(6, &preset),
+          "backdrop preset range");
+    menu_backdrop_preset(0, &preset);
+    menu_backdrop_camera(&preset, 0.0, pos, focus);
+    CHECK(pos[0] == 72909 && pos[2] == 199000 - 9000 &&
+          focus[2] == 199000 - 12000, "backdrop camera");
+
+    /* Modem screen renders (screenshot local-only). */
+    {
+        RenderImage img;
+        MenuRenderStats st;
+        menu->screen = MENU_SCREEN_MODEM;
+        menu->selection = 1;
+        render_image_alloc(&img, 640, 480);
+        menu_render(menu, levels, NULL, &img, &st);
+        CHECK(st.rows_drawn == 7 && st.text_pixels > 500,
+              "modem render");
+        render_ppm_save("docs/images/menu-modem.ppm", &img);
+        render_image_free(&img);
+    }
+    menu->screen = MENU_SCREEN_MAIN;
+    printf("batch43 menu tests ok\n");
+}
+
+static void batch44_tests(Menu *menu)
+{
+    const double pi = 3.141592653589793;
+    double basis[12], cur, tgt;
+    double a[3] = {2, 0, 0}, b[3] = {0, 3, 0};
+    double c[3] = {0, 0, 0}, pos[3] = {10, 20, 30};
+    MenuCamPath path;
+    MenuCamWaypoint wp[4] = {
+        {{0, 0, 0}, {0, 0, 0}},
+        {{5, 5, 5}, {0.01, 0, 0}},
+        {{500, 0, 0}, {0, 0, 0}},
+        {{1234, 0, 0}, {0, 0, 0}}
+    };
+
+    /* Basis 0x00446ab0: rows normalised, zero row kept. */
+    menu_basis_from_vectors(basis, a, b, c, pos);
+    CHECK(basis[0] == 1 && basis[4] == 1 && basis[8] == 0 &&
+          basis[9] == 10 && basis[11] == 30, "basis rows");
+
+    /* Angle ease 0x0044e4c0: min/cap/wrap both. */
+    cur = 0; tgt = 0.2;
+    menu_angle_ease(&cur, &tgt);
+    CHECK(cur == pi / 64.0, "angle ease min step");
+    cur = 0; tgt = 10;
+    menu_angle_ease(&cur, &tgt);
+    CHECK(cur == pi / 8.0, "angle ease cap");
+    cur = 2 * pi - 0.01; tgt = 2 * pi + 0.5;
+    menu_angle_ease(&cur, &tgt);
+    CHECK(cur < 0.1 && tgt < 0.6 && tgt > 0.4,
+          "angle ease wraps both");
+    cur = 1; tgt = 1;
+    menu_angle_ease(&cur, &tgt);
+    CHECK(cur == 1, "angle ease equal no-op");
+
+    /* Anchor 0x00459c70. */
+    menu_battlescape_anchor(menu, 400, 300, 0);
+    CHECK(menu->anchor_x == 80 && menu->anchor_y == 60,
+          "anchor offset");
+    menu_battlescape_anchor(menu, 400, 300, 1);
+    CHECK(menu->anchor_x == 400 &&
+          menu->anchor_centred_x == 400 &&
+          menu->anchor_centred_y == 300, "anchor centred");
+
+    /* Cam path 0x00468c70: seed, close advance, sentinel. */
+    memset(&path, 0, sizeof path);
+    menu_cam_path_advance(&path, wp);
+    CHECK(path.idx == 2 && path.tgt_pos[0] == 5,
+          "cam path seed+advance");
+    path.cur_pos[0] = 500;
+    path.cur_pos[1] = path.cur_pos[2] = 0;
+    path.cur_ang[0] = path.cur_ang[1] = path.cur_ang[2] = 0;
+    menu_cam_path_advance(&path, wp);
+    CHECK(path.idx == 0, "cam path sentinel loops");
+
+    /* Fade quads 0x0046e270: retail caller values. */
+    menu_fade_quads(menu, 1.0, 0, 0x60, 0, 0xc0);
+    CHECK(menu->fade_quad_colour[0][0] == 0xc0006000u &&
+          menu->fade_quad_colour[0][2] == 0xc0000000u &&
+          menu->fade_quad_colour[1][0] == 0xc0000000u &&
+          menu->fade_quad_colour[1][2] == 0xc0006000u,
+          "fade quad colours");
+    menu_fade_quads(menu, 0.5, 0, 0x60, 0, 0xc0);
+    CHECK(menu->fade_quad_colour[0][0] == 0x60003000u,
+          "fade quad alpha scale");
+
+    /* Player banner 0x004762a0: once only. */
+    menu->n_debug_lines = 0;
+    CHECK(menu_player_banner(menu, "tank1", "bug") == 2 &&
+          strcmp(menu->debug_lines[0],
+                 "PLAYER 1 tank1") == 0 &&
+          strcmp(menu->debug_lines[1],
+                 "PLAYER 2 bug") == 0, "player banner");
+    CHECK(menu_player_banner(menu, "tank1", NULL) == 0,
+          "player banner once");
+    printf("batch44 menu tests ok\n");
+}
+
 int main(int argc, char **argv)
 {
     const char *app = argc > 1 ? argv[1] : "data/extracted/app";
@@ -166,8 +556,22 @@ int main(int argc, char **argv)
     act = menu_key(&menu, &levels, MENU_KEY_ENTER);
     CHECK(act == MENU_ACTION_NONE &&
           menu.screen == MENU_SCREEN_MODE, "to mode");
+    /* Batch 61: retail mode order arcade/campaign
+     * action/campaign tactics/network/split/Exit, then
+     * bodycount/defence/teamplay deviation rows. */
+    menu_row_label(&menu, &levels, 0, buf, sizeof buf);
+    CHECK(strstr(buf, "rcade") != NULL, "mode row0 %s", buf);
+    menu_row_label(&menu, &levels, 3, buf, sizeof buf);
+    CHECK(strstr(buf, "etwork") != NULL, "mode row3 %s", buf);
+    menu_row_label(&menu, &levels, 6, buf, sizeof buf);
+    CHECK(strstr(buf, "ody") != NULL, "mode row6 %s", buf);
+    CHECK(menu_row_count(&menu, &levels) == 9,
+          "mode rows %d", menu_row_count(&menu, &levels));
+    menu_key(&menu, &levels, MENU_KEY_DOWN);
     act = menu_key(&menu, &levels, MENU_KEY_ENTER);
-    CHECK(menu.screen == MENU_SCREEN_PHASE, "to phase");
+    CHECK(menu.screen == MENU_SCREEN_PHASE &&
+          menu.mode == 0, "to phase action mode %d",
+          menu.mode);
     shot(&menu, &levels, images, "menu-phase.ppm");
     /* Scenario 1 locked at unlocked=0. */
     menu_key(&menu, &levels, MENU_KEY_DOWN);
@@ -199,20 +603,38 @@ int main(int argc, char **argv)
     menu_key(&menu, &levels, MENU_KEY_ENTER);
     CHECK(menu.screen == MENU_SCREEN_OPTIONS, "pause options");
     CHECK(menu.options.music == 1, "music default on");
-    menu.selection = 1;
+    /* Batch 60: Audio is options row 0; Music is audio
+     * row 0, Sfx Volume row 1 (0..100). */
+    menu.selection = 0;
+    menu_key(&menu, &levels, MENU_KEY_ENTER);
+    CHECK(menu.screen == MENU_SCREEN_AUDIO, "audio page");
+    shot(&menu, &levels, images, "menu-audio.ppm");
+    menu.selection = 0;
     act = menu_key(&menu, &levels, MENU_KEY_RIGHT);
     CHECK(act == MENU_ACTION_OPTIONS_CHANGED &&
           menu.options.music == 0, "music toggled off");
     menu_key(&menu, &levels, MENU_KEY_RIGHT);
     CHECK(menu.options.music == 1, "music toggled on");
-    menu.selection = 4;
-    for (i = 0; i < 5; i++)
+    menu.options.sfx_volume = 95;
+    menu.selection = 1;
+    for (i = 0; i < 10; i++)
         menu_key(&menu, &levels, MENU_KEY_RIGHT);
-    CHECK(menu.options.sfx_volume == 10, "volume clamp %d",
-          menu.options.sfx_volume);
-    menu.selection = 5;
-    menu_row_label(&menu, &levels, 5, buf, sizeof buf);
+    CHECK(menu.options.sfx_volume == 100,
+          "volume clamp %d", menu.options.sfx_volume);
+    menu_key(&menu, &levels, MENU_KEY_BACK);
+    CHECK(menu.screen == MENU_SCREEN_OPTIONS,
+          "audio back to options");
+    shot(&menu, &levels, images, "menu-options.ppm");
+    /* Difficulty is its own page (options row 2). */
+    menu.selection = 2;
+    menu_key(&menu, &levels, MENU_KEY_ENTER);
+    CHECK(menu.screen == MENU_SCREEN_DIFFICULTY,
+          "difficulty page");
+    menu_row_label(&menu, &levels, 0, buf, sizeof buf);
     printf("difficulty row: %s\n", buf);
+    menu_key(&menu, &levels, MENU_KEY_BACK);
+    CHECK(menu.screen == MENU_SCREEN_OPTIONS,
+          "difficulty back");
     menu_key(&menu, &levels, MENU_KEY_BACK);
     CHECK(menu.screen == MENU_SCREEN_PAUSE, "back to pause");
     act = menu_key(&menu, &levels, MENU_KEY_BACK);
@@ -303,7 +725,7 @@ int main(int argc, char **argv)
 
     /* Network screen: name/address edit + host action. */
     menu_show_main(&menu);
-    menu.selection = 2;
+    menu.selection = 4; /* teamplay deviation row */
     menu_key(&menu, &levels, MENU_KEY_ENTER);
     CHECK(menu.screen == MENU_SCREEN_NET, "net screen");
     CHECK(menu_level_for(5, 0) == 300, "teamplay level");
@@ -323,24 +745,44 @@ int main(int argc, char **argv)
     menu_show_main(&menu);
 
     /* Confirm exit. */
-    menu.selection = 5;
+    menu.selection = 3; /* retail Exit row */
     menu_key(&menu, &levels, MENU_KEY_ENTER);
     CHECK(menu.screen == MENU_SCREEN_CONFIRM_EXIT,
           "confirm exit");
     menu.selection = 1;
     menu_key(&menu, &levels, MENU_KEY_ENTER);
     CHECK(menu.screen == MENU_SCREEN_MAIN, "cancel exit");
-    menu.selection = 5;
+    menu.selection = 3;
     menu_key(&menu, &levels, MENU_KEY_ENTER);
     act = menu_key(&menu, &levels, MENU_KEY_ENTER);
     CHECK(act == MENU_ACTION_QUIT, "quit action");
 
     /* Mouse click selects + activates. */
     menu_show_main(&menu);
-    act = menu_click(&menu, &levels, 320, MENU_ROW_Y + 3 * 26,
+    act = menu_click(&menu, &levels, 320, MENU_ROW_Y + 2 * MENU_ROW_H,
                      1);
     CHECK(menu.screen == MENU_SCREEN_OPTIONS,
           "click options row");
+
+    /* Mouse hover highlight (0x0044ed40, batch 40) +
+     * create-page minutes table. */
+    menu_show_main(&menu);
+    menu.transition_active = 0;
+    CHECK(menu_hover(&menu, &levels,
+                     MENU_ROW_Y + 2 * MENU_ROW_H + 1) == 1 &&
+          menu.selection == 2, "hover moves selection");
+    CHECK(menu_hover(&menu, &levels,
+                     MENU_ROW_Y + 2 * MENU_ROW_H + 1) == 0,
+          "hover same row no change");
+    CHECK(menu_hover(&menu, &levels, 0) == 0 &&
+          menu.selection == 2, "hover above rows ignored");
+    menu.create_time = 0;
+    CHECK(menu_create_minutes(&menu) == 5,
+          "create minutes first");
+    menu.create_time = 17;
+    CHECK(menu_create_minutes(&menu) == 120,
+          "create minutes last");
+    menu.create_time = 0;
 
     /* ---- Batch 18 page screens ---- */
     {
@@ -349,10 +791,10 @@ int main(int argc, char **argv)
         /* Options -> controls hub -> keyboard rebind. */
         menu_show_main(&menu);
         menu.in_game = 0;
-        menu.selection = 3;
+        menu.selection = 2; /* retail Options row */
         menu_key(&menu, &levels, MENU_KEY_ENTER);
         CHECK(menu.screen == MENU_SCREEN_OPTIONS, "b18 options");
-        menu.selection = 8;
+        menu.selection = 4;  /* Controller (batch 60) */
         menu_key(&menu, &levels, MENU_KEY_ENTER);
         CHECK(menu.screen == MENU_SCREEN_CONTROLS, "b18 hub");
         menu_row_label(&menu, &levels, 1, label, sizeof label);
@@ -434,36 +876,43 @@ int main(int argc, char **argv)
         menu_key(&menu, &levels, MENU_KEY_BACK);
         CHECK(menu.screen == MENU_SCREEN_OPTIONS,
               "back to options");
-        /* Video page. */
-        menu.selection = 9;
+        /* Video page (options row 1, batch 60 retail
+         * order: fog row 2, red row 10, resolution
+         * deviation row 13). */
+        menu.selection = 1;
         menu_key(&menu, &levels, MENU_KEY_ENTER);
         CHECK(menu.screen == MENU_SCREEN_VIDEO, "video page");
         shot(&menu, &levels, images, "menu-video.ppm");
-        menu.selection = 0;
+        menu.selection = 13;
         menu_key(&menu, &levels, MENU_KEY_RIGHT);
         CHECK(menu.options.resolution == 1, "resolution up");
-        menu.selection = 3;
+        menu.selection = 2;
         menu_key(&menu, &levels, MENU_KEY_RIGHT);
         CHECK(menu.options.video_fog == 0, "fog off");
-        menu.selection = 9;
+        menu.selection = 10;
         menu_key(&menu, &levels, MENU_KEY_RIGHT);
-        CHECK(menu.options.gamma_rgb[0] == 1, "gamma r");
+        CHECK(menu.options.gamma_rgb[0] == 4, "gamma r pct");
         menu_key(&menu, &levels, MENU_KEY_BACK);
         CHECK(menu.screen == MENU_SCREEN_OPTIONS,
               "video back");
-        /* System info + intro. */
-        menu.selection = 10;
+        /* Statistics (options row 3) + intro.  Retail
+         * options has no presents row (batch 60); intro
+         * is reached by attract idle, shown directly. */
+        menu.selection = 3;
         menu_key(&menu, &levels, MENU_KEY_ENTER);
         CHECK(menu.screen == MENU_SCREEN_SYSTEM, "system page");
         shot(&menu, &levels, images, "menu-system.ppm");
         menu_key(&menu, &levels, MENU_KEY_BACK);
-        menu.selection = 11;
-        menu_key(&menu, &levels, MENU_KEY_ENTER);
-        CHECK(menu.screen == MENU_SCREEN_INTRO, "intro page");
+        menu.screen = MENU_SCREEN_INTRO;
+        menu.selection = 0;
         shot(&menu, &levels, images, "menu-intro.ppm");
         menu_key(&menu, &levels, MENU_KEY_DOWN);
+        CHECK(menu.screen == MENU_SCREEN_MAIN,
+              "intro any-key skip to main");
+        menu.selection = 2;
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
         CHECK(menu.screen == MENU_SCREEN_OPTIONS,
-              "intro any-key skip");
+              "back to options for persistence");
         /* Persistence round-trip for bindings/video. */
         menu_save_config(&menu);
         CHECK(menu_init(&again, app, "/tmp/incoming-menu-test"),
@@ -475,21 +924,161 @@ int main(int argc, char **argv)
               "bindings persisted");
         CHECK(again.options.resolution == 1 &&
               again.options.video_fog == 0 &&
-              again.options.gamma_rgb[0] == 1 &&
+              again.options.gamma_rgb[0] == 4 &&
               again.options.flip_x == 1 &&
               again.options.sensitivity == 6 &&
               again.options.force_strength == 6,
               "video/controller persisted");
         menu_free(&again);
-        /* Reset options restores defaults. */
-        menu.selection = 12;
+        /* Reset options asks first (batch 60 confirm
+         * page, default no), then restores defaults. */
+        menu.selection = 5;
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
+        CHECK(menu.screen == MENU_SCREEN_RESET_CONFIRM &&
+              menu.selection == 1, "reset confirm default no");
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
+        CHECK(menu.screen == MENU_SCREEN_OPTIONS &&
+              menu.options.resolution == 1,
+              "reset cancelled keeps options");
+        menu.selection = 5;
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
+        menu.selection = 0;
         act = menu_key(&menu, &levels, MENU_KEY_ENTER);
         CHECK(act == MENU_ACTION_OPTIONS_CHANGED &&
+              menu.screen == MENU_SCREEN_OPTIONS &&
               menu.options.resolution == 0 &&
               menu.options.video_fog == 1 &&
               menu.kb_bindings[0] == 44,
               "reset options");
         printf("batch18 page tests ok\n");
+    }
+    /* Batch 60 options/audio/video alignment: retail
+     * defaults, row order, speaker geometry skip,
+     * filter interactions, legacy config migration. */
+    {
+        char label[160];
+        Menu again;
+        FILE *f;
+        /* Defaults after the reset above. */
+        CHECK(menu.options.detail == 1 &&
+              menu.options.video_lighting == 1 &&
+              menu.options.video_frame_scaling == 1 &&
+              menu.options.video_bilinear == 1 &&
+              menu.options.video_trilinear == 1 &&
+              menu.options.video_mip == 1 &&
+              menu.options.sfx_volume == 100 &&
+              menu.options.speaker_type == 4 &&
+              menu.options.speaker_geometry == 180,
+              "batch60 retail defaults");
+        menu.screen = MENU_SCREEN_OPTIONS;
+        menu.selection = 0;
+        menu_row_label(&menu, &levels, 0, label,
+                       sizeof label);
+        CHECK(strstr(label, "Audio") != NULL,
+              "options row0 Audio: %s", label);
+        menu_row_label(&menu, &levels, 3, label,
+                       sizeof label);
+        CHECK(strstr(label, "statistics") != NULL,
+              "options row3 statistics: %s", label);
+        CHECK(menu_row_count(&menu, &levels) == 7,
+              "options 7 rows");
+        /* Audio: geometry row skipped while stereo. */
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
+        CHECK(menu.screen == MENU_SCREEN_AUDIO &&
+              menu_row_count(&menu, &levels) == 8,
+              "audio 8 rows incl speech deviation");
+        menu.selection = 4;
+        menu_key(&menu, &levels, MENU_KEY_DOWN);
+        CHECK(menu.selection == 6,
+              "geometry skipped for stereo, sel %d",
+              menu.selection);
+        menu.selection = 4;
+        menu_key(&menu, &levels, MENU_KEY_RIGHT);
+        CHECK(menu.options.speaker_type == 5,
+              "speaker surround");
+        menu_key(&menu, &levels, MENU_KEY_DOWN);
+        CHECK(menu.selection == 5,
+              "geometry reachable for surround");
+        menu_key(&menu, &levels, MENU_KEY_LEFT);
+        CHECK(menu.options.speaker_geometry == 175,
+              "geometry step 5: %d",
+              menu.options.speaker_geometry);
+        menu_row_label(&menu, &levels, 4, label,
+                       sizeof label);
+        printf("audio speaker row: %s\n", label);
+        menu_key(&menu, &levels, MENU_KEY_BACK);
+        /* Video interactions. */
+        menu.selection = 1;
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
+        CHECK(menu_row_count(&menu, &levels) == 16,
+              "video 16 rows");
+        menu_row_label(&menu, &levels, 1, label,
+                       sizeof label);
+        CHECK(strstr(label, "lighting") != NULL,
+              "video row1 lighting: %s", label);
+        menu.selection = 1;
+        menu_key(&menu, &levels, MENU_KEY_LEFT);
+        CHECK(menu.options.video_lighting == 0,
+              "lighting off");
+        menu_key(&menu, &levels, MENU_KEY_RIGHT);
+        CHECK(menu.options.video_lighting == 1,
+              "lighting on");
+        menu.selection = 9;
+        menu_key(&menu, &levels, MENU_KEY_RIGHT);
+        CHECK(menu.options.video_frame_scaling == 0,
+              "frame scaling off");
+        menu_key(&menu, &levels, MENU_KEY_RIGHT);
+        CHECK(menu.options.video_frame_scaling == 1,
+              "frame scaling on");
+        /* Trilinear off, bilinear off, mip off; then
+         * bilinear on with mip on re-sets trilinear. */
+        menu.selection = 8;
+        menu_key(&menu, &levels, MENU_KEY_RIGHT);
+        CHECK(menu.options.video_trilinear == 0 &&
+              menu.options.video_bilinear == 1 &&
+              menu.options.video_mip == 1,
+              "trilinear off keeps bilinear/mip");
+        menu.selection = 7;
+        menu_key(&menu, &levels, MENU_KEY_RIGHT);
+        CHECK(menu.options.video_bilinear == 0 &&
+              menu.options.video_trilinear == 0,
+              "bilinear off");
+        menu_key(&menu, &levels, MENU_KEY_RIGHT);
+        CHECK(menu.options.video_bilinear == 1 &&
+              menu.options.video_trilinear == 1,
+              "bilinear on + mip on sets trilinear");
+        menu.selection = 0;
+        menu_key(&menu, &levels, MENU_KEY_LEFT);
+        CHECK(menu.options.detail == 0, "detail normal");
+        menu_key(&menu, &levels, MENU_KEY_RIGHT);
+        CHECK(menu.options.detail == 1, "detail high");
+        menu_key(&menu, &levels, MENU_KEY_BACK);
+        /* Legacy config migration: 0..10 volume,
+         * -10..10 gamma, filter enum. */
+        f = fopen("/tmp/incoming-menu-test/incoming.cfg",
+                  "w");
+        CHECK(f != NULL, "legacy cfg write");
+        if (f) {
+            fprintf(f, "incoming-cleanroom-config 1\n"
+                       "sfx_volume 8\nvideo_filter 0\n"
+                       "gamma_r 1\ngamma_g -2\n");
+            fclose(f);
+        }
+        CHECK(menu_init(&again, app,
+                        "/tmp/incoming-menu-test"),
+              "legacy re-init");
+        CHECK(again.options.sfx_volume == 80 &&
+              again.options.video_bilinear == 0 &&
+              again.options.video_trilinear == 0 &&
+              again.options.gamma_rgb[0] == 10 &&
+              again.options.gamma_rgb[1] == -20,
+              "legacy scales migrated vol %d gamma %d %d",
+              again.options.sfx_volume,
+              again.options.gamma_rgb[0],
+              again.options.gamma_rgb[1]);
+        menu_free(&again);
+        menu_save_config(&menu);
+        printf("batch60 options tests ok\n");
     }
     /* Batch 19 screen transition (0x0046d8d0/0x0046d940):
      * begin guarded, midpoint reported once, alpha
@@ -520,7 +1109,7 @@ int main(int argc, char **argv)
     {
         char buf[128];
         menu.screen = MENU_SCREEN_MODE;
-        menu.selection = 3;      /* bodycount */
+        menu.selection = 6;      /* bodycount deviation row */
         menu_key(&menu, &levels, MENU_KEY_ENTER);
         CHECK(menu.screen == MENU_SCREEN_CREATE &&
               menu.create_type == 0, "create page opens");
@@ -551,8 +1140,45 @@ int main(int argc, char **argv)
         CHECK(menu.screen == MENU_SCREEN_MODE,
               "create back to mode");
         printf("batch22 create tests ok\n");
+        /* Batch 33 preview craft: render on the create
+         * page spawns/rotates the preview, changing craft
+         * recreates it, leaving destroys it. */
+        {
+            RenderImage img;
+            MenuRenderStats st;
+            long rec;
+            menu.screen = MENU_SCREEN_CREATE;
+            menu.create_craft = 0;
+            render_image_alloc(&img, 640, 480);
+            menu_render(&menu, &levels, NULL, &img, &st);
+            CHECK(menu.preview_craft[0] == 0 &&
+                  menu.preview_angle[0][1] > 0.03,
+                  "preview spawned and rotating");
+            CHECK(menu.preview_angle[1][1] < 0,
+                  "preview slot 1 mirrors same craft");
+            rec = menu.preview_recreates;
+            menu.create_craft = 10;
+            menu_render(&menu, &levels, NULL, &img, &st);
+            CHECK(menu.preview_craft[0] == 10 &&
+                  menu.preview_recreates > rec &&
+                  menu.preview_angle[0][0] == 0,
+                  "preview recreated on craft change");
+            menu_row_label(&menu, &levels, 2, buf, sizeof buf);
+            CHECK(strcmp(buf, "tank1") == 0,
+                  "craft name from retail table");
+            menu.screen = MENU_SCREEN_MAIN;
+            menu_render(&menu, &levels, NULL, &img, &st);
+            CHECK(menu.preview_craft[0] == -1,
+                  "preview destroyed on leaving page");
+            render_image_free(&img);
+            printf("batch33 preview tests ok\n");
+        }
     }
     batch15_tests(&menu);
+    batch41_tests(&menu);
+    batch42_tests(&menu);
+    batch43_tests(&menu, &levels);
+    batch44_tests(&menu);
     menu_free(&menu);
     levels_free(&levels);
     printf(failures ? "FAILURES %d\n" : "all menu tests passed\n",

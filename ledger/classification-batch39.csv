@@ -1,0 +1,2 @@
+address,proposed_area,tier,evidence
+0x0040209f,audio,batch39-behaviour,"speech wav play: same-name dedupe within 40 frames, DirectSound buffer at -500 (-5 dB); callers are speech/message paths"

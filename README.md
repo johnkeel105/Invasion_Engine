@@ -263,22 +263,391 @@ written and tested, not proven identical to retail.
   credited, operator/number/flag variants dead —
   evaluator inlines them). 7 dead, 3 editor-only
   identified, not credited.
-  Ledger: 513 partial / 1,501 not implemented /
+  Core buckets (batch 29): 0x446000 basis shear helpers
+  (steering equivalents; one dead), 0x477000 ground
+  height incl. object tops + wide/water variant (now
+  implemented, HUD altitude wired), projectile pool
+  init, BOMB 1 gravity behaviour, PLASMA BOLT 1/4 +
+  SPARK2/3/4 spin behaviour, tracer velocity re-aim;
+  0x487000 pre-snapshot type clear, label registry,
+  instruction emit (equivalents credited).
+  Core buckets (batch 30): 0x412000 matrix helpers
+  (3x3 mul/diagonal/euler/dot/3x4/3x3xvec), 0x439000
+  land shear sign, capped distance, unit-pool
+  counters (cond atoms 9/14/15), PLACES reset;
+  0x47d000 sprite spawn variants + tick
+  frame-advance implemented. All 18 reachable,
+  credited/implemented, none dead.
+  Core buckets (batch 31): 0x40c000 wreck geometry
+  implemented (kind 4 face shatter + subdivision,
+  kind 5 vertex explode, updates, fragment rendering);
+  0x421000 model/sprite allocs + frame pacing credited,
+  debug overlay not credited; 0x43e000 DirectInput
+  joystick reclassified core -> input (init/poll/
+  acquire credited vs SDL gamecontroller, force
+  feedback not implemented); 0x443000 destroy/unit
+  update credited, one dead copy.
+  Core buckets (batch 32): 0x47e000 asc reader helpers
+  (skip/expect/intern/get_token credited, find
+  0x0047e670 implemented as asc_find); 0x420000 model
+  alloc variants credited; 0x428000 three dead camera
+  helpers + editor 0x00428c90, none credited;
+  0x433000 stationary dispatch + ancestor walk
+  credited, aim alignment 0x004337e0 and obstacle
+  scan 0x00433950 implemented.
+  Core buckets (batch 33): body collision
+  0x47a870/0x47a210 implemented (other-side box
+  push-out, terrain corners, impulse damage), cannon
+  recoil 0x43c730, create-page preview craft
+  0x453610/0x453480 reclassified to menu/ui and
+  implemented as preview state/rotation/recreate;
+  nearest-object/pad/alloc/morph helpers credited;
+  4 dead, detach + debug totals not credited.
+  Africa pilot gate 436 -> 472, shots 561 -> 629
+  (alien rams hero gun, collision push-out), kills
+  24 / hero hp 150 unchanged.
+  Core buckets (batch 34): death state machine
+  implemented — flameout/sinkout1 type word
+  (type+0x66), death install 0x491850, sink handler
+  0x491410 (smoke, vel damp 0.9, ground-300 cleanup),
+  fall handler 0x491510 (420 frames, fall vel
+  0.09 +0.025 cap 20, random spin, smoke); group
+  counts drop only at cleanup. Nearest group member
+  0x4909b0 implemented for attack/shoot group.
+  Task walker 0x490c10 credited (was uncredited);
+  group/type lookup, hierarchy instantiate, vec
+  length, rigid inverse credited; basis builder
+  0x413b10 editor/dead-chain, not credited.
+  Africa pilot gate 472 -> 477, shots 629 -> 571
+  (dying aliens untargetable), hits 29, kills 24,
+  hero hp 150 unchanged.
+  Core buckets (batch 35): take_to carry implemented
+  (pod follows rope end, sway, release within 250,
+  rope 2 -> 3); death smoke sprite cadence; nearest
+  live projectile scan; SMART multi-fire (SATLASER2
+  dropped on every enemy); closest-enemy grid bounds;
+  vertical settle + horizontal/break-off steering +
+  altitude hold (land and attack break-off wired);
+  world AABB obstacle span; player-slot lookup.
+  Cannon sprite emitter 0x444ad0 proven dead, not
+  credited. Africa pilot gate 477, hits 29, kills 24,
+  hero hp 150 unchanged; shots 571 -> 623.
+  Core buckets (batch 36): ground avoidance evidenced
+  (velocity-projection probes, helicopter throttle arm,
+  pitch-override counter wired into altitude hold);
+  single/twin trail emitters with node colour fade and
+  sizes; human player-slot scans + generation point
+  RAND placement; parser get_float (incl. rand % N),
+  get_vec3, get_colour; netbaddie registry apply and
+  kind counters credited.  0x481f00 proven dead, not
+  credited. Africa pilot gate 477, hits 29, kills 24,
+  hero hp 150 unchanged; shots 623 -> 611 (avoidance
+  probe changes alien flight).
+  Core buckets (batch 37): cutland/waterfill tile
+  marking (square range from x alone, retail quirk);
+  player-body state broadcast; terrain vertex-normal
+  table built and used by the renderer; ground
+  obstacle-detour steer + grid walk (move_to wiring);
+  side propagation on fixed_to/dock; turret aim,
+  gravity integrate, init wrapper/VM run and procedure
+  lookup credited.  Hex parser 0x42dd00 and ground
+  clamp 0x436660 proven dead, not credited.  Africa
+  pilot unchanged (gate 477, shots 611, hits 29,
+  kills 24, hero hp 150).
+  Core buckets (batch 38): difficulty select
+  0x4493e0 implemented (factor table {1.35,1.1,1.0}
+  scales PlaneEngine thresholds; menu difficulty
+  wired in); per-player phasemessage slot 2
+  0x465bb0 implemented; model arena copy, level/
+  net struct resets, newnetgame, keepalive
+  broadcast credited; menu page 15 loading fade
+  0x4651b0 reclassified core -> menu/ui; 7 dead
+  (incl. legacy land loader).  Africa pilot
+  unchanged (gate 477, shots 611, hits 29, kills
+  24, hero hp 150).
+  Core buckets + singles (batch 39): texture flag
+  word 0x480520 and polyline 0x406580 implemented;
+  closest-attacker 0x494490 / closest-usable
+  0x494610 scans implemented and wired into
+  move_to/stationary_attack; power_up generate
+  0x495120 (bare kind rand % 8, kind colours,
+  waypoint placed) and waypoint retarget 0x495da0
+  implemented; debug stats overlay 0x4213a0
+  implemented (F7 toggle ours); parse error, task
+  compile/node alloc, weapon table/name lookup,
+  model init/radius and quit credited; speech play
+  0x40209f reclassified core -> audio.  Basis-from-
+  forward/up 0x413b10 editor/dead-gap only, not
+  credited.  Africa pilot unchanged (gate 477,
+  shots 611, hits 29, kills 24, hero hp 150).
+  Last live core singles (batch 40): timed-mode
+  countdown 0x45de90 implemented (h:mm:ss, "time low"
+  warnings, "time out" expiry; frame-counted vs
+  retail rdtsc); menu hover highlight 0x44ed40
+  implemented and reclassified core -> menu/ui; side
+  hitpoint totals 0x47a150 in the debug overlay;
+  hero respawn point 0x4849d0 (radius 7000 from
+  another human); PlaneEngine detach 0x43cac0;
+  netbaddie spawn pair + destroy helper, look-at
+  basis, condition-pool reset, levels.txt scan and
+  lighting colour table credited; 3 dead + 1
+  editor-only not credited.  Every live core function
+  is now accounted for — remaining core 31 are all
+  proven dead/editor.  Africa pilot unchanged.
+  Menu text machinery (batch 41): nth-of-list pick,
+  gated debug print, font banks (sizes 28/15/7,
+  japanese offsets), central text-item layout
+  (centre-origin, align centre/right/left), text
+  ease, HUD message line y152/310, rage-glyph 3D
+  text objects (pool cap 50), font/rage census,
+  mouse cursor quad.  4 dead (inlined alloc/width
+  arms) not credited.  Africa pilot unchanged.
+  Menu frame/init (batch 42): language select +
+  keychar.txt names, 22 typed cheat codes with
+  effects, attract idle 1200 frames, cursor/crosshair
+  fades, FPS meter, phase-select high-score rows,
+  battlescape toolbar/panel, builtin texture
+  registry.  Africa pilot unchanged.
+  Menu singles (batch 43): battlescape markers +
+  minimap, end-stats/outcome dispatcher, briefing
+  wrap, error report, quad/border helpers, modem
+  page idx28, backdrop presets — all 12 reachable,
+  implemented/credited.
+  Menu + audio finish (batch 44): basis builder,
+  angle ease, mouse anchor, intro camera path,
+  loading fade quads, player banner; music pause
+  toggle, speaker config, sound shutdown; 4 audio
+  DirectSound equivalents credited; 5 dead proven
+  (3 menu + 2 audio).  Menu/ui and audio are closed:
+  every remaining function in both is proven dead.
+  Input + file/io slice (batch 45): joystick registry/
+  poll (button 0x80/0x81 bytes, POV diagonals, deadzone
+  normalise exact), force gain/play/trigger dispatcher
+  (magnitude table, clamp quirk kept) with SDL rumble
+  wiring; file layer 0x448000 (size/capped read/exact
+  read/write/read-all) in src/fileio.c.  2 dead proven
+  (SetProperty helper, line splitter).  Input closed
+  (remaining 1 dead).
+  File/io finish (batch 46): fopen/fclose wrappers,
+  formatted write, debug xcopy gate, global.dat exit
+  flush, config bitfield translate, nested include
+  stack (cap 4); player input sample reclassified to
+  input, lighting transition to rendering; 2 dead
+  (global.dat register, line splitter).  File/io
+  closed: remaining 2 proven dead.
+  Network first half (batch 47): session wrappers
+  (close/open-host/open-join/release/exists/
+  EnumPlayers), SetSessionDesc joinable flag wired
+  at countdown expiry, receive pump 50-message cap +
+  throttled load pump (0.7 s), system-message arm
+  (roster deactivate + host migration on peer leave),
+  score request/report (subtypes 4/6 -> 5, wired at
+  mission end + countdown expiry), object-destroyed
+  type-11 sync; 2 dead (throttle check, inlined score
+  sender), EnumSessions + respawn roster clear left.
+  Ledger: 768 partial / 1,246 not implemented /
   0 matched retail
   (2,014 rows incl. structural).
+  Network finish (batch 48): died type-8 send +
+  kill-score wiring, bundle unit-dead entries,
+  keepalive/stats/stale-clear, leave/purge,
+  EnumSessions as UDP broadcast discovery,
+  player-list refresh, provider classify/switch/
+  reset, peer/modem address; 4 dead proven
+  (quantise pair, cleanup subset, create variant).
+  Network closed: remaining 7 are 6 dead + the
+  respawn roster clear.  Ledger: 783 partial /
+  1,231 not implemented / 0 matched retail.
+- Rendering front-end (batch 49): debug fill/shade/
+  filter toggles with wire/point/flat raster modes,
+  geometry mirror flipx/flipy/flipz (replaces the
+  uv-mirror inference), player flash fade, device
+  capability decode + caps dump; render-state/quad/
+  clip/viewport/material machinery credited against
+  the software equivalents, 1 dead duplicate, CPU
+  timing pair left.  Ledger: 804 partial / 1,210 not
+  implemented / 0 matched retail.
+- Texture/page machinery (batch 50): dirty-rect
+  validate/copy/merge, driver/mode selection, scene
+  begin/end gate, texture surface convert with
+  alpha-mode arms, palette build/palettise; state
+  reset/client-size/texture-handle machinery credited
+  against the software equivalents.  Ledger: 824
+  partial / 1,190 not implemented / 0 matched retail.
+- D3D device cluster head (batch 51): display-depth
+  mask, texture-format picks (palettised/RGB/alpha),
+  driver enumeration record, WM_SIZE resize decision,
+  driver/mode dialog selection state, and the full
+  retail command-line switch table wired as
+  single-dash arguments; device creation, WinMain,
+  cooperative-level/display-mode/buffer-clear
+  machinery credited against the SDL equivalents.
+  Ledger: 844 partial / 1,170 not implemented /
+  0 matched retail.
+- Device cluster finish (batch 52): display-mode pick
+  (last 640x480x16 wins), surface/palette/z-buffer caps,
+  texture registry (cap, load-now arm, handle-table
+  swap), render-state triple, clear flags, present
+  rects, window-procedure decision, and the 117-entry
+  DirectDraw/D3D error-string table; driver open/
+  enumerate, lost-surface restore, state-block pointer
+  and destroy credited against the SDL equivalents.
+  The D3DAppCreate path (0x004229d0 + its two create
+  helpers) is proven dead — the game creates surfaces
+  through 0x00421d60 instead.  Ledger: 863 partial /
+  1,151 not implemented / 0 matched retail.
+
+- Texture table + presets + mesh generators (batch 53):
+  texture register/estimate/trim/rescue/load-all prefix
+  reuse, object-tree walk and draw-list classify,
+  display-object cull decisions, cross product,
+  render-state z/alpha presets, release all/from-index,
+  create-device plan, viewport rect, sine wave-grid and
+  hemisphere mesh generators, smooth vertex normals,
+  and the three quad-template setters; execute-buffer
+  submission and device/viewport orchestration credited
+  against the software/SDL equivalents.  Z-on preset
+  0x00413de0 proven dead.  Ledger: 886 partial / 1,128
+  not implemented / 0 matched retail.
+
+- Final rendering sweep (batch 54): vertex transform/
+  project/clip/fog (`0x00412c90`, stale-rhw near arm
+  replicated), text cursor + glyph emit (kerning and
+  control-char variants), fuzzline, polyline ribbon,
+  beam quad, flare candidate list, Sutherland-Hodgman
+  fan clip, bounding-box/sphere/plane-grid mesh
+  generators, GetTexturePage, error formatter, client
+  rect, menu camera reset, and rdtsc pacing
+  calibration; frame/scene/text/model/frag submission
+  and texture-surface upload credited against the
+  software equivalents.  Execute-buffer create
+  `0x004146b0` and rotation capture `0x0046d810` proven
+  dead.  Rendering is closed at its honest ceiling:
+  the 6 remaining are all proven dead.  Ledger: 912
+  partial / 1,102 not implemented / 0 matched retail.
+
+- Respawn flow (batch 55, depth): hero/critical death
+  enters player state 8 for 150 frames (destroy cleanup
+  `0x0042ecc0`, update `0x0042a410` case 8); single
+  player decrements lives (INF LIVES exempt) and expiry
+  reloads the phasestart snapshot while lives remain
+  (app restarts the level, score/lives preserved) or
+  ends the game; multiplayer keeps lives and respawns
+  in place at the batch-40 respawn point with body
+  re-init, basis reset, and the roster hitpoint clear
+  `0x004713d0` — the last genuinely live function in
+  the ledger.  Ledger: 913 partial / 1,101 not
+  implemented / 0 matched retail.
+
+- Draw-path wiring (batch 56, depth): the batch-53/54
+  helpers drive the live renderer — projection clip
+  flags (0x00412c90) + fan-clip decision (0x0041de80)
+  with all six planes clipped in retail order (far
+  partial clip is new), sphere/hemisphere types via
+  the evidenced mesh generators, ENERGY fuzzline
+  ribbons (0x00419350, parsed w/len, deterministic
+  jitter hash instead of retail rand()), and target
+  markers gated by the 0x0041c310 candidate rule
+  (dot > 0.915).  Glyph emit / wave grid / beam quad
+  left unwired (consumer parameters unread).  Ledger
+  unchanged: 913 partial / 1,101 not implemented /
+  0 matched retail.
+
+- Snapshot fidelity (batch 57, depth): phasestart and
+  save slots capture full mid-phase state (objects, task
+  trees + cursors, instruction/procedure runtime,
+  projectiles/effects/sprites, camera, present/env,
+  timers, score/lives, RNG, terrain tile marks) in a
+  versioned own format (`src/snapshot.c`, doubles exact);
+  slot load and the respawn reload restore it over a
+  fresh level load, score/lives preserved and hero hp
+  reset from type as retail 0x00487770.  Retail dumps
+  are raw global memory (0x81a24 bytes from 0x0054bd6c;
+  slots 0x81a30 from 0x0054bd60) — format deviation
+  named.  Determinism test: snapshot at frame 300,
+  restore into a fresh VM, 600 more frames match the
+  uninterrupted run exactly.  Ledger unchanged: 913
+  partial / 1,101 not implemented / 0 matched retail.
+
+- Visual parity constants (batch 58, depth): water
+  wave models wired with evidenced parameters (67
+  models, n=4 step 469 amp 75 phase i*2pi/66, two
+  selected per frame half-cycle apart, descending
+  water16..1 texture sequence, alpha 0.5); reflective
+  UV constants read (0.5/-0.5 — inference was exact);
+  bilinear sampler for filter modes 2/4/6 (retail
+  default 2, mip unmodelled); stipple checkerboard
+  patterns 0x55555555/0xaaaaaaaa exposed with an
+  alpha-stipple setting; HUD counter rows at evidenced
+  y=6/14/36/52, lives (500,16), standings 86 step 8;
+  menu title/rows at evidenced 213/248 step 35 (dense
+  228 step 15).  Ledger unchanged: 913 partial /
+  1,101 not implemented / 0 matched retail.
+
+- Per-page menu mapping + small gaps (batch 59,
+  depth): every menu page's text-item array dumped
+  from .data and assigned via the dispatch table;
+  evidenced per-page row geometry wired (main/mode/
+  pause 196 step 35, video dense 188 step 15, modem
+  non-uniform, briefing/debrief titles at screen 14,
+  debrief/system left columns, highscore dense 198).
+  Options amalgam and generated-row pages remain
+  labelled inference.  Textual .odl includes wired
+  (nested splice, type body spans boundary, cap 4;
+  level loading uses it, per-file reconciliation
+  unchanged).  F8 STORE / F9 RELOAD testsave and
+  F11 RESTART phasestart-reload keys wired from
+  retail 0x0043fd90.  HUD y=28 identified as a
+  flashing string global (writers unlocated);
+  counter font bank is 0 (corrected batch 61: tiny
+  bank 0x200).  Ledger unchanged: 913
+  partial / 1,101 not implemented / 0 matched.
+
+- Options/audio/video alignment (batch 60, depth):
+  the amalgamated options screen splits into retail's
+  options page (Audio/Video/difficulty/statistics/
+  Controller/reset/Exit, bank-0 178 step 35), audio
+  page (Music/Sfx Volume 0..100/sound/3D sound/SPEAKER
+  TYPE/GEOMETRY, dense 233 step 15, geometry row
+  skipped while stereo), difficulty page, and reset
+  yes/no confirm; video page in retail order (detail
+  high default/lighting/fog/shadows/sky/lens flare/
+  mip/bilinear/trilinear with retail interaction rules/
+  frame scaling/RGB percent/exit).  Lighting off is
+  unlit model paths (terrain stays lit); frame scaling
+  off removes pacing wait.  Speech and resolution/
+  fullscreen are named deviation rows before Exit.
+  Legacy config scales migrate.  Ledger unchanged:
+  913 partial / 1,101 not implemented / 0 matched.
+
+- Font banks + main/mode rows (batch 61, depth):
+  retail glyph table 0x004ba818 over ppm/menu/
+  n_font.ppm read from .data — banks 0/0x100/0x200
+  share UVs, quad sizes 31x24/15x12/7x6, advance
+  w+1.  Menu rows/titles/briefing/debrief/system/
+  debug draw in their evidenced bank (dense rows no
+  longer overlap at 15px step); HUD counters/
+  standings/lives draw in the tiny bank (0x004179f0
+  selects 0x200 per row; batch 59 misread corrected).
+  Main rows are retail Start/Load/Options/Exit and
+  mode rows arcade/campaign action/campaign tactics/
+  network/split screen/Exit, with teamplay/score and
+  bodycount/defence/teamplay kept as deviation rows
+  after Exit.  Ledger unchanged: 913 partial / 1,101
+  not implemented / 0 matched.
 
 | area | functions | implemented | matched retail |
 |---|---:|---:|---:|
-| core logic | 570 | 66.3% | 0.0% |
-| rendering | 167 | 19.2% | 0.0% |
-| menu/ui | 102 | 50.0% | 0.0% |
-| network | 54 | 33.3% | 0.0% |
-| audio | 31 | 71.0% | 0.0% |
-| file/io | 25 | 24.0% | 0.0% |
-| input | 19 | 31.6% | 0.0% |
+| core logic | 560 | 94.5% | 0.0% |
+| rendering | 168 | 96.4% | 0.0% |
+| menu/ui | 106 | 93.4% | 0.0% |
+| network | 54 | 88.9% | 0.0% |
+| audio | 32 | 93.8% | 0.0% |
+| file/io | 23 | 91.3% | 0.0% |
+| input | 25 | 96.0% | 0.0% |
 | library/CRT | 198 | 0.0% | 0.0% |
 | unknown | 0 | — | — |
-| **total (real)** | **1,166** | **44.0%** | **0.0%** |
+| **total (real)** | **1,166** | **78.3%** | **0.0%** |
 
 ## Run it
 

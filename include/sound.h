@@ -77,6 +77,9 @@ typedef struct SoundEngine {
     /* Music stream (Ogg via libvorbisfile when built in). */
     void *music_file;         /* OggVorbis_File*, opaque here */
     int music_track;          /* CD track playing, 0 = none */
+    int music_paused;         /* MCI pause toggle 0x004261c0 */
+    unsigned speaker_config;  /* SetSpeakerConfig 0x0048be90:
+                                 geometry<<16 | speaker type */
     int music_channels;
     int music_rate;
     long music_frames;        /* decoded music frames rendered */
@@ -146,6 +149,30 @@ int sound_speech_busy(SoundEngine *e);
  * to music/TrackNN.ogg).  Track 1 is the data track. */
 int sound_play_cd_track(SoundEngine *e, int track);
 void sound_stop_music(SoundEngine *e);
+/* Music pause/resume toggle (retail 0x004261c0: MCI
+ * pause 0x809 / play 0x806 on the open device, flag
+ * DAT_004d6c24; no-op with no device/track).  Returns
+ * the new paused state.  Options reset (0x00449800)
+ * resumes when paused. */
+int sound_music_pause_toggle(SoundEngine *e);
+/* Sfx volume gain (batch 60): retail audio page volume
+ * 0..100 indexes the DirectSound attenuation table at
+ * 0x004c6338 (hundredths of a dB, -10000..0) passed to
+ * the primary buffer SetVolume.  Returns the linear
+ * amplitude 10^(dB/20); callers apply their own
+ * headroom. */
+double sound_sfx_volume_gain(int volume);
+/* Speaker config (retail 0x0048be90: IDirectSound
+ * SetSpeakerConfig, geometry<<16 | type; applied from
+ * config load 0x0046ed10).  Stored only — our mixer is
+ * stereo (named deviation).  Returns packed value. */
+unsigned sound_set_speaker_config(SoundEngine *e, int type,
+                                  int geometry);
+/* Sound shutdown (retail 0x0048bb30: stop channels
+ * 0x0048bf20, release the three COM objects,
+ * CoUninitialize, clear the init flag).  Idempotent;
+ * sound_free calls it. */
+void sound_shutdown(SoundEngine *e);
 /* Stop every voice owned by an object (retail 0x0048c690 /
  * 0x0048c6e0 channel stops). */
 void sound_stop_object(SoundEngine *e, int object_id);

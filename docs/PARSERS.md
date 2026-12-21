@@ -173,9 +173,10 @@ functions. Keywords absent from shipped data have stub specs
 (guessed argument shapes, marked in the tables) and their
 handlers stay `not implemented` in the ledger.
 
-Deliberate deviations, all documented in code: .odl `include` is
-recorded, not inlined (each file reconciles on its own; retail
-inlines textually), so `land`/`sky` also parse at .odl top level;
+Deliberate deviations, all documented in code: plain
+`asc_parse_odl` records `include` without inlining (each file
+reconciles on its own; level loading inlines textually since
+batch 59), so `land`/`sky` also parse at .odl top level;
 strings are copied, not interned; no 106,496-byte file cap;
 numbers parse via `strtod` rather than the retail float reader.
 
@@ -212,3 +213,18 @@ Handler semantics in dependency order:
    them; their argument specs are unverified stubs until then.
 7. Float reader `0x0047f9e0`, string interning, include stack —
    needed for exact retail error behaviour, not for parsing.
+
+Batch 59: textual .odl includes wired.
+`asc_parse_odl_with_includes` splices included
+commands at the directive via the batch-46 stack
+(cap 4 nested, missing/over-cap fails the parse),
+at top level and inside type/child bodies (a type
+body can span the boundary, as retail).  Inlined
+include commands carry a second "inlined" word arg
+so type loading does not follow them twice; level
+loading resolves app-relative backslash paths
+(app_root/<inc>, then app_root/asc/<inc>).  Plain
+`asc_parse_odl` still records includes only, so
+per-file reconciliation counts are unchanged.
+Synthetic tests: nested splice order, body spanning,
+missing fails, plain records.
