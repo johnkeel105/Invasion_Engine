@@ -1,0 +1,14 @@
+TODO (batch 17): no licence has been chosen yet.
+
+This is a clean-room reimplementation of Incoming (Rage
+Software, 1998), written from behaviour evidence and the
+game's own open data files.  It contains no retail code,
+assets, or binaries, and it does nothing without a copy of
+the game supplied by the user (e.g. the GOG release).
+Incoming and its assets remain the property of their
+respective owners; this project is not affiliated with or
+endorsed by them.
+
+Proposed (awaiting the project owner's decision): MIT for
+the clean-room source.  Until a licence is applied here,
+all rights are reserved by the contributors.

@@ -1,0 +1,116 @@
+address,proposed_area,tier,evidence
+0x00402284,file/io,batch19-behaviour,"exit flush: rewrite persistent 0xa41c state block at offset 0 if dirty, then close; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0040dce0,rendering,batch19-behaviour,"HUD arrow marker toward objective (green) or locked target (red), drawn at fixed camera distance; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0040df60,rendering,batch19-behaviour,"set viewport/clip rect clamped to screen, precompute scaled centre/extents; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0040e0f0,rendering,batch19-behaviour,alpha terrain-conforming shadow/decal pass: subdivided textured quad draped on terrain height; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0040e8b0,rendering,batch19-behaviour,earth/sky object draw at camera-relative height plus timed kill-earth explosion sequence; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0040ece0,rendering,batch19-behaviour,build fullscreen white quad object (fade/flash overlay) sized to screen; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00412220,core logic,batch19-behaviour,3x3 matrix multiply; evidence docs/ghidra-evidence/batch19-unknown.c
+0x004128f0,core logic,batch19-behaviour,3x3 matrix x vec3 transform; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00412eb0,rendering,batch19-behaviour,"model vertex front-end: transform, directional+point lighting, project, clip flags, fog/depth index (scalar + 3DNow); evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00413a30,rendering,batch19-behaviour,unnormalised face normal (cross of edge differences); evidence docs/ghidra-evidence/batch19-unknown.c
+0x00413b10,core logic,batch19-behaviour,build orthonormal basis matrix from forward vector and up hint; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00413d70,core logic,batch19-behaviour,"rigid-transform inverse: transpose rotation, copy translation; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00413de0,rendering,batch19-behaviour,dead: enable depth test + depth write render states; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00413e10,rendering,batch19-behaviour,disable depth test + depth write for 2D menu/loading drawing; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00413e40,rendering,batch19-behaviour,"begin alpha-blend pass (SRCALPHA/INVSRCALPHA), reduced variant under flag; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00413ee0,rendering,batch19-behaviour,"end alpha-blend pass, restore saved blend/depth states; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00413fa0,rendering,batch19-behaviour,"begin alpha-blend pass, unconditional variant; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00414010,rendering,batch19-behaviour,"end alpha-blend pass, unconditional variant; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00414090,rendering,batch19-behaviour,"debug/render-option hotkeys: HUD layout mode, filter/detail cycles, overlay toggles; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x004179f0,menu/ui,batch19-behaviour,HUD counter text: score/shield/ammo/secondary; multiplayer name:score list with leader highlight; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00418090,rendering,batch19-behaviour,"instrument HUD quad pass: bars, shield arc, altitude bars, attitude diamond, weapon icons/ammo, HUD text; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0041f9c0,rendering,batch19-behaviour,mark all model faces double-sided (material bit2); evidence docs/ghidra-evidence/batch19-unknown.c
+0x0041f9f0,rendering,batch19-behaviour,mirror model geometry: negate position+normal per axis across deduplicated LOD arrays; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0041fb00,rendering,batch19-behaviour,reset D3D execute-buffer arena pointers; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00420230,rendering,batch19-behaviour,generate 8-vertex bounding-box mesh from min/max corners; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00421ab0,core logic,batch19-behaviour,frame pacing busy-wait until minimum frame interval elapsed; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00421cb0,core logic,batch19-behaviour,fatal-error shutdown: general teardown then rendering cleanup; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00421cd0,rendering,batch19-behaviour,texture-cache flush/reset on overflow; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00425ed0,core logic,batch19-behaviour,request application quit once (guarded PostQuitMessage); evidence docs/ghidra-evidence/batch19-unknown.c
+0x00427bb0,rendering,batch19-behaviour,Win32 D3D driver/device selection dialog; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00427c40,rendering,batch19-behaviour,Win32 display-mode/resolution selection dialog; evidence docs/ghidra-evidence/batch19-unknown.c
+0x004281c0,audio,batch19-behaviour,create DirectSound buffer and QueryInterface 3D buffer interface; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00428230,audio,batch19-behaviour,free sample struct and its allocations; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00428630,audio,batch19-behaviour,dead: locate embedded WAV resource and probe-parse it; evidence docs/ghidra-evidence/batch19-unknown.c
+0x004286b0,audio,batch19-behaviour,RIFF/WAVE chunk parser returning fmt/data pointer+size; evidence docs/ghidra-evidence/batch19-unknown.c
+0x004287e0,audio,batch19-behaviour,"fill DirectSound buffer: Lock, copy both wrap segments, Unlock; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00428900,audio,batch19-behaviour,dead: load embedded WAV resource into DirectSound buffer; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00428a80,core logic,batch19-behaviour,"dead: build orientation matrix from forward/up, copy 12 floats out; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00428ad0,core logic,batch19-behaviour,dead: rebuild camera orientation matrix preserving position; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00428b60,core logic,batch19-behaviour,"dead: smooth chase-camera position toward target, rebuild matrix; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0043c030,core logic,batch19-behaviour,forward keyframe-animation stepper over object hierarchy; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043c160,core logic,batch19-behaviour,reverse keyframe-animation stepper over object hierarchy; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043c2a0,core logic,batch19-behaviour,"per-object animation controller: pick clip/direction, arm node, step; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0043c5a0,core logic,batch19-behaviour,end_animation: snap animated nodes to clip final keyframe; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043c6c0,core logic,batch19-behaviour,find Nth hierarchy node by preorder countdown; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043c730,core logic,batch19-behaviour,"fire-triggered node reset: restart timer, clamp node field (recoil-like); evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0043c880,core logic,batch19-behaviour,nearest live object of given type/class to a point; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043c9d0,core logic,batch19-behaviour,nearest idle flagged object to caller's object; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043cac0,core logic,batch19-behaviour,"detach child from parent, reparent upward preserving world position; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0043cb90,core logic,batch19-behaviour,"low-health update: grey smoke sprites, kind-specific death/detach handling; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0043ced0,menu/ui,batch19-behaviour,printf-style formatted text draw; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043cf10,file/io,batch19-behaviour,printf-style formatted write to open file; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043cf80,input,batch19-behaviour,clear keyboard/mouse input state arrays; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043def0,input,batch19-behaviour,"DirectInput joystick poll: buttons, POV hat, deadzoned axes into player input; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0043e460,input,batch19-behaviour,joystick axis normalize with centre deadzone to -1..1; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043e520,input,batch19-behaviour,"DirectInput joystick setup: axis properties, acquire, force-feedback effects; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0043e6b0,input,batch19-behaviour,set force-feedback gain from config; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043fd60,core logic,batch19-behaviour,per-frame dispatch: normal frame+sound update or alternate-mode update; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043ffc0,core logic,batch19-behaviour,arm/clear mission countdown timer (settimer); evidence docs/ghidra-evidence/batch19-unknown.c
+0x0043fff0,menu/ui,batch19-behaviour,HUD mission-timer countdown display; fail on expiry; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00446ab0,menu/ui,batch19-behaviour,build orientation matrix from three basis vectors (menu text objects); evidence docs/ghidra-evidence/batch19-unknown.c
+0x00446e90,file/io,batch19-behaviour,debug-only: copy asset into temp folder via shell xcopy; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00446ef0,file/io,batch19-behaviour,fopen wrapper; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00446f10,file/io,batch19-behaviour,fclose wrapper; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00446f50,file/io,batch19-behaviour,file-size helper via ftell/fseek-end/restore; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00447470,file/io,batch19-behaviour,"dead: seek and write 0xa41c state buffer to file, close; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x004475a0,core logic,batch19-behaviour,dead: legacy land heightmap loader filling terrain height grid; evidence docs/ghidra-evidence/batch19-unknown.c
+0x004477c0,library/CRT,batch19-behaviour,integer-to-decimal-string append helper; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00448be0,core logic,batch19-behaviour,per-axis scale of model vertex array at load; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00448c50,file/io,batch19-behaviour,file-size helper via ftell/fseek-end/restore (duplicate); evidence docs/ghidra-evidence/batch19-unknown.c
+0x004493e0,core logic,batch19-behaviour,select effective difficulty index/flag from mode+config; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00449550,core logic,batch19-behaviour,reset/init 32 object slots for level; evidence docs/ghidra-evidence/batch19-unknown.c
+0x004495c0,file/io,batch19-behaviour,translate saved config bitfields into runtime option toggles; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00449800,menu/ui,batch19-behaviour,"reset options+bindings to defaults, apply config/volume/FF/profile; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00453da0,menu/ui,batch19-behaviour,"draw bordered rectangle (8 corner/edge quads, 8px border); evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0045bc90,core logic,batch19-behaviour,"battlescape mouse drag-select: rectangle draw, bounds projection, rectangle selection; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0045c3b0,menu/ui,batch19-behaviour,"battlescape viewpoint pan by mouse-edge/keys, clamped, snap to flagged object; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0045c770,menu/ui,batch19-behaviour,"battlescape orbit-camera update: yaw/pitch keys+clamps, eye from focus+distance; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0045cc30,rendering,batch19-behaviour,"fill textured quad template A, flush if render flag set; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0045cd40,rendering,batch19-behaviour,fill textured quad template B (second global buffer); evidence docs/ghidra-evidence/batch19-unknown.c
+0x0045ce50,rendering,batch19-behaviour,"fill quad template C and draw via bordered-rect path, first-use latch; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0046d810,rendering,batch19-behaviour,dead: capture current 3x3 rotation transposed into object; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0046d8d0,menu/ui,batch19-behaviour,"begin screen transition: clear fade bytes, zero timer, set transition id; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0046d940,menu/ui,batch19-behaviour,"update screen transition: midpoint callback, fade reset/restore, completion flag; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0046e900,rendering,batch19-behaviour,"reset menu/attract camera transform, quad alpha, sound mode; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0046f110,rendering,batch19-behaviour,byte-field getter (field identity unknown); evidence docs/ghidra-evidence/batch19-unknown.c
+0x0046f130,menu/ui,batch19-behaviour,dead: collect unique byte values from text buffer into charset table; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0046f1f0,rendering,batch19-behaviour,"reset renderer state: table save/restore, pool zeroing, counter reset; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x004701c0,network,batch19-behaviour,dead: elapsed-time throttle check (duplicate of net pump throttle); evidence docs/ghidra-evidence/batch19-unknown.c
+0x004702f0,network,batch19-behaviour,DirectPlay Close session wrapper; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00470710,network,batch19-behaviour,"DirectPlay Open host session (desc, max 8 players, GUID); evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00470810,network,batch19-behaviour,DirectPlay EnumPlayers wrapper; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00470850,network,batch19-behaviour,DirectPlay EnumSessions wrapper; evidence docs/ghidra-evidence/batch19-unknown.c
+0x004709d0,network,batch19-behaviour,query: DirectPlay object exists; evidence docs/ghidra-evidence/batch19-unknown.c
+0x004709f0,network,batch19-behaviour,DirectPlay Open join session; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00470af0,network,batch19-behaviour,"release both DirectPlay COM objects, free session buffer; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00470c30,network,batch19-behaviour,"register local player in roster slot, broadcast ghost info; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x004713d0,network,batch19-behaviour,clear per-roster reference field for matching entries; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00471450,network,batch19-behaviour,throttled network pump during loads (receive processing); evidence docs/ghidra-evidence/batch19-unknown.c
+0x00474910,network,batch19-behaviour,send type-6 netbaddie spawn message via DirectPlay Send; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00475860,network,batch19-behaviour,"netready barrier: wait for peer world, throttled world-state requests; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00475d70,network,batch19-behaviour,dead: pack 3 floats into quantised position bitfields; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00475e80,network,batch19-behaviour,dead: unpack quantised position bitfields to 3 floats; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00476360,network,batch19-behaviour,periodic keepalive type-14 message + roster stale-field clear; evidence docs/ghidra-evidence/batch19-unknown.c
+0x00476f20,library/CRT,batch19-behaviour,dead: round float to nearest int; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0047daa0,core logic,batch19-behaviour,"tick animated-object list: countdown, advance frame, per-object callback; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0048b7b0,audio,batch19-behaviour,"create DirectSound buffer for named .wav, register channel; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0048c9c0,audio,batch19-behaviour,"choose voice channel: dedupe, range check, free slot or steal farthest; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0048cba0,audio,batch19-behaviour,"stop all sfx channels, clear playing flags; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x00496690,rendering,batch19-behaviour,"screenshot dump: lock surface, 16bpp to 24bpp, write P6 PPM; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0049b1e0,network,batch19-behaviour,dead wrapper forwarding to join-session; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0049b210,network,batch19-behaviour,switch connection service: release + re-create DirectPlay; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0049b250,network,batch19-behaviour,free enumerated provider/session GlobalAlloc lists; evidence docs/ghidra-evidence/batch19-unknown.c
+0x0049b3c0,network,batch19-behaviour,"reset enumeration, CoInitialize, create+InitializeConnection for provider; evidence docs/ghidra-evidence/batch19-unknown.c"
+0x0049b490,network,batch19-behaviour,dead: enumeration cleanup subset without re-initialisation; evidence docs/ghidra-evidence/batch19-unknown.c

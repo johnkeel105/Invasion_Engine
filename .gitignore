@@ -1,0 +1,37 @@
+# Retail game data: user-supplied, never committed/shipped.
+data/
+app/
+save/
+*.sav
+store.lev
+incoming.cfg
+
+# Build trees and local toolchains.
+build/
+build-*/
+.sysroot/
+dist/
+tools/ghidra/
+*.o
+*.a
+incoming
+incoming.exe
+SDL2.dll
+
+# Retail-derived artefacts: screenshots contain retail
+# textures; census/evidence exports contain retail strings
+# and decompiler pseudocode.  Local analysis only.
+docs/images/
+docs/ghidra-census/
+docs/ghidra-evidence/
+docs/incoming-exe-strings.tsv
+docs/incoming-exe.json
+docs/installer-list.txt
+docs/inventory.json
+*.ppm
+*.png
+
+.mingw-root/
+
+__pycache__/
+*.pyc

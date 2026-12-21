@@ -1,0 +1,8 @@
+address,proposed_area,tier,evidence
+0x0040d0f0,rendering,batch27-behaviour,"build render point-light list (static + per-object cap 8, camera-space, 1/range^2); caller BeginScene 0x40f1a0; evidence docs/ghidra-evidence/batch27-core.c"
+0x0040d320,rendering,batch27-behaviour,reset per-player point-light lists; caller frame loop 0x43f7d0; evidence docs/ghidra-evidence/batch27-core.c
+0x0040d3a0,rendering,batch27-behaviour,point-light adder cap 8 (blamp/brocket/projectile trails); evidence docs/ghidra-evidence/batch27-core.c
+0x0040d480,rendering,batch27-behaviour,frustum-footprint scanline span edge raster (128-row min/max); evidence docs/ghidra-evidence/batch27-core.c
+0x0040d6b0,rendering,batch27-behaviour,project point to ints (ftol pair); caller battlescape hover 0x459e30; evidence docs/ghidra-evidence/batch27-core.c
+0x0040d6f0,rendering,batch27-behaviour,"frustum tile-span builder (8 corners, 128 rows); callers scene/frame; evidence docs/ghidra-evidence/batch27-core.c"
+0x0043f0f0,input,batch27-behaviour,"force-feedback trigger dispatcher (controller type 4, magnitude table 0x4b99a4, trigger 0x43e720); evidence docs/ghidra-evidence/batch27-core.c"

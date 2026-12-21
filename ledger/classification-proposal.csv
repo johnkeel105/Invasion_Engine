@@ -1,0 +1,935 @@
+address,proposed_area,tier,evidence
+0x0040209f,core logic,call-neighbour,"round 1; call neighbours {'core logic': 8, 'network': 2}"
+0x00402284,unknown,unclassified,no tier cleared the bar; no strings
+0x00404380,core logic,status-anchor,implemented partial in src/odl.c (batch3: odl top-level include/type loop; include recorded not inlined)
+0x004079a0,core logic,status-anchor,implemented partial in src/move.c (batch5: dynamics per-kind defaults)
+0x00407ca0,core logic,call-neighbour,round 1; call neighbours {'core logic': 10}
+0x00407d40,core logic,flood-interp,"round 2; between 0x00407ca0 and 0x00407dd0 (both core logic, gap 0x130)"
+0x00407dd0,core logic,call-neighbour,"round 1; call neighbours {'core logic': 12, 'menu/ui': 2, 'network': 1}"
+0x00408080,rendering,direct-string,strings: TOO MANY TEXTURES
+0x00408200,rendering,interp,"round 1; between 0x00408080 and 0x00408570 (both rendering, gap 0x4f0)"
+0x004082d0,rendering,interp,"round 1; between 0x00408080 and 0x00408570 (both rendering, gap 0x4f0)"
+0x00408400,rendering,interp,"round 1; between 0x00408080 and 0x00408570 (both rendering, gap 0x4f0)"
+0x00408570,rendering,direct-string,"strings: !!!! Warning texture overflow %d %d ; **********TEXTURES************ (%d remain) ; Post Texture Mem Total: %x, Free: %x  (+3 more)"
+0x00408ac0,core logic,direct-string,strings: too many object defs
+0x00409040,core logic,interp,"round 1; between 0x00408ac0 and 0x00409130 (both core logic, gap 0x670)"
+0x00409250,menu/ui,direct-string,strings: max text entries %d
+0x004092e0,menu/ui,direct-string,strings: asc\language\%slanglocal.txt; asc\language\langref.txt; max text entries %d
+0x00409940,core logic,interp,"round 1; between 0x00409560 and 0x00409a20 (both core logic, gap 0x4c0)"
+0x00409d50,file/io,direct-string,strings: file %s too big for buffer
+0x0040a550,unknown,unclassified,no tier cleared the bar; no strings
+0x0040aaf0,unknown,unclassified,no tier cleared the bar; strings: AMD Am486(R) / Am5x86(TM) Processor; AMD-K5(TM) Processor
+0x0040b520,unknown,unclassified,no tier cleared the bar; no strings
+0x0040b550,unknown,unclassified,no tier cleared the bar; no strings
+0x0040b580,unknown,unclassified,no tier cleared the bar; no strings
+0x0040b910,unknown,unclassified,no tier cleared the bar; no strings
+0x0040b980,unknown,unclassified,no tier cleared the bar; no strings
+0x0040b9f0,unknown,unclassified,no tier cleared the bar; no strings
+0x0040ba90,unknown,unclassified,no tier cleared the bar; no strings
+0x0040bba0,unknown,unclassified,no tier cleared the bar; strings:    No information available - CPUID is not supported.;    Processor and system identification information 
+0x0040c310,unknown,unclassified,no tier cleared the bar; no strings
+0x0040c340,unknown,unclassified,no tier cleared the bar; no strings
+0x0040c370,unknown,unclassified,no tier cleared the bar; no strings
+0x0040c3a0,unknown,unclassified,no tier cleared the bar; no strings
+0x0040c470,core logic,flood-neighbour,round 2; call neighbours {'core logic': 3}
+0x0040c680,core logic,flood-interp,"round 3; between 0x0040c470 and 0x0040d3a0 (both core logic, gap 0xf30)"
+0x0040c720,core logic,flood-interp,"round 3; between 0x0040c470 and 0x0040d3a0 (both core logic, gap 0xf30)"
+0x0040cd30,core logic,flood-interp,"round 3; between 0x0040c470 and 0x0040d3a0 (both core logic, gap 0xf30)"
+0x0040cee0,core logic,flood-interp,"round 3; between 0x0040c470 and 0x0040d3a0 (both core logic, gap 0xf30)"
+0x0040d0f0,core logic,flood-interp,"round 3; between 0x0040c470 and 0x0040d3a0 (both core logic, gap 0xf30)"
+0x0040d320,core logic,flood-interp,"round 3; between 0x0040c470 and 0x0040d3a0 (both core logic, gap 0xf30)"
+0x0040d3a0,core logic,call-neighbour,round 1; call neighbours {'core logic': 8}
+0x0040d480,core logic,flood-interp,"round 2; between 0x0040d3a0 and 0x0040db60 (both core logic, gap 0x7c0)"
+0x0040d6b0,core logic,flood-interp,"round 2; between 0x0040d3a0 and 0x0040db60 (both core logic, gap 0x7c0)"
+0x0040d6f0,core logic,flood-interp,"round 2; between 0x0040d3a0 and 0x0040db60 (both core logic, gap 0x7c0)"
+0x0040d910,core logic,flood-interp,"round 2; between 0x0040d3a0 and 0x0040db60 (both core logic, gap 0x7c0)"
+0x0040da20,core logic,flood-interp,"round 2; between 0x0040d3a0 and 0x0040db60 (both core logic, gap 0x7c0)"
+0x0040db60,core logic,call-neighbour,"round 1; call neighbours {'core logic': 7, 'network': 1}"
+0x0040dc70,menu/ui,direct-string,strings: hudarrow
+0x0040dce0,unknown,unclassified,no tier cleared the bar; no strings
+0x0040df60,unknown,unclassified,no tier cleared the bar; no strings
+0x0040e0f0,unknown,unclassified,no tier cleared the bar; no strings
+0x0040e8b0,unknown,unclassified,no tier cleared the bar; no strings
+0x0040ece0,unknown,unclassified,no tier cleared the bar; strings: white.ppm
+0x0040eef0,unknown,unclassified,no tier cleared the bar; no strings
+0x0040f1a0,rendering,direct-string,strings: BeginScene bad RS.; BeginScene bad c1.; BeginScene bad c2. (+1 more)
+0x0040fcb0,rendering,flood-interp,"round 2; between 0x0040f1a0 and 0x0040fe40 (both rendering, gap 0xca0)"
+0x0040fe40,rendering,call-neighbour,"round 1; call neighbours {'rendering': 11, 'library/CRT': 1}"
+0x004114a0,rendering,flood-interp,"round 2; between 0x0040fe40 and 0x00411c30 (both rendering, gap 0x1df0)"
+0x004114e0,rendering,flood-interp,"round 2; between 0x0040fe40 and 0x00411c30 (both rendering, gap 0x1df0)"
+0x00411580,rendering,flood-interp,"round 2; between 0x0040fe40 and 0x00411c30 (both rendering, gap 0x1df0)"
+0x004118a0,rendering,flood-interp,"round 2; between 0x0040fe40 and 0x00411c30 (both rendering, gap 0x1df0)"
+0x00411c30,rendering,direct-string,strings: displaypcobl Execute buffer failed. %s vert %d prim %d vcount %d; failed to lock execute buffer.
+0x00412220,unknown,unclassified,no tier cleared the bar; no strings
+0x004123a0,core logic,flood-neighbour,round 3; call neighbours {'core logic': 3}
+0x004123e0,core logic,flood-interp,"round 4; between 0x004123a0 and 0x00412750 (both core logic, gap 0x3b0)"
+0x00412750,core logic,call-neighbour,round 1; call neighbours {'core logic': 9}
+0x004127a0,core logic,call-neighbour,"round 1; call neighbours {'core logic': 9, 'rendering': 1}"
+0x004127d0,core logic,flood-interp,"round 2; between 0x004127a0 and 0x00412860 (both core logic, gap 0xc0)"
+0x00412860,core logic,call-neighbour,round 1; call neighbours {'core logic': 13}
+0x004128f0,unknown,unclassified,no tier cleared the bar; no strings
+0x00412b00,unknown,unclassified,no tier cleared the bar; no strings
+0x00412c90,rendering,call-neighbour,round 1; call neighbours {'rendering': 3}
+0x00412eb0,unknown,unclassified,no tier cleared the bar; no strings
+0x00413940,core logic,call-neighbour,"round 1; call neighbours {'core logic': 17, 'network': 3}"
+0x00413990,core logic,call-neighbour,"round 1; call neighbours {'core logic': 32, 'rendering': 3, 'network': 1}"
+0x00413a30,unknown,unclassified,no tier cleared the bar; no strings
+0x00413b10,unknown,unclassified,no tier cleared the bar; no strings
+0x00413d70,unknown,unclassified,no tier cleared the bar; no strings
+0x00413de0,unknown,unclassified,no tier cleared the bar; no strings
+0x00413e10,unknown,unclassified,no tier cleared the bar; no strings
+0x00413e40,unknown,unclassified,no tier cleared the bar; no strings
+0x00413ee0,unknown,unclassified,no tier cleared the bar; no strings
+0x00413fa0,unknown,unclassified,no tier cleared the bar; no strings
+0x00414010,unknown,unclassified,no tier cleared the bar; no strings
+0x00414090,unknown,unclassified,no tier cleared the bar; no strings
+0x004142e0,rendering,direct-string,strings: SetViewport failed in SetRenderState. %s; startup endscene failed.
+0x004146b0,rendering,direct-string,strings: CreateExecuteBuffer failed.
+0x00414850,rendering,interp,"round 1; between 0x004146b0 and 0x00414990 (both rendering, gap 0x2e0)"
+0x004148a0,rendering,interp,"round 1; between 0x004146b0 and 0x00414990 (both rendering, gap 0x2e0)"
+0x004148f0,rendering,interp,"round 1; between 0x004146b0 and 0x00414990 (both rendering, gap 0x2e0)"
+0x00414940,rendering,interp,"round 1; between 0x004146b0 and 0x00414990 (both rendering, gap 0x2e0)"
+0x00414990,rendering,direct-string,strings: ex buf too large.; failed to lock execute buffer.; rect Execute buffer failed. %s
+0x00414fb0,rendering,direct-string,strings:  radar Execute buffer failed %s; ex buf too large.; failed to lock execute buffer.
+0x00415ca0,rendering,interp,"round 1; between 0x00414fb0 and 0x00416250 (both rendering, gap 0x12a0)"
+0x00415d00,rendering,interp,"round 1; between 0x00414fb0 and 0x00416250 (both rendering, gap 0x12a0)"
+0x00415dc0,rendering,interp,"round 1; between 0x00414fb0 and 0x00416250 (both rendering, gap 0x12a0)"
+0x00416030,rendering,interp,"round 1; between 0x00414fb0 and 0x00416250 (both rendering, gap 0x12a0)"
+0x00416250,rendering,direct-string,strings:  display text Execute buffer failed. %s; ex buf too large; failed to lock execute buffer.
+0x004166f0,rendering,direct-string,strings:  display spriteexp Execute buffer failed. %s; ex buf too large.; failed to lock execute buffer.
+0x004170c0,rendering,direct-string,strings:  display sprite Execute buffer failed. %s; failed to lock execute buffer.
+0x004179f0,unknown,unclassified,no tier cleared the bar; strings: %d/10 ; %s: %d
+0x00418090,unknown,unclassified,no tier cleared the bar; no strings
+0x00419350,rendering,direct-string,strings: ex buf too large.; failed to lock execute buffer.; fuzzline Execute buffer failed. %s
+0x00419da0,rendering,direct-string,strings: ex buf too large.; failed to lock execute buffer.; newline Execute buffer failed. %s
+0x0041a4b0,rendering,interp,"round 1; between 0x00419da0 and 0x0041ad20 (both rendering, gap 0xf80)"
+0x0041ad20,rendering,direct-string,strings: displaypcob Execute buffer failed. %s; failed to lock execute buffer.
+0x0041be90,rendering,direct-string,strings: failed to lock execute buffer.; frag Execute buffer failed. %s
+0x0041c310,rendering,interp,"round 1; between 0x0041be90 and 0x0041ca30 (both rendering, gap 0xba0)"
+0x0041ca30,rendering,direct-string,strings:  display flare Execute buffer failed. %s; ex buf too large.; failed to lock execute buffer.
+0x0041de80,rendering,call-neighbour,round 1; call neighbours {'rendering': 9}
+0x0041e280,rendering,flood-interp,"round 2; between 0x0041de80 and 0x0041ed00 (both rendering, gap 0xe80)"
+0x0041e700,rendering,flood-interp,"round 2; between 0x0041de80 and 0x0041ed00 (both rendering, gap 0xe80)"
+0x0041e900,rendering,flood-interp,"round 2; between 0x0041de80 and 0x0041ed00 (both rendering, gap 0xe80)"
+0x0041e9a0,rendering,flood-interp,"round 2; between 0x0041de80 and 0x0041ed00 (both rendering, gap 0xe80)"
+0x0041e9f0,rendering,flood-interp,"round 2; between 0x0041de80 and 0x0041ed00 (both rendering, gap 0xe80)"
+0x0041ebc0,rendering,flood-interp,"round 2; between 0x0041de80 and 0x0041ed00 (both rendering, gap 0xe80)"
+0x0041ed00,rendering,direct-string,strings: texture formats palettized %d (%d) %d %d %d (alpha %d) ; unable to do additive ala 3dfx blending 
+0x0041ef30,rendering,direct-string,strings:  alphastipple;  bilinear;  lens flare (+5 more)
+0x0041f3c0,rendering,interp,"round 1; between 0x0041ef30 and 0x0041f5a0 (both rendering, gap 0x670)"
+0x0041f530,rendering,interp,"round 1; between 0x0041ef30 and 0x0041f5a0 (both rendering, gap 0x670)"
+0x0041f5a0,rendering,direct-string,strings: CreateExecuteBuffer failed.
+0x0041f700,rendering,direct-string,strings: failed to create material %d; unable to create black material
+0x0041f9c0,unknown,unclassified,no tier cleared the bar; no strings
+0x0041f9f0,unknown,unclassified,no tier cleared the bar; no strings
+0x0041fb00,unknown,unclassified,no tier cleared the bar; no strings
+0x0041fb30,core logic,call-neighbour,"round 1; call neighbours {'core logic': 6, 'file/io': 1}"
+0x0041fc90,core logic,call-neighbour,"round 1; call neighbours {'core logic': 4, 'menu/ui': 1}"
+0x0041ff30,file/io,direct-string,strings: file %s undersized %d; zero bytes read from %s
+0x00420110,unknown,unclassified,no tier cleared the bar; no strings
+0x00420230,unknown,unclassified,no tier cleared the bar; no strings
+0x00420950,core logic,direct-string,strings: Out of object space.
+0x00420db0,core logic,direct-string,strings: Out of object space.
+0x00420e50,core logic,direct-string,strings: Out of object space.
+0x00420f10,core logic,direct-string,strings: Out of object space.
+0x00420fe0,core logic,direct-string,strings: Out of object space.
+0x004210a0,core logic,direct-string,strings: Out of object space.
+0x00421200,core logic,direct-string,strings: Out of object space.
+0x004213a0,core logic,direct-string,strings: alien hitpoints %d remain %d ; alien object points %d (%d) craft %d (%d) ; bonus %d remain %d  (+3 more)
+0x00421ab0,unknown,unclassified,no tier cleared the bar; no strings
+0x00421cb0,unknown,unclassified,no tier cleared the bar; no strings
+0x00421cd0,unknown,unclassified,no tier cleared the bar; no strings
+0x00421d00,rendering,flood-neighbour,"round 2; call neighbours {'rendering': 3, 'menu/ui': 1}"
+0x00421d60,rendering,call-neighbour,"round 1; call neighbours {'rendering': 14, 'menu/ui': 1}"
+0x00422340,rendering,call-neighbour,round 1; call neighbours {'rendering': 9}
+0x004226b0,rendering,direct-string,strings: It is not possible to create a D3D window with a hardware DirectDraw device.  Check the bIsPrimary flag before calling D3DAppWindow.
+0x004229d0,rendering,interp,"round 1; between 0x004226b0 and 0x00422e10 (both rendering, gap 0x760)"
+0x00422b10,rendering,interp,"round 1; between 0x004226b0 and 0x00422e10 (both rendering, gap 0x760)"
+0x00422e10,rendering,direct-string,strings: ============================== realease texture !!!!!!!!!!!!!!!!!! bInVideo %d inhard %d ; Can only load %i textures.
+0x00422f40,rendering,interp,"round 1; between 0x00422e10 and 0x00423070 (both rendering, gap 0x260)"
+0x00422fd0,rendering,interp,"round 1; between 0x00422e10 and 0x00423070 (both rendering, gap 0x260)"
+0x00423040,rendering,interp,"round 1; between 0x00422e10 and 0x00423070 (both rendering, gap 0x260)"
+0x00423070,rendering,direct-string,strings: Blt of back buffer to front buffer failed. %s; Cannot call D3DAppShowBackBuffer while bRenderingIsOK is FALSE. ; Flipping complex display surface failed. %s
+0x004233d0,rendering,direct-string,strings: Cannot call D3DAppClearBackBuffer while bRenderingIsOK is FALSE. ; Viewport clear failed. %s
+0x004234a0,rendering,direct-string,strings: Restoring of a lost surface failed. %s
+0x00423660,rendering,interp,"round 1; between 0x004234a0 and 0x004237f0 (both rendering, gap 0x350)"
+0x00423680,rendering,interp,"round 1; between 0x004234a0 and 0x004237f0 (both rendering, gap 0x350)"
+0x004237f0,rendering,direct-string,strings: A DirectDraw object representing this driver has already been created for this process.; A hardware-only DirectDraw object creation was attempted but the driver did not support any hardware.; Access to surface refused because the surface is obscured. (+75 more)
+0x00424080,rendering,direct-string,strings: Creation of IDirect3D failed.; Creation of IDirect3D failed. %s
+0x004240f0,rendering,interp,"round 1; between 0x00424080 and 0x00424820 (both rendering, gap 0x7a0)"
+0x00424160,rendering,interp,"round 1; between 0x00424080 and 0x00424820 (both rendering, gap 0x7a0)"
+0x00424380,rendering,interp,"round 1; between 0x00424080 and 0x00424820 (both rendering, gap 0x7a0)"
+0x004243d0,rendering,interp,"round 1; between 0x00424080 and 0x00424820 (both rendering, gap 0x7a0)"
+0x00424470,rendering,interp,"round 1; between 0x00424080 and 0x00424820 (both rendering, gap 0x7a0)"
+0x00424820,rendering,direct-string,strings: Could not fit the rendering surfaces in video memory for this hardware device. ; Create D3D device II failed. %s; Create D3D device failed. %s (+1 more)
+0x00424ae0,rendering,interp,"round 1; between 0x00424820 and 0x00424b20 (both rendering, gap 0x300)"
+0x00424b20,rendering,direct-string,strings: C:\Program Files\DevStudio\MyProjects\income\source\d3dmain.c; Only one D3D instance; Rendering has failed.  Aborting execution.
+0x00424fb0,rendering,interp,"round 1; between 0x00424b20 and 0x00424ff0 (both rendering, gap 0x4d0)"
+0x00424ff0,rendering,direct-string,strings: noalphastipple; nobilinear; nolensflare (+4 more)
+0x00425940,rendering,direct-string,strings: Add D3D viewport failed. %s; Create D3D viewport failed. %s; SetViewport failed. %s
+0x00425ed0,unknown,unclassified,no tier cleared the bar; no strings
+0x004265f0,rendering,direct-string,strings: EnumDisplayModes failed. %s
+0x00426810,rendering,interp,"round 1; between 0x004265f0 and 0x00426880 (both rendering, gap 0x290)"
+0x00426850,rendering,interp,"round 1; between 0x004265f0 and 0x00426880 (both rendering, gap 0x290)"
+0x00426880,rendering,direct-string,strings: Attaching clipper to front buffer failed. %s; Attaching clipper to window failed. %s; CreateClipper failed. %s (+7 more)
+0x00426d80,rendering,direct-string,strings: CreatePalette failed. %s; Failed to get surface description for back buffer for palettizing. %s; SetPalette failed on back buffer. %s (+1 more)
+0x00426fa0,rendering,direct-string,strings: AddAttachedBuffer failed for Z-Buffer. %s; Could not fit the Z-buffer in video memory for this hardware device. ; CreateSurface for Z-buffer failed. %s (+3 more)
+0x00427260,rendering,interp,"round 1; between 0x00426fa0 and 0x00427720 (both rendering, gap 0x780)"
+0x00427650,rendering,interp,"round 1; between 0x00426fa0 and 0x00427720 (both rendering, gap 0x780)"
+0x00427720,rendering,direct-string,strings: SetDisplayMode to %dx%dx%d failed %s
+0x004277c0,rendering,direct-string,strings: RestoreDisplayMode failed. %s
+0x00427830,rendering,direct-string,strings: Getting the current display mode failed. %s
+0x004278d0,rendering,direct-string,strings: Clearing the front buffer failed. %s; Failure getting the surface description of the front buffer before clearing. %s; Failure while getting the surface description of the back buffer before clearing. %s
+0x00427af0,rendering,flood-neighbour,round 2; call neighbours {'rendering': 4}
+0x00427bb0,unknown,unclassified,no tier cleared the bar; no strings
+0x00427c40,unknown,unclassified,no tier cleared the bar; no strings
+0x004281c0,unknown,unclassified,no tier cleared the bar; no strings
+0x00428230,unknown,unclassified,no tier cleared the bar; no strings
+0x00428400,audio,direct-string,strings: out of memory for sample %s ; wavs\stream\%s.wav
+0x00428510,audio,direct-string,strings: out of memory for sample %s ; wavs\%s.wav
+0x00428630,unknown,unclassified,no tier cleared the bar; no strings
+0x004286b0,unknown,unclassified,no tier cleared the bar; no strings
+0x004287e0,unknown,unclassified,no tier cleared the bar; no strings
+0x00428900,unknown,unclassified,no tier cleared the bar; no strings
+0x00428a80,unknown,unclassified,no tier cleared the bar; no strings
+0x00428ad0,unknown,unclassified,no tier cleared the bar; no strings
+0x00428b60,unknown,unclassified,no tier cleared the bar; no strings
+0x00428c90,core logic,flood-neighbour,round 2; call neighbours {'core logic': 4}
+0x004297f0,core logic,flood-neighbour,round 2; call neighbours {'core logic': 3}
+0x00429920,core logic,flood-neighbour,round 2; call neighbours {'core logic': 3}
+0x00429a50,core logic,flood-neighbour,round 2; call neighbours {'core logic': 3}
+0x00429b80,core logic,flood-interp,"round 3; between 0x00429a50 and 0x00429c30 (both core logic, gap 0x1e0)"
+0x00429bb0,core logic,flood-interp,"round 3; between 0x00429a50 and 0x00429c30 (both core logic, gap 0x1e0)"
+0x00429c30,core logic,call-neighbour,round 1; call neighbours {'core logic': 4}
+0x00429d50,core logic,flood-interp,"round 2; between 0x00429c30 and 0x00429e60 (both core logic, gap 0x230)"
+0x00429e60,core logic,status-anchor,implemented partial in src/camera.c (batch7: cockpit mode select gun=1 chase=6 with 2500/1400 offsets)
+0x00429fe0,core logic,interp,"round 1; between 0x00429e60 and 0x0042a410 (both core logic, gap 0x5b0)"
+0x0042a030,core logic,interp,"round 1; between 0x00429e60 and 0x0042a410 (both core logic, gap 0x5b0)"
+0x0042a3e0,core logic,interp,"round 1; between 0x00429e60 and 0x0042a410 (both core logic, gap 0x5b0)"
+0x0042a410,core logic,status-anchor,implemented partial in src/mdl_vm.c (batch5: per-frame update = tasks + integration (partial))
+0x0042b8f0,core logic,interp,"round 1; between 0x0042a410 and 0x0042baa0 (both core logic, gap 0x1690)"
+0x0042ba10,core logic,interp,"round 1; between 0x0042a410 and 0x0042baa0 (both core logic, gap 0x1690)"
+0x0042baa0,core logic,status-anchor,implemented partial in src/player.c (batch7: shared player control update per-kind mapping/fire/secondary/target refresh (auto-aim cone simplified))
+0x0042c450,core logic,interp,"round 1; between 0x0042baa0 and 0x0042ca00 (both core logic, gap 0xf60)"
+0x0042c7e0,core logic,interp,"round 1; between 0x0042baa0 and 0x0042ca00 (both core logic, gap 0xf60)"
+0x0042cb10,core logic,status-anchor,implemented partial in src/terrain.c (batch5: land load (bin grids; ppm/txt forms not yet))
+0x0042d510,core logic,status-anchor,implemented partial in src/terrain.c (batch5: height grid 513x513 int16 reader)
+0x0042d7c0,core logic,status-anchor,implemented partial in src/terrain.c (batch5: tile grid 128x128 uint16 reader)
+0x0042dd00,core logic,interp,"round 1; between 0x0042d7c0 and 0x0042e450 (both core logic, gap 0xc90)"
+0x0042de60,core logic,interp,"round 1; between 0x0042d7c0 and 0x0042e450 (both core logic, gap 0xc90)"
+0x0042e1b0,core logic,interp,"round 1; between 0x0042d7c0 and 0x0042e450 (both core logic, gap 0xc90)"
+0x0042e3c0,core logic,interp,"round 1; between 0x0042d7c0 and 0x0042e450 (both core logic, gap 0xc90)"
+0x0042e450,core logic,direct-string,strings: newbang2stack; newbangandremove
+0x0042e840,core logic,interp,"round 1; between 0x0042e770 and 0x0042ea00 (both core logic, gap 0x290)"
+0x0042ea00,core logic,direct-string,strings: obtotal only %d objects allowed
+0x0042eaa0,core logic,interp,"round 1; between 0x0042ea00 and 0x0042eb20 (both core logic, gap 0x120)"
+0x0042eb20,core logic,direct-string,strings: baddie already allocated %d
+0x0042ebf0,core logic,direct-string,strings: too many baddies!
+0x0042ecc0,core logic,interp,"round 1; between 0x0042ebf0 and 0x0042f3a0 (both core logic, gap 0x7b0)"
+0x0042f3a0,core logic,status-anchor,implemented partial in src/move.c (batch5: steering control inputs + arrival thresholds)
+0x0042fba0,core logic,interp,"round 1; between 0x0042f3a0 and 0x00430990 (both core logic, gap 0x15f0)"
+0x0042fd30,core logic,interp,"round 1; between 0x0042f3a0 and 0x00430990 (both core logic, gap 0x15f0)"
+0x0042ff60,core logic,interp,"round 1; between 0x0042f3a0 and 0x00430990 (both core logic, gap 0x15f0)"
+0x00430610,core logic,interp,"round 1; between 0x0042f3a0 and 0x00430990 (both core logic, gap 0x15f0)"
+0x00430790,core logic,interp,"round 1; between 0x0042f3a0 and 0x00430990 (both core logic, gap 0x15f0)"
+0x00430990,core logic,status-anchor,implemented partial in src/move.c (batch5: bank correction simplified into steering/integration)
+0x00430a80,core logic,interp,"round 1; between 0x00430990 and 0x00432890 (both core logic, gap 0x1f00)"
+0x00430be0,core logic,interp,"round 1; between 0x00430990 and 0x00432890 (both core logic, gap 0x1f00)"
+0x00430c30,core logic,interp,"round 1; between 0x00430990 and 0x00432890 (both core logic, gap 0x1f00)"
+0x00431090,core logic,interp,"round 1; between 0x00430990 and 0x00432890 (both core logic, gap 0x1f00)"
+0x00431750,core logic,interp,"round 1; between 0x00430990 and 0x00432890 (both core logic, gap 0x1f00)"
+0x00431b40,core logic,interp,"round 1; between 0x00430990 and 0x00432890 (both core logic, gap 0x1f00)"
+0x00432300,core logic,interp,"round 1; between 0x00430990 and 0x00432890 (both core logic, gap 0x1f00)"
+0x00432890,core logic,status-anchor,implemented partial in src/move.c (batch5: turret aim simplified to face_to + fire)
+0x00432fb0,core logic,interp,"round 1; between 0x00432890 and 0x00433070 (both core logic, gap 0x7e0)"
+0x00433070,core logic,status-anchor,implemented partial in src/move.c (batch5: attack steering dispatch (shared approach))
+0x004330f0,core logic,interp,"round 1; between 0x00433070 and 0x00433190 (both core logic, gap 0x120)"
+0x00433190,core logic,status-anchor,implemented partial in src/move.c (batch5: defend steering simplified)
+0x004337a0,core logic,flood-interp,"round 2; between 0x00433190 and 0x00433950 (both core logic, gap 0x7c0)"
+0x004337e0,core logic,flood-interp,"round 2; between 0x00433190 and 0x00433950 (both core logic, gap 0x7c0)"
+0x00433950,core logic,call-neighbour,round 1; call neighbours {'core logic': 4}
+0x004340a0,core logic,flood-interp,"round 2; between 0x00433950 and 0x004343e0 (both core logic, gap 0xa90)"
+0x004343e0,core logic,call-neighbour,"round 1; call neighbours {'core logic': 3, 'library/CRT': 1}"
+0x004351e0,core logic,call-neighbour,round 1; call neighbours {'core logic': 5}
+0x00435440,core logic,flood-interp,"round 2; between 0x004351e0 and 0x00435930 (both core logic, gap 0x750)"
+0x004355a0,core logic,flood-interp,"round 2; between 0x004351e0 and 0x00435930 (both core logic, gap 0x750)"
+0x00435930,core logic,status-anchor,implemented partial in src/move.c (batch5: dynamics dispatch/integration (per-kind simplified))
+0x00436280,core logic,status-anchor,implemented partial in src/move.c (batch5: gravity step)
+0x00436460,core logic,interp,"round 1; between 0x00436280 and 0x004366a0 (both core logic, gap 0x420)"
+0x00436660,core logic,interp,"round 1; between 0x00436280 and 0x004366a0 (both core logic, gap 0x420)"
+0x004366a0,core logic,status-anchor,implemented partial in src/move.c (batch5: helicopter step (shared shape))
+0x00436ce0,core logic,status-anchor,implemented partial in src/move.c (batch5: vtol step (shared shape))
+0x00437460,core logic,status-anchor,implemented partial in src/move.c (batch5: plane step (shared integration shape))
+0x00437c20,core logic,status-anchor,implemented partial in src/move.c (batch5: alien step (shared shape))
+0x004380f0,core logic,status-anchor,implemented partial in src/move.c (batch5: tank step (ground-following))
+0x00438930,core logic,status-anchor,implemented partial in src/move.c (batch5: bigship step (shared shape))
+0x00438b40,core logic,status-anchor,implemented partial in src/move.c (batch5: hovercraft step (shared shape))
+0x00439440,core logic,status-anchor,implemented partial in src/move.c (batch7: gun pitch/yaw rate integration (angle/yaw stops not modelled; docs/PLAYER.md))
+0x00439750,core logic,interp,"round 1; between 0x00439440 and 0x004399d0 (both core logic, gap 0x590)"
+0x004397a0,core logic,interp,"round 1; between 0x00439440 and 0x004399d0 (both core logic, gap 0x590)"
+0x00439860,core logic,interp,"round 1; between 0x00439440 and 0x004399d0 (both core logic, gap 0x590)"
+0x00439890,core logic,interp,"round 1; between 0x00439440 and 0x004399d0 (both core logic, gap 0x590)"
+0x004398d0,core logic,interp,"round 1; between 0x00439440 and 0x004399d0 (both core logic, gap 0x590)"
+0x00439910,core logic,interp,"round 1; between 0x00439440 and 0x004399d0 (both core logic, gap 0x590)"
+0x004399d0,core logic,direct-string,strings: Cant find object label (%s); PLACES Overflow; at generation point (+1 more)
+0x0043a0e0,core logic,status-anchor,implemented partial in src/cond.c (batch5: vector resolve incl hero/on-ground terrain (partial))
+0x0043a810,core logic,interp,"round 1; between 0x0043a0e0 and 0x0043a830 (both core logic, gap 0x750)"
+0x0043a830,core logic,status-anchor,implemented partial in src/cond.c (batch4: break-condition block allocation (retail pool 64 x 0x4c); represented as CondExpr)
+0x0043a880,core logic,status-anchor,implemented partial in src/cond.c (batch4: condition compiler; grammar compiled from recorded args; all 3951 shipped conditions compile)
+0x0043b070,core logic,direct-string,strings: conditional operator expected
+0x0043b130,core logic,interp,"round 1; between 0x0043b070 and 0x0043ba90 (both core logic, gap 0xa20)"
+0x0043b4f0,core logic,interp,"round 1; between 0x0043b070 and 0x0043ba90 (both core logic, gap 0xa20)"
+0x0043b760,core logic,interp,"round 1; between 0x0043b070 and 0x0043ba90 (both core logic, gap 0xa20)"
+0x0043b7a0,core logic,interp,"round 1; between 0x0043b070 and 0x0043ba90 (both core logic, gap 0xa20)"
+0x0043b8f0,core logic,interp,"round 1; between 0x0043b070 and 0x0043ba90 (both core logic, gap 0xa20)"
+0x0043b9d0,core logic,interp,"round 1; between 0x0043b070 and 0x0043ba90 (both core logic, gap 0xa20)"
+0x0043ba90,core logic,status-anchor,implemented partial in src/cond.c (batch4: condition atom evaluation via world interface; retail world queries not yet decompiled)
+0x0043bfe0,core logic,status-anchor,implemented partial in src/cond.c (batch4: condition evaluator; left-to-right and/or; no short-circuit (verified from disassembly))
+0x0043c030,unknown,unclassified,no tier cleared the bar; no strings
+0x0043c160,unknown,unclassified,no tier cleared the bar; no strings
+0x0043c2a0,unknown,unclassified,no tier cleared the bar; no strings
+0x0043c5a0,unknown,unclassified,no tier cleared the bar; no strings
+0x0043c6c0,unknown,unclassified,no tier cleared the bar; no strings
+0x0043c730,unknown,unclassified,no tier cleared the bar; no strings
+0x0043c880,unknown,unclassified,no tier cleared the bar; no strings
+0x0043c9d0,unknown,unclassified,no tier cleared the bar; no strings
+0x0043cac0,unknown,unclassified,no tier cleared the bar; no strings
+0x0043cb90,unknown,unclassified,no tier cleared the bar; no strings
+0x0043cd20,menu/ui,direct-string,strings: Incoming Error Report.
+0x0043ced0,unknown,unclassified,no tier cleared the bar; no strings
+0x0043cf10,unknown,unclassified,no tier cleared the bar; no strings
+0x0043cf80,unknown,unclassified,no tier cleared the bar; no strings
+0x0043d130,input,interp,"round 1; between 0x0043d000 and 0x0043d180 (both input, gap 0x180)"
+0x0043d180,input,direct-string,strings: EnumDevices() failed - %08Xh; GetCapabilities() failed - %08Xh; Incoming - Force Feedback (+3 more)
+0x0043d4f0,input,interp,"round 1; between 0x0043d180 and 0x0043d540 (both input, gap 0x3c0)"
+0x0043d540,input,direct-string,strings: IDirectInput::CreateDevice FAILED %x ; IDirectInputDevice::GetDeviceInfo FAILED ; IDirectInputDevice::SetCooperativeLevel FAILED  (+2 more)
+0x0043d6c0,input,interp,"round 1; between 0x0043d540 and 0x0043dac0 (both input, gap 0x580)"
+0x0043d740,input,interp,"round 1; between 0x0043d540 and 0x0043dac0 (both input, gap 0x580)"
+0x0043d770,input,interp,"round 1; between 0x0043d540 and 0x0043dac0 (both input, gap 0x580)"
+0x0043d890,input,interp,"round 1; between 0x0043d540 and 0x0043dac0 (both input, gap 0x580)"
+0x0043dac0,input,direct-string,strings: CreateEffect(Bounce) failed - %08Xh ; CreateEffect(Explode) failed - %08Xh ; CreateEffect(Fire) failed - %08Xh 
+0x0043def0,unknown,unclassified,no tier cleared the bar; no strings
+0x0043e460,unknown,unclassified,no tier cleared the bar; no strings
+0x0043e520,unknown,unclassified,no tier cleared the bar; no strings
+0x0043e6b0,unknown,unclassified,no tier cleared the bar; no strings
+0x0043e720,core logic,flood-neighbour,round 3; call neighbours {'core logic': 3}
+0x0043ec00,core logic,flood-interp,"round 4; between 0x0043e720 and 0x0043f0f0 (both core logic, gap 0x9d0)"
+0x0043ec40,core logic,flood-interp,"round 4; between 0x0043e720 and 0x0043f0f0 (both core logic, gap 0x9d0)"
+0x0043ec90,core logic,flood-interp,"round 4; between 0x0043e720 and 0x0043f0f0 (both core logic, gap 0x9d0)"
+0x0043eef0,core logic,flood-interp,"round 4; between 0x0043e720 and 0x0043f0f0 (both core logic, gap 0x9d0)"
+0x0043f0f0,core logic,flood-neighbour,round 2; call neighbours {'core logic': 3}
+0x0043f250,core logic,flood-neighbour,"round 2; call neighbours {'core logic': 6, 'menu/ui': 2}"
+0x0043f410,core logic,direct-string,strings: initgame level %d 
+0x0043f4a0,core logic,call-neighbour,"round 1; call neighbours {'core logic': 6, 'menu/ui': 1}"
+0x0043f4d0,core logic,call-neighbour,"round 1; call neighbours {'core logic': 3, 'rendering': 1}"
+0x0043f500,core logic,flood-interp,"round 2; between 0x0043f4d0 and 0x0043f7d0 (both core logic, gap 0x300)"
+0x0043f700,core logic,flood-interp,"round 2; between 0x0043f4d0 and 0x0043f7d0 (both core logic, gap 0x300)"
+0x0043f7d0,core logic,call-neighbour,"round 1; call neighbours {'core logic': 3, 'file/io': 1}"
+0x0043fd60,unknown,unclassified,no tier cleared the bar; no strings
+0x0043fd90,menu/ui,direct-string,strings: EASY SHOOT
+0x0043ffc0,unknown,unclassified,no tier cleared the bar; no strings
+0x0043fff0,unknown,unclassified,no tier cleared the bar; no strings
+0x00440e50,core logic,flood-interp,"round 3; between 0x004401d0 and 0x00441340 (both core logic, gap 0x1170)"
+0x00440fe0,core logic,flood-interp,"round 3; between 0x004401d0 and 0x00441340 (both core logic, gap 0x1170)"
+0x00441050,core logic,flood-interp,"round 3; between 0x004401d0 and 0x00441340 (both core logic, gap 0x1170)"
+0x00441280,core logic,flood-interp,"round 3; between 0x004401d0 and 0x00441340 (both core logic, gap 0x1170)"
+0x004412d0,core logic,flood-interp,"round 3; between 0x004401d0 and 0x00441340 (both core logic, gap 0x1170)"
+0x00441340,core logic,flood-neighbour,"round 2; call neighbours {'core logic': 4, 'audio': 1}"
+0x00441750,core logic,flood-neighbour,round 2; call neighbours {'core logic': 3}
+0x00441960,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x004419e0,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x00441a50,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x00441af0,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x00441b70,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x00441c20,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x00441ff0,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x004420b0,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x004422e0,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x00442330,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x00442580,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x004427b0,core logic,flood-interp,"round 3; between 0x00441750 and 0x00442a10 (both core logic, gap 0x12c0)"
+0x00442a10,core logic,direct-string,strings: Object not found in database (%s)
+0x00442a90,core logic,direct-string,strings: object %d not loaded 
+0x00442bf0,core logic,interp,"round 1; between 0x00442a90 and 0x00442f60 (both core logic, gap 0x4d0)"
+0x00442cf0,core logic,interp,"round 1; between 0x00442a90 and 0x00442f60 (both core logic, gap 0x4d0)"
+0x00442d80,core logic,interp,"round 1; between 0x00442a90 and 0x00442f60 (both core logic, gap 0x4d0)"
+0x00442da0,core logic,interp,"round 1; between 0x00442a90 and 0x00442f60 (both core logic, gap 0x4d0)"
+0x00442e10,core logic,interp,"round 1; between 0x00442a90 and 0x00442f60 (both core logic, gap 0x4d0)"
+0x00442ee0,core logic,interp,"round 1; between 0x00442a90 and 0x00442f60 (both core logic, gap 0x4d0)"
+0x00442f60,core logic,direct-string,strings: no free hierachy objects
+0x00443280,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x00443320,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x00443430,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x004435c0,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x00443a90,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x00443ec0,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x00444630,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x00444710,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x00444930,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x00444ad0,core logic,interp,"round 1; between 0x00442f60 and 0x00444ce0 (both core logic, gap 0x1d80)"
+0x00444ce0,core logic,direct-string,strings: brocket needs two cannon positions
+0x00445020,core logic,direct-string,strings: lamplight has not been in conjunction with blamp
+0x004450b0,core logic,interp,"round 1; between 0x00445020 and 0x00445830 (both core logic, gap 0x810)"
+0x00445470,core logic,interp,"round 1; between 0x00445020 and 0x00445830 (both core logic, gap 0x810)"
+0x00445600,core logic,interp,"round 1; between 0x00445020 and 0x00445830 (both core logic, gap 0x810)"
+0x004456a0,core logic,interp,"round 1; between 0x00445020 and 0x00445830 (both core logic, gap 0x810)"
+0x00445830,core logic,direct-string,strings: out of trails
+0x00445a10,core logic,direct-string,strings: no free hierachy objects
+0x00445ca0,core logic,interp,"round 1; between 0x00445a10 and 0x00445dc0 (both core logic, gap 0x3b0)"
+0x00445dc0,core logic,status-anchor,implemented partial in src/player.c (batch7: nearest different-faction target refresh (side inference))
+0x00445ef0,core logic,interp,"round 1; between 0x00445dc0 and 0x00446070 (both core logic, gap 0x2b0)"
+0x00446070,core logic,status-anchor,"implemented partial in src/move.c (batch6: fire cooldown/cannons; range check only ENERGY 1/2 in retail (ours gates all, deviation); spawns real projectile)"
+0x00446410,core logic,status-anchor,implemented partial in src/move.c (batch6: secondary fire; rounds/cooldown; spawns real projectile)
+0x004466b0,core logic,flood-interp,"round 2; between 0x00446410 and 0x00446770 (both core logic, gap 0x360)"
+0x00446770,core logic,call-neighbour,round 1; call neighbours {'core logic': 8}
+0x004467f0,core logic,call-neighbour,round 1; call neighbours {'core logic': 9}
+0x00446870,core logic,call-neighbour,round 1; call neighbours {'core logic': 10}
+0x004468f0,core logic,flood-interp,"round 3; between 0x00446870 and 0x00446990 (both core logic, gap 0x120)"
+0x00446990,core logic,flood-neighbour,round 2; call neighbours {'core logic': 3}
+0x00446a30,core logic,flood-neighbour,round 2; call neighbours {'core logic': 3}
+0x00446ab0,unknown,unclassified,no tier cleared the bar; no strings
+0x00446b40,unknown,unclassified,no tier cleared the bar; no strings
+0x00446e90,unknown,unclassified,"no tier cleared the bar; strings: xcopy ""%s"" ""temp\%s"" "
+0x00446ef0,unknown,unclassified,no tier cleared the bar; no strings
+0x00446f10,unknown,unclassified,no tier cleared the bar; no strings
+0x00446f50,unknown,unclassified,no tier cleared the bar; no strings
+0x00447000,file/io,direct-string,strings: %d putting data in global file at %x ; NULL globalfp; bad fread (+7 more)
+0x00447470,unknown,unclassified,no tier cleared the bar; strings: unable to setpos
+0x004475a0,unknown,unclassified,no tier cleared the bar; strings: %s to big for buffer.; File %s not found !! 
+0x004477c0,unknown,unclassified,no tier cleared the bar; no strings
+0x004478a0,core logic,direct-string,strings: Out of object space.
+0x00447a30,rendering,direct-string,strings: sphere v t %d %d 
+0x00447e30,rendering,interp,"round 1; between 0x00447a30 and 0x004484f0 (both rendering, gap 0xac0)"
+0x00448010,rendering,interp,"round 1; between 0x00447a30 and 0x004484f0 (both rendering, gap 0xac0)"
+0x004484f0,rendering,direct-string,strings: hemisphere v t %d %d 
+0x004488e0,file/io,direct-string,strings: line length too long.
+0x004489b0,rendering,direct-string,strings: %d too many vertices in object
+0x00448be0,unknown,unclassified,no tier cleared the bar; no strings
+0x00448c50,unknown,unclassified,no tier cleared the bar; no strings
+0x00448ca0,file/io,direct-string,strings: File %s not found !! 
+0x00448dc0,file/io,direct-string,strings: File %s not found !! 
+0x00448e80,file/io,direct-string,strings: Write File error (%s) 
+0x00448f10,file/io,direct-string,strings: File %s not found !! 
+0x00449030,menu/ui,direct-string,strings: none initialised charobjectbase
+0x004493e0,unknown,unclassified,no tier cleared the bar; no strings
+0x00449550,unknown,unclassified,no tier cleared the bar; no strings
+0x004495c0,unknown,unclassified,no tier cleared the bar; no strings
+0x004496e0,core logic,flood-neighbour,round 2; call neighbours {'core logic': 4}
+0x00449800,unknown,unclassified,no tier cleared the bar; no strings
+0x00449af0,input,direct-string,strings: CH Flightstick; CH Flightstick Pro
+0x00449c10,menu/ui,direct-string,strings: keychar.txt
+0x00449db0,menu/ui,interp,"round 1; between 0x00449c10 and 0x0044a030 (both menu/ui, gap 0x420)"
+0x0044a030,menu/ui,direct-string,strings: not enough high score tables %d %d; not enough high score tables for campaign action; not enough high score tables for campaign tactics
+0x0044a2e0,menu/ui,interp,"round 1; between 0x0044a030 and 0x0044a9d0 (both menu/ui, gap 0x9a0)"
+0x0044a310,menu/ui,interp,"round 1; between 0x0044a030 and 0x0044a9d0 (both menu/ui, gap 0x9a0)"
+0x0044a9d0,menu/ui,direct-string,strings: menu.txt
+0x0044ab10,menu/ui,interp,"round 1; between 0x0044a9d0 and 0x0044b4b0 (both menu/ui, gap 0xae0)"
+0x0044b000,menu/ui,interp,"round 1; between 0x0044a9d0 and 0x0044b4b0 (both menu/ui, gap 0xae0)"
+0x0044b0a0,menu/ui,interp,"round 1; between 0x0044a9d0 and 0x0044b4b0 (both menu/ui, gap 0xae0)"
+0x0044b4b0,menu/ui,direct-string,strings: AVERAGE FPS %.2f ; current fps %.2f worst fps %.2f best fps %.2f ; fps.txt
+0x0044bb90,menu/ui,flood-neighbour,"round 2; call neighbours {'menu/ui': 4, 'library/CRT': 1}"
+0x0044c750,unknown,unclassified,no tier cleared the bar; no strings
+0x0044cf00,unknown,unclassified,no tier cleared the bar; no strings
+0x0044d060,unknown,unclassified,no tier cleared the bar; no strings
+0x0044d120,unknown,unclassified,no tier cleared the bar; no strings
+0x0044d460,unknown,unclassified,no tier cleared the bar; no strings
+0x0044d640,unknown,unclassified,no tier cleared the bar; no strings
+0x0044d670,unknown,unclassified,no tier cleared the bar; no strings
+0x0044d6a0,unknown,unclassified,no tier cleared the bar; no strings
+0x0044df50,unknown,unclassified,no tier cleared the bar; no strings
+0x0044e4c0,unknown,unclassified,no tier cleared the bar; no strings
+0x0044ed40,core logic,flood-neighbour,"round 3; call neighbours {'core logic': 3, 'file/io': 1}"
+0x0044f8a0,unknown,unclassified,no tier cleared the bar; no strings
+0x004501e0,unknown,unclassified,no tier cleared the bar; no strings
+0x00452110,unknown,unclassified,no tier cleared the bar; strings: rts/dtr
+0x00452bf0,unknown,unclassified,no tier cleared the bar; no strings
+0x00453480,core logic,flood-neighbour,round 2; call neighbours {'core logic': 3}
+0x00453540,core logic,direct-string,strings: (create CreateBaddie)%s Not Found
+0x004535c0,core logic,interp,"round 1; between 0x00453540 and 0x00453610 (both core logic, gap 0xd0)"
+0x00453610,core logic,direct-string,strings: (create CreateBaddie)%s Not Found
+0x00453b00,menu/ui,direct-string,strings: too many menu characters
+0x00453da0,unknown,unclassified,no tier cleared the bar; no strings
+0x00454070,core logic,call-neighbour,"round 1; call neighbours {'core logic': 3, 'library/CRT': 1}"
+0x004549c0,core logic,flood-interp,"round 2; between 0x00454070 and 0x00455930 (both core logic, gap 0x18c0)"
+0x00455740,core logic,flood-interp,"round 2; between 0x00454070 and 0x00455930 (both core logic, gap 0x18c0)"
+0x00455930,core logic,direct-string,strings: illegal craft num %d 
+0x004572a0,core logic,direct-string,strings: illegal craft num %d 
+0x00458640,core logic,direct-string,strings: refuelling
+0x00458670,core logic,flood-interp,"round 2; between 0x00458640 and 0x00459060 (both core logic, gap 0xa20)"
+0x004587d0,core logic,flood-interp,"round 2; between 0x00458640 and 0x00459060 (both core logic, gap 0xa20)"
+0x00458820,core logic,flood-interp,"round 2; between 0x00458640 and 0x00459060 (both core logic, gap 0xa20)"
+0x00458a80,core logic,flood-interp,"round 2; between 0x00458640 and 0x00459060 (both core logic, gap 0xa20)"
+0x00458bb0,core logic,flood-interp,"round 2; between 0x00458640 and 0x00459060 (both core logic, gap 0xa20)"
+0x00458ca0,core logic,flood-interp,"round 2; between 0x00458640 and 0x00459060 (both core logic, gap 0xa20)"
+0x00458fa0,core logic,flood-interp,"round 2; between 0x00458640 and 0x00459060 (both core logic, gap 0xa20)"
+0x00459060,core logic,call-neighbour,round 1; call neighbours {'core logic': 3}
+0x004591b0,core logic,flood-interp,"round 2; between 0x00459060 and 0x0045a820 (both core logic, gap 0x17c0)"
+0x004595b0,core logic,flood-interp,"round 2; between 0x00459060 and 0x0045a820 (both core logic, gap 0x17c0)"
+0x00459820,core logic,flood-interp,"round 2; between 0x00459060 and 0x0045a820 (both core logic, gap 0x17c0)"
+0x00459940,core logic,flood-interp,"round 2; between 0x00459060 and 0x0045a820 (both core logic, gap 0x17c0)"
+0x00459b80,core logic,flood-interp,"round 2; between 0x00459060 and 0x0045a820 (both core logic, gap 0x17c0)"
+0x00459c70,core logic,flood-interp,"round 2; between 0x00459060 and 0x0045a820 (both core logic, gap 0x17c0)"
+0x00459d00,core logic,flood-interp,"round 2; between 0x00459060 and 0x0045a820 (both core logic, gap 0x17c0)"
+0x00459e30,core logic,flood-interp,"round 2; between 0x00459060 and 0x0045a820 (both core logic, gap 0x17c0)"
+0x0045a820,core logic,direct-string,strings: (create CreateBaddie)%s Not Found
+0x0045bc90,unknown,unclassified,no tier cleared the bar; no strings
+0x0045c3b0,unknown,unclassified,no tier cleared the bar; no strings
+0x0045c770,unknown,unclassified,no tier cleared the bar; no strings
+0x0045cc30,unknown,unclassified,no tier cleared the bar; no strings
+0x0045cd40,unknown,unclassified,no tier cleared the bar; no strings
+0x0045ce50,unknown,unclassified,no tier cleared the bar; no strings
+0x0045d0b0,menu/ui,direct-string,strings: (create CreateTextObject)%s Not Found; getfree uninit menu; hudarrow (+1 more)
+0x0045d400,menu/ui,direct-string,strings: too many rrects
+0x0045d9a0,menu/ui,direct-string,strings: too many rrects
+0x0045dc90,unknown,unclassified,no tier cleared the bar; no strings
+0x0045dd80,unknown,unclassified,no tier cleared the bar; no strings
+0x0045de90,core logic,direct-string,strings: critical object destroyed
+0x0045e360,unknown,unclassified,no tier cleared the bar; no strings
+0x0045e600,menu/ui,direct-string,strings: font16; jfont1; jfont2 (+2 more)
+0x004614a0,unknown,unclassified,no tier cleared the bar; strings: %s: %d MHZ; %s: %d:%d:%d:%d 
+0x00461f40,unknown,unclassified,no tier cleared the bar; strings:  %d%s
+0x004629d0,unknown,unclassified,no tier cleared the bar; strings: %s %d
+0x00463220,unknown,unclassified,no tier cleared the bar; no strings
+0x00463330,menu/ui,direct-string,strings: font16; jfont1; jfont2 (+2 more)
+0x00463df0,unknown,unclassified,no tier cleared the bar; no strings
+0x00464110,file/io,direct-string,strings: save\incoming.cfg
+0x004644d0,unknown,unclassified,no tier cleared the bar; no strings
+0x00464510,unknown,unclassified,no tier cleared the bar; strings: %s%s%s; asc\language\
+0x004651b0,core logic,direct-string,strings: initgame mission_num %d 
+0x004657a0,unknown,unclassified,no tier cleared the bar; no strings
+0x00465890,unknown,unclassified,no tier cleared the bar; no strings
+0x00465a90,menu/ui,direct-string,strings: phase.txt
+0x00465bb0,core logic,direct-string,strings: phasemessage out of range
+0x00465c50,core logic,direct-string,strings: phasemessage out of range
+0x00465d10,unknown,unclassified,no tier cleared the bar; no strings
+0x00466030,unknown,unclassified,no tier cleared the bar; no strings
+0x00466b10,unknown,unclassified,no tier cleared the bar; no strings
+0x00467120,unknown,unclassified,no tier cleared the bar; no strings
+0x00467750,unknown,unclassified,no tier cleared the bar; no strings
+0x00467980,unknown,unclassified,no tier cleared the bar; strings:  %d%s
+0x00467f60,unknown,unclassified,no tier cleared the bar; no strings
+0x004685f0,unknown,unclassified,no tier cleared the bar; no strings
+0x004687f0,unknown,unclassified,no tier cleared the bar; no strings
+0x00468c30,unknown,unclassified,no tier cleared the bar; no strings
+0x00468c70,unknown,unclassified,no tier cleared the bar; no strings
+0x00469220,unknown,unclassified,no tier cleared the bar; no strings
+0x00469900,unknown,unclassified,no tier cleared the bar; strings: abcdefgh
+0x00469a40,unknown,unclassified,no tier cleared the bar; strings: abcdefgh
+0x0046a250,unknown,unclassified,no tier cleared the bar; no strings
+0x0046bb00,unknown,unclassified,no tier cleared the bar; no strings
+0x0046bb50,unknown,unclassified,no tier cleared the bar; no strings
+0x0046bc60,unknown,unclassified,no tier cleared the bar; no strings
+0x0046c1e0,unknown,unclassified,no tier cleared the bar; no strings
+0x0046c440,unknown,unclassified,no tier cleared the bar; no strings
+0x0046cca0,menu/ui,direct-string,strings: (create LenTextObject)%s Not Found
+0x0046ccf0,menu/ui,direct-string,strings: (create CreateTextObject)%s Not Found; getfree uninit menu; too many chars in menu
+0x0046cdc0,menu/ui,interp,"round 1; between 0x0046ccf0 and 0x0046d170 (both menu/ui, gap 0x480)"
+0x0046cfa0,menu/ui,interp,"round 1; between 0x0046ccf0 and 0x0046d170 (both menu/ui, gap 0x480)"
+0x0046d170,menu/ui,direct-string,strings: (create CreateTextObject)%s Not Found; getfree uninit menu; too many chars in menu
+0x0046d510,menu/ui,direct-string,strings: (create LenTextObject)%s Not Found
+0x0046d5f0,menu/ui,direct-string,strings: (create LenTextObject)%s Not Found
+0x0046d6e0,menu/ui,direct-string,strings: (create CreateTextObject)%s Not Found; getfree uninit menu; too many chars in menu
+0x0046d810,unknown,unclassified,no tier cleared the bar; no strings
+0x0046d8d0,unknown,unclassified,no tier cleared the bar; no strings
+0x0046d940,unknown,unclassified,no tier cleared the bar; no strings
+0x0046dab0,rendering,direct-string,strings: (create GetTexturePage)%s Not Found in GetTexturePage
+0x0046daf0,audio,direct-string,strings: (create GetSfxNum)%s Not Found in GetSfxNum
+0x0046db30,menu/ui,direct-string,strings: font16; jfont1; jfont2 (+2 more)
+0x0046de70,menu/ui,interp,"round 1; between 0x0046db30 and 0x0046e480 (both menu/ui, gap 0x950)"
+0x0046e270,menu/ui,interp,"round 1; between 0x0046db30 and 0x0046e480 (both menu/ui, gap 0x950)"
+0x0046e480,menu/ui,direct-string,strings: load\loading01.ppm; load\loading02.ppm; load\loading03.ppm (+8 more)
+0x0046e740,rendering,direct-string,strings: BeginScene bad.; endscene bad.
+0x0046e900,unknown,unclassified,no tier cleared the bar; no strings
+0x0046eb90,file/io,direct-string,strings: save\incoming.cfg
+0x0046ed10,file/io,direct-string,strings: save\incoming.cfg
+0x0046f110,unknown,unclassified,no tier cleared the bar; no strings
+0x0046f130,unknown,unclassified,no tier cleared the bar; no strings
+0x0046f1f0,unknown,unclassified,no tier cleared the bar; no strings
+0x0046f310,rendering,flood-neighbour,round 2; call neighbours {'rendering': 5}
+0x0046f350,rendering,flood-neighbour,round 2; call neighbours {'rendering': 4}
+0x0046f390,rendering,flood-interp,"round 3; between 0x0046f350 and 0x0046f510 (both rendering, gap 0x1c0)"
+0x0046f480,rendering,flood-interp,"round 3; between 0x0046f350 and 0x0046f510 (both rendering, gap 0x1c0)"
+0x0046f510,rendering,flood-neighbour,round 2; call neighbours {'rendering': 3}
+0x0046f600,rendering,direct-string,strings: Cannot find a D3D device driver which is compatible with the current display depth or any supported fullscreen mode. ; Cannot find a D3D device driver which is compatible with the current display depth. ; Cannot find a D3D device driver which is compatible with the specified fullscreen mode.  (+2 more)
+0x0046f950,rendering,interp,"round 1; between 0x0046f600 and 0x0046fee0 (both rendering, gap 0x8e0)"
+0x0046f9f0,rendering,interp,"round 1; between 0x0046f600 and 0x0046fee0 (both rendering, gap 0x8e0)"
+0x0046fa60,rendering,interp,"round 1; between 0x0046f600 and 0x0046fee0 (both rendering, gap 0x8e0)"
+0x0046fee0,rendering,direct-string,strings: @D3DAppISetClientSize 
+0x00470040,rendering,flood-interp,"round 2; between 0x0046fee0 and 0x004700d0 (both rendering, gap 0x1f0)"
+0x004700d0,rendering,call-neighbour,round 1; call neighbours {'rendering': 14}
+0x004701c0,unknown,unclassified,no tier cleared the bar; no strings
+0x004702f0,unknown,unclassified,no tier cleared the bar; no strings
+0x00470320,network,direct-string,strings: DPlayCreate already created  ; DPlayCreate already created glpDP  
+0x004703f0,network,direct-string,strings: Doing DPlayCreatePlayer 
+0x004704b0,network,direct-string,strings: error while SetSessionDesc %x
+0x004705e0,network,direct-string,strings: error while SetSessionDesc %x
+0x00470710,unknown,unclassified,no tier cleared the bar; no strings
+0x00470810,unknown,unclassified,no tier cleared the bar; no strings
+0x00470850,unknown,unclassified,no tier cleared the bar; no strings
+0x004709d0,unknown,unclassified,no tier cleared the bar; no strings
+0x004709f0,unknown,unclassified,no tier cleared the bar; no strings
+0x00470af0,unknown,unclassified,no tier cleared the bar; no strings
+0x00470c30,unknown,unclassified,no tier cleared the bar; strings: setting playername0 to %s ; setting playername1 to %s 
+0x00470da0,core logic,direct-string,strings: initnetbaddies ; initplayerstructs 
+0x00470e80,core logic,flood-interp,"round 2; between 0x00470da0 and 0x00471210 (both core logic, gap 0x470)"
+0x00471210,core logic,call-neighbour,round 1; call neighbours {'core logic': 3}
+0x00471280,core logic,flood-interp,"round 2; between 0x00471210 and 0x00471360 (both core logic, gap 0x150)"
+0x00471360,core logic,call-neighbour,round 1; call neighbours {'core logic': 4}
+0x004713d0,unknown,unclassified,no tier cleared the bar; no strings
+0x00471450,unknown,unclassified,no tier cleared the bar; no strings
+0x00471590,network,direct-string,strings: DPERR_INVALIDOBJECT; DPERR_INVALIDPARAMS; DPERR_INVALIDPLAYER (+4 more)
+0x004718d0,network,direct-string,strings: player exits; session lost; sys DPSYS_CREATEPLAYERORGROUP  (+3 more)
+0x00471b90,network,direct-string,strings: newplayer %s player %x 
+0x00471c30,network,direct-string,strings: bad mission join; bad receive of block; getting world state  (+8 more)
+0x004735d0,network,direct-string,strings: key not set for send
+0x00473df0,network,direct-string,strings: key not set for send
+0x00474060,network,direct-string,strings: key not set for send; text of length %d sendtext
+0x004742d0,network,interp,"round 1; between 0x00474060 and 0x00474600 (both network, gap 0x5a0)"
+0x00474520,network,interp,"round 1; between 0x00474060 and 0x00474600 (both network, gap 0x5a0)"
+0x00474590,network,interp,"round 1; between 0x00474060 and 0x00474600 (both network, gap 0x5a0)"
+0x00474600,network,direct-string,strings: key not set for send
+0x00474910,unknown,unclassified,no tier cleared the bar; no strings
+0x00474ba0,core logic,direct-string,strings: deleteing baddie ; dostartnetbaddie bad type %d
+0x00474ef0,network,direct-string,strings: cant send request ; send request to %x ; sendreqworldstate %s 5S 
+0x004750a0,network,interp,"round 1; between 0x00474ef0 and 0x004753e0 (both network, gap 0x4f0)"
+0x004751b0,network,interp,"round 1; between 0x00474ef0 and 0x004753e0 (both network, gap 0x4f0)"
+0x004753e0,network,direct-string,strings: key not set for send
+0x00475570,network,direct-string,strings: key not set for send; trying to send ghost info
+0x00475860,unknown,unclassified,no tier cleared the bar; strings: PLAYER 1 %s ; PLAYER 2 %s 
+0x00475b60,core logic,direct-string,strings: bad baddie num; deletebaddie newbaddiex 
+0x00475d70,unknown,unclassified,no tier cleared the bar; no strings
+0x00475e80,unknown,unclassified,no tier cleared the bar; no strings
+0x004762a0,menu/ui,direct-string,strings: PLAYER 1 %s ; PLAYER 2 %s 
+0x00476360,unknown,unclassified,no tier cleared the bar; no strings
+0x00476540,core logic,flood-neighbour,"round 2; call neighbours {'core logic': 3, 'menu/ui': 1}"
+0x00476840,network,direct-string,strings: DestroyPlayer failed %x
+0x00476c70,core logic,direct-string,strings: initnetbaddies ; initplayerstructs 
+0x00476da0,network,direct-string,strings: DestroyPlayer failed %x
+0x00476f20,unknown,unclassified,no tier cleared the bar; no strings
+0x00476f50,core logic,status-anchor,"implemented partial in src/terrain.c (batch5: ground height, bilinear (retail triangle))"
+0x00477170,core logic,interp,"round 1; between 0x00476f50 and 0x00477880 (both core logic, gap 0x930)"
+0x004773e0,core logic,interp,"round 1; between 0x00476f50 and 0x00477880 (both core logic, gap 0x930)"
+0x004777f0,core logic,interp,"round 1; between 0x00476f50 and 0x00477880 (both core logic, gap 0x930)"
+0x00477880,core logic,status-anchor,implemented partial in src/projectile.c (batch6: projectile/effects pool init (40 + 48 records))
+0x004779c0,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00477ae0,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00477b70,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00477c60,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00477ca0,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00477d80,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00477e60,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00478050,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00478110,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00478190,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00478370,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00478400,core logic,interp,"round 1; between 0x00477880 and 0x00478580 (both core logic, gap 0xd00)"
+0x00478580,core logic,status-anchor,implemented partial in src/projectile.c (batch6: weapon behaviour terrain check sets lifetime 1)
+0x00478a20,core logic,interp,"round 1; between 0x00478580 and 0x004790f0 (both core logic, gap 0xb70)"
+0x00478ae0,core logic,interp,"round 1; between 0x00478580 and 0x004790f0 (both core logic, gap 0xb70)"
+0x00478b70,core logic,interp,"round 1; between 0x00478580 and 0x004790f0 (both core logic, gap 0xb70)"
+0x00478d00,core logic,interp,"round 1; between 0x00478580 and 0x004790f0 (both core logic, gap 0xb70)"
+0x004790f0,core logic,status-anchor,implemented partial in src/projectile.c (batch6: guided missile behaviour; steer after 11 frames (turn limit inference))
+0x004792c0,core logic,interp,"round 1; between 0x004790f0 and 0x00479380 (both core logic, gap 0x290)"
+0x00479380,core logic,status-anchor,implemented partial in src/projectile.c (batch6: projectile pool update; behaviour/lifetime/move/collide order)
+0x00479510,core logic,interp,"round 1; between 0x00479380 and 0x00479890 (both core logic, gap 0x510)"
+0x00479690,core logic,interp,"round 1; between 0x00479380 and 0x00479890 (both core logic, gap 0x510)"
+0x00479750,core logic,interp,"round 1; between 0x00479380 and 0x00479890 (both core logic, gap 0x510)"
+0x00479890,core logic,direct-string,strings: bflames needs a cannon position
+0x00479ae0,core logic,interp,"round 1; between 0x00479890 and 0x0047afa0 (both core logic, gap 0x1710)"
+0x00479ce0,core logic,interp,"round 1; between 0x00479890 and 0x0047afa0 (both core logic, gap 0x1710)"
+0x00479e20,core logic,interp,"round 1; between 0x00479890 and 0x0047afa0 (both core logic, gap 0x1710)"
+0x00479f90,core logic,interp,"round 1; between 0x00479890 and 0x0047afa0 (both core logic, gap 0x1710)"
+0x00479fd0,core logic,interp,"round 1; between 0x00479890 and 0x0047afa0 (both core logic, gap 0x1710)"
+0x0047a150,core logic,interp,"round 1; between 0x00479890 and 0x0047afa0 (both core logic, gap 0x1710)"
+0x0047a210,core logic,interp,"round 1; between 0x00479890 and 0x0047afa0 (both core logic, gap 0x1710)"
+0x0047a870,core logic,interp,"round 1; between 0x00479890 and 0x0047afa0 (both core logic, gap 0x1710)"
+0x0047af20,core logic,interp,"round 1; between 0x00479890 and 0x0047afa0 (both core logic, gap 0x1710)"
+0x0047afa0,core logic,status-anchor,"implemented partial in src/projectile.c (batch6: per-body collision; side rule, radius broad phase, damage/death (swept sphere deviation, no reflect/team/hierarchy))"
+0x0047b900,core logic,status-anchor,implemented partial in src/projectile.c (batch6: projectile collision search (grid in retail; linear scan ours))
+0x0047ba30,core logic,status-anchor,"implemented partial in src/move.c (batch5: damage, death below 0 hp)"
+0x0047bda0,core logic,status-anchor,implemented partial in src/projectile.c (batch6: projectile spawn into 40-slot pool; vel/lifetime/damage/side)
+0x0047c040,core logic,flood-interp,"round 2; between 0x0047bda0 and 0x0047c330 (both core logic, gap 0x590)"
+0x0047c1c0,core logic,flood-interp,"round 2; between 0x0047bda0 and 0x0047c330 (both core logic, gap 0x590)"
+0x0047c330,core logic,call-neighbour,round 1; call neighbours {'core logic': 3}
+0x0047c510,core logic,flood-interp,"round 2; between 0x0047c330 and 0x0047d730 (both core logic, gap 0x1400)"
+0x0047c560,core logic,flood-interp,"round 2; between 0x0047c330 and 0x0047d730 (both core logic, gap 0x1400)"
+0x0047c780,core logic,flood-interp,"round 2; between 0x0047c330 and 0x0047d730 (both core logic, gap 0x1400)"
+0x0047ce30,core logic,flood-interp,"round 2; between 0x0047c330 and 0x0047d730 (both core logic, gap 0x1400)"
+0x0047d4a0,core logic,flood-interp,"round 2; between 0x0047c330 and 0x0047d730 (both core logic, gap 0x1400)"
+0x0047d4e0,core logic,flood-interp,"round 2; between 0x0047c330 and 0x0047d730 (both core logic, gap 0x1400)"
+0x0047d600,core logic,flood-interp,"round 2; between 0x0047c330 and 0x0047d730 (both core logic, gap 0x1400)"
+0x0047d730,core logic,call-neighbour,round 1; call neighbours {'core logic': 3}
+0x0047d890,core logic,call-neighbour,round 1; call neighbours {'core logic': 5}
+0x0047daa0,unknown,unclassified,no tier cleared the bar; no strings
+0x0047db80,file/io,direct-string,strings: only %d nested includes (%s)
+0x0047de80,core logic,status-anchor,implemented partial in src/asc_reader.c (batch3: reader init (memory); retail file load/buffer cap not mirrored)
+0x0047df20,core logic,interp,"round 1; between 0x0047de80 and 0x0047df40 (both core logic, gap 0xc0)"
+0x0047df40,core logic,status-anchor,implemented partial in src/asc_reader.c (batch3: cursor reset via reader init)
+0x0047df70,core logic,status-anchor,implemented partial in src/asc_reader.c (batch3: asc_mark/asc_restore)
+0x0047dfe0,core logic,interp,"round 1; between 0x0047df70 and 0x0047e230 (both core logic, gap 0x2c0)"
+0x0047e000,core logic,interp,"round 1; between 0x0047df70 and 0x0047e230 (both core logic, gap 0x2c0)"
+0x0047e0f0,core logic,interp,"round 1; between 0x0047df70 and 0x0047e230 (both core logic, gap 0x2c0)"
+0x0047e230,core logic,status-anchor,implemented partial in src/asc_reader.c (batch3: asc_get_string; retail string interning not mirrored)
+0x0047e4b0,core logic,direct-string,strings: String buffer overflow
+0x0047e530,core logic,status-anchor,implemented partial in src/asc_reader.c (batch3: asc_expect prefix match)
+0x0047e670,core logic,interp,"round 1; between 0x0047e530 and 0x0047ed20 (both core logic, gap 0x7f0)"
+0x0047e700,core logic,interp,"round 1; between 0x0047e530 and 0x0047ed20 (both core logic, gap 0x7f0)"
+0x0047ed20,core logic,status-anchor,implemented partial in src/asc_reader.c (batch3: asc_get_token; retail include stack not mirrored)
+0x0047f040,core logic,direct-string,strings: Number Expected
+0x0047f830,core logic,interp,"round 1; between 0x0047f040 and 0x0047f9e0 (both core logic, gap 0x9a0)"
+0x0047f9e0,core logic,direct-string,strings: Number Expected
+0x00480200,core logic,status-anchor,implemented partial in src/asc_reader.c (batch3: asc_get_int incl. seconds x30)
+0x00480520,core logic,direct-string,strings: String buffer overflow; expected closing quotes 
+0x00480ac0,core logic,interp,"round 1; between 0x00480520 and 0x00480c00 (both core logic, gap 0x6e0)"
+0x004812f0,core logic,interp,"round 1; between 0x004810c0 and 0x004813c0 (both core logic, gap 0x300)"
+0x00481c60,core logic,interp,"round 1; between 0x004813c0 and 0x00481ca0 (both core logic, gap 0x8e0)"
+0x00481f00,core logic,interp,"round 1; between 0x00481ca0 and 0x00481fa0 (both core logic, gap 0x300)"
+0x004829f0,core logic,interp,"round 1; between 0x00482630 and 0x00482a40 (both core logic, gap 0x410)"
+0x004849d0,core logic,interp,"round 1; between 0x00484810 and 0x00484b20 (both core logic, gap 0x310)"
+0x00487300,core logic,interp,"round 1; between 0x00487260 and 0x00487510 (both core logic, gap 0x2b0)"
+0x00487420,core logic,interp,"round 1; between 0x00487260 and 0x00487510 (both core logic, gap 0x2b0)"
+0x00487770,file/io,direct-string,strings: save\store.lev
+0x004878a0,file/io,interp,"round 1; between 0x00487770 and 0x00487b30 (both file/io, gap 0x3c0)"
+0x00487b00,file/io,interp,"round 1; between 0x00487770 and 0x00487b30 (both file/io, gap 0x3c0)"
+0x00487b30,file/io,direct-string,strings: save\store.lev
+0x00487c70,core logic,direct-string,strings: Duplicate Label %s; Too Many Labels
+0x00487d60,core logic,direct-string,strings: Label Not Found %s (Set Label)
+0x00487e70,core logic,interp,"round 1; between 0x00487d60 and 0x00487f50 (both core logic, gap 0x1f0)"
+0x00487f00,core logic,interp,"round 1; between 0x00487d60 and 0x00487f50 (both core logic, gap 0x1f0)"
+0x00487f50,core logic,direct-string,strings: Script data overflow; Too Many Instructions
+0x00487fd0,core logic,status-anchor,implemented partial in src/mdl_vm.c (batch4: main instruction walker + procedure instance stepping)
+0x004881e0,core logic,interp,"round 1; between 0x00487fd0 and 0x00488320 (both core logic, gap 0x350)"
+0x00488240,core logic,interp,"round 1; between 0x00487fd0 and 0x00488320 (both core logic, gap 0x350)"
+0x00488320,core logic,status-anchor,implemented partial in src/mdl_vm.c (batch4: procedure instance walker; loops/until-condition)
+0x00488600,core logic,interp,"round 1; between 0x00488400 and 0x00488650 (both core logic, gap 0x250)"
+0x0048a3c0,core logic,interp,"round 1; between 0x0048a3a0 and 0x0048a430 (both core logic, gap 0x90)"
+0x0048b450,audio,direct-string,strings: too many channels used; total_channels %d 
+0x0048b520,core logic,call-neighbour,round 1; call neighbours {'core logic': 3}
+0x0048b550,core logic,status-anchor,implemented partial in src/mdl_vm.c (batch6: low-health speech name m_%s/f_%s; counted not played)
+0x0048b590,unknown,unclassified,no tier cleared the bar; no strings
+0x0048b7b0,unknown,unclassified,no tier cleared the bar; no strings
+0x0048b960,audio,direct-string,strings: Couldn't create 3D sound buffer %X; Couldn't create sound buffer
+0x0048bb30,audio,interp,"round 1; between 0x0048b960 and 0x0048bba0 (both audio, gap 0x240)"
+0x0048be90,audio,interp,"round 1; between 0x0048bba0 and 0x0048c0a0 (both audio, gap 0x500)"
+0x0048bf20,audio,interp,"round 1; between 0x0048bba0 and 0x0048c0a0 (both audio, gap 0x500)"
+0x0048bf90,audio,interp,"round 1; between 0x0048bba0 and 0x0048c0a0 (both audio, gap 0x500)"
+0x0048c0a0,audio,direct-string,strings: 3D listener has failed
+0x0048c460,audio,direct-string,strings: DirecSound3DBuffer_SetAllParameters Failed; DirecSoundBuffer_SetCurrentPosition Failed %x; DirectSound Buffer Lost
+0x0048c690,audio,interp,"round 1; between 0x0048c460 and 0x0048c790 (both audio, gap 0x330)"
+0x0048c6e0,audio,interp,"round 1; between 0x0048c460 and 0x0048c790 (both audio, gap 0x330)"
+0x0048c790,audio,direct-string,strings: DirecSound3DBuffer_SetAllParameters Failed; DirecSoundBuffer_SetCurrentPosition Failed; DirectSound Buffer Lost
+0x0048c9c0,unknown,unclassified,no tier cleared the bar; no strings
+0x0048cba0,unknown,unclassified,no tier cleared the bar; no strings
+0x0048ffc0,core logic,status-anchor,implemented partial in src/camera.c (batch7: cam_goto move arrival <50 (velocity step inference))
+0x004907a0,core logic,direct-string,strings: Script data overflow
+0x00490960,core logic,interp,"round 1; between 0x004907a0 and 0x00490c10 (both core logic, gap 0x470)"
+0x004909b0,core logic,interp,"round 1; between 0x004907a0 and 0x00490c10 (both core logic, gap 0x470)"
+0x00490b90,core logic,interp,"round 1; between 0x004907a0 and 0x00490c10 (both core logic, gap 0x470)"
+0x00490c10,core logic,status-anchor,implemented partial in src/mdl_vm.c (batch4+6: task walker; break_task_if advance; low-health speech tail (gates inference))
+0x00491410,core logic,interp,"round 1; between 0x00491320 and 0x00491be0 (both core logic, gap 0x8c0)"
+0x00491510,core logic,interp,"round 1; between 0x00491320 and 0x00491be0 (both core logic, gap 0x8c0)"
+0x00491850,core logic,interp,"round 1; between 0x00491320 and 0x00491be0 (both core logic, gap 0x8c0)"
+0x00491ad0,core logic,interp,"round 1; between 0x00491320 and 0x00491be0 (both core logic, gap 0x8c0)"
+0x00492640,core logic,direct-string,strings: NULL BADDIE ptr
+0x00492b90,core logic,direct-string,strings: Script data overflow (ADD BATTLE SCAPE TASK)
+0x00494490,core logic,interp,"round 1; between 0x004941d0 and 0x00494700 (both core logic, gap 0x530)"
+0x00494610,core logic,interp,"round 1; between 0x004941d0 and 0x00494700 (both core logic, gap 0x530)"
+0x004948d0,core logic,direct-string,strings: Script data overflow
+0x00494e40,core logic,direct-string,strings: Script data overflow
+0x00495120,core logic,direct-string,strings: illegal power up %d; power up; power-up generated
+0x00495d70,core logic,interp,"round 1; between 0x004954b0 and 0x00495f00 (both core logic, gap 0xa50)"
+0x00495da0,core logic,interp,"round 1; between 0x004954b0 and 0x00495f00 (both core logic, gap 0xa50)"
+0x00496690,unknown,unclassified,no tier cleared the bar; strings: cant lock %x ; cant unlock %x 
+0x00496c40,rendering,direct-string,strings: ========================== Problem setting ColorKey ====================== ; Could not create the destination texture surface. %s; Could not get the surface description of the loaded texture surface. %s (+7 more)
+0x004970e0,rendering,direct-string,strings: Could not get a handle to loaded texture %i. %s; D3DAppIReloadTextureSurf - failed to Load the texture surface
+0x00497200,rendering,direct-string,strings: Could not get a handle to loaded texture %i. %s
+0x00497290,rendering,interp,"round 1; between 0x00497200 and 0x00497380 (both rendering, gap 0x180)"
+0x00497300,rendering,interp,"round 1; between 0x00497200 and 0x00497380 (both rendering, gap 0x180)"
+0x00497380,rendering,direct-string,strings: Could not get a handle to loaded texture %i. %s; does no textures 
+0x004975a0,rendering,direct-string,strings: Unknown RGB pixel format (loadtex).
+0x00497e80,rendering,interp,"round 1; between 0x004975a0 and 0x00497f60 (both rendering, gap 0x9c0)"
+0x00497f60,rendering,direct-string,"strings: 16 color palette; Color not found in main palette; Palette burst, no suitable RGB texture format found"
+0x00498090,rendering,direct-string,strings: Create palette failed while loading surface (loadtex). %s; CreateSurface for texture failed (loadtex). %s; Failed to get Attached Surface for system memory MIPMAP (+4 more)
+0x00498810,unknown,unclassified,no tier cleared the bar; strings: Unsupported texture file type - extension
+0x00498940,unknown,unclassified,no tier cleared the bar; strings: magic value ( P6 ) not found in PPM file header; out of memory loading loading texture
+0x00499050,unknown,unclassified,no tier cleared the bar; no strings
+0x00499080,unknown,unclassified,no tier cleared the bar; no strings
+0x00499190,unknown,unclassified,no tier cleared the bar; no strings
+0x004993b0,unknown,unclassified,no tier cleared the bar; no strings
+0x00499520,core logic,status-anchor,implemented partial in src/projectile.c (batch6: weapon table load patch from weapon types (speed/lifetime/damage/fire-angle))
+0x004995e0,core logic,status-anchor,implemented partial in src/projectile.c (batch6: weapon name to table index lookup)
+0x004996f0,menu/ui,direct-string,strings: hud\HUDPAG1.ppm; hud\hudpag2.ppm; menu\font16.ppm
+0x0049a6b0,network,direct-string,strings: enum players failed %X
+0x0049a850,network,interp,"round 1; between 0x0049a6b0 and 0x0049aa20 (both network, gap 0x370)"
+0x0049a890,network,interp,"round 1; between 0x0049a6b0 and 0x0049aa20 (both network, gap 0x370)"
+0x0049aaf0,network,interp,"round 1; between 0x0049aa20 and 0x0049afc0 (both network, gap 0x5a0)"
+0x0049b1e0,unknown,unclassified,no tier cleared the bar; no strings
+0x0049b210,unknown,unclassified,no tier cleared the bar; no strings
+0x0049b250,unknown,unclassified,no tier cleared the bar; no strings
+0x0049b3c0,unknown,unclassified,no tier cleared the bar; no strings
+0x0049b490,unknown,unclassified,no tier cleared the bar; no strings
+0x0049caa0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049cb10,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049cb90,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049cbf0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049cc10,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049cc30,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049cc70,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049ccc0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049cd60,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049cdf0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d022,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d101,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d120,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d200,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d250,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d2d0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d410,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d430,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d480,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d4c0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d4f0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d600,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d890,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d8c0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d8f0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d920,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049d980,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049da30,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049da50,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049dac0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049dbb0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049dc50,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049de00,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049df50,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049dfb0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049e020,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049e0e0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049e180,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049e190,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049e260,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049e490,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049e4c0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049e580,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049e5e0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049ef70,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049efc0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f000,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f040,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f060,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f080,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f1a0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f1f0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f220,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f370,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f4b0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f5b0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f660,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f690,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f730,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f760,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049f9b0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049fa60,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049fbd0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049fc30,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049fd00,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049fd60,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x0049fdc0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0000,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0180,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0420,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0500,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0590,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0690,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0910,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0930,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0b00,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0ba0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0ca0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0d40,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a0e70,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a10a0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a1100,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a11c0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a13e0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a1490,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a1640,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a16b0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a16f0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a17e0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a1880,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a1c90,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a1df0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2000,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2050,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a20b0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a20f0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a22f0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2300,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2340,library/CRT,direct-string,strings: Microsoft Visual C++ Runtime Library; R6009  - not enough space for environment  ; Runtime Error!  Program: 
+0x004a2550,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2580,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2680,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a27a0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a28a0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2910,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2980,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2a20,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2a40,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2a50,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2a70,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2b30,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2d00,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2d20,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2dc0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2e40,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2e80,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2f20,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a2fa0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a3060,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a33a0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a33b0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a33d0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a3610,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a3630,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a38e0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a3b50,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a3cf0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a3d60,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a3e20,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a3ed0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a3f70,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a40e0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a46f0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a4920,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a4ae0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a4c20,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a4d10,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a4f00,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a56e0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a5700,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a5890,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a58c0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a5930,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a5960,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a5990,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a5a90,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a5e20,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a5f80,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a6170,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a6360,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a63a0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a6430,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a65b0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a6870,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a6900,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a6940,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a69c0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a6c90,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a6f60,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a6f90,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a71a0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a7220,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a7290,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a7430,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"
+0x004a74e0,library/CRT,crt-tail,"address >= 0x49caa0, statically linked CRT region (all 18 Function-ID library anchors lie in it, no non-library anchor does)"

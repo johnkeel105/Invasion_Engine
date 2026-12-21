@@ -1,0 +1,514 @@
+address,status,file,note
+0x00404380,partial,src/odl.c,batch3: odl top-level include/type loop; include recorded not inlined
+0x00404930,partial,src/odl.c,batch3: type-body dispatch loop
+0x00404d30,partial,src/object.c,batch14: drawtype flags extracted (reflective/double sided/semi/self-illuminating/gun_base/etc) and used in renderer
+0x00404e90,partial,src/odl.c,batch3: argument consumption for 'sinkout1' implemented and validated on shipped .odl data; game semantics not yet
+0x00404eb0,partial,src/odl.c,batch3: argument consumption for 'sinkout1' implemented and validated on shipped .odl data; game semantics not yet
+0x00404ed0,partial,src/odl.c,batch3: argument consumption for 'flameout' implemented and validated on shipped .odl data; game semantics not yet
+0x00404f00,partial,src/object.c,"batch8: objfile semantics: base model + scale, lod slots recorded, objfile as ""type"" inherits model, bound/sphere variants noted"
+0x00405090,partial,src/odl.c,batch3: argument consumption for 'pulseengine' implemented and validated on shipped .odl data; game semantics not yet
+0x00405130,partial,src/odl.c,batch3: argument consumption for 'sphere' implemented and validated on shipped .odl data; game semantics not yet
+0x004051d0,partial,src/odl.c,batch3: argument consumption for 'hemisphere' implemented and validated on shipped .odl data; game semantics not yet
+0x004052a0,partial,src/odl.c,batch3: argument consumption for 'cannons' implemented and validated on shipped .odl data; game semantics not yet
+0x00405500,partial,src/terrain.c,batch5: land height/tile grids loaded; sky offset applied (docs/MOVEMENT.md)
+0x00405540,partial,src/render.c,batch14: water level extracted; animated water4 plane pass
+0x004060d0,partial,src/odl.c,batch3: argument consumption for 'schematic' implemented and validated on shipped .odl data; game semantics not yet
+0x00406110,partial,src/odl.c,batch3: argument consumption for 'shadow' implemented and validated on shipped .odl data; game semantics not yet
+0x00406150,partial,src/object.c,batch21: animatemodel type list stored (0x00406150); renderer cycles models by distance (inference; consumer unread)
+0x00406210,partial,src/odl.c,batch3: argument consumption for 'lamplight' implemented and validated on shipped .odl data; game semantics not yet
+0x00406300,partial,src/odl.c,batch3: argument consumption for 'secondary_cannons' implemented and validated on shipped .odl data; game semantics not yet
+0x004063e0,partial,src/odl.c,batch3: argument consumption for 'noshockwave' implemented and validated on shipped .odl data; game semantics not yet
+0x00406400,partial,src/odl.c,batch3: argument consumption for 'cockpit' implemented and validated on shipped .odl data; game semantics not yet
+0x00406450,partial,src/odl.c,batch3: argument consumption for 'points' implemented and validated on shipped .odl data; game semantics not yet
+0x00406470,partial,src/odl.c,batch3: argument consumption for 'fuzzline' implemented and validated on shipped .odl data; game semantics not yet
+0x00406560,partial,src/object.c,batch21: .odl setcolor type colour
+0x00406690,partial,src/object.c,batch14: sprite rect/size/colour extracted; billboard node rendering
+0x004067d0,partial,src/odl.c,batch3: argument consumption for 'scale' implemented and validated on shipped .odl data; game semantics not yet
+0x004067f0,partial,src/odl.c,batch3: argument consumption for 'texture' implemented and validated on shipped .odl data; game semantics not yet
+0x00406870,partial,src/odl.c,batch3: argument consumption for 'group' implemented and validated on shipped .odl data; game semantics not yet
+0x00406990,partial,src/odl.c,batch3: argument consumption for 'subgroup' implemented and validated on shipped .odl data; game semantics not yet
+0x00406a70,partial,src/object.c,batch5: dynamics record built with retail scaling (13 kinds)
+0x00407210,partial,src/odl.c,batch3: argument consumption for 'smoke' implemented and validated on shipped .odl data; game semantics not yet
+0x00407390,partial,src/odl.c,batch3: argument consumption for 'colourfade' implemented and validated on shipped .odl data; game semantics not yet
+0x004074a0,partial,src/odl.c,batch3: argument consumption for 'operate' implemented and validated on shipped .odl data; game semantics not yet
+0x004074f0,partial,src/odl.c,batch3: argument consumption for 'oncollision' implemented and validated on shipped .odl data; game semantics not yet
+0x00407530,partial,src/odl.c,batch3: argument consumption for 'hitpoints' implemented and validated on shipped .odl data; game semantics not yet
+0x00407550,partial,src/odl.c,batch3: argument consumption for 'child' implemented and validated on shipped .odl data; game semantics not yet
+0x00407580,partial,src/odl.c,batch3: argument consumption for 'sibling' implemented and validated on shipped .odl data; game semantics not yet
+0x004075b0,partial,src/odl.c,batch3: argument consumption for 'position' implemented and validated on shipped .odl data; game semantics not yet
+0x004076f0,partial,src/object.c,batch11: sfx definition parsed into type fields + registry dedup (src/sound.c)
+0x004079a0,partial,src/move.c,batch5: dynamics per-kind defaults
+0x00408ac0,partial,src/object.c,"batch8: model resolve/load per type: pcobject path lookup, objfile scale, objfile as alias, missing counted; retail 502-model cap and LOD slots not mirrored"
+0x00409040,partial,src/object.c,batch21: keyframe matrix from position/forward/up
+0x00409130,partial,src/object.c,batch15: nextdestroy morph target parsed; projectile-death morph to next type at full HP in src/projectile.c
+0x004092e0,partial,src/present.c,batch10: langref/langlocal name-pair load (src/present.c)
+0x00409470,partial,src/odl.c,batch3: argument consumption for 'name' implemented and validated on shipped .odl data; game semantics not yet
+0x00409540,partial,src/odl.c,batch3: argument consumption for 'lod1bias' implemented and validated on shipped .odl data; game semantics not yet
+0x00409560,partial,src/object.c,batch21: animate clip entries (part/wait/keyframe matrix) built from .odl
+0x00409940,partial,src/move.c,batch21: anim part node search by name in type hierarchy
+0x00409a20,partial,src/odl.c,batch3: argument consumption for 'with_turret' implemented and validated on shipped .odl data; game semantics not yet
+0x0040c3a0,partial,src/env.c,batch14: fog table 256-entry linear alpha over depth (modelled as linear fog factor)
+0x0040dce0,partial,src/render.c,batch20: HUD arrow green 0x8000aa00 objective / red 0x80bb0000 nearest target at fixed camera distance
+0x0040e0f0,partial,src/render.c,"batch20: terrain-draped shadow grid over type bounds, ground height per vertex, +15 offset, alpha 0x80; grid growth constant unread"
+0x0040e8b0,partial,src/present.c,batch20: earth sphere draw + kill-earth sequence counter/fade/rings/debris/flash at >0x80; sequence in present step not draw
+0x0040ece0,partial,src/render.c,batch20: flat-sky mesh builder (16 verts/14 faces material 7) + screen dims; our cloud plane is the equivalent; white overlay is kill-earth 0x80ffffff not this function
+0x0040eef0,partial,src/render.c,"batch9: flat-sky draw as gradient + cloud-texture plane at authored cloud level, fog off; retail sky mesh/ring geometry inference"
+0x0040fe40,partial,src/render.c,"batch9: scene draw order sky/sun/terrain/objects/projectiles, world far 20500, terrain tile mirror bits + bit-0x1000 skip, child-type hierarchy rendering; HUD/lensflare/water passes not modelled"
+0x00412750,partial,src/move.c,batch21: vector cross product (used in matrix interp)
+0x00412860,partial,src/object.c,batch8: local-to-world basis transform for cannon offsets and collision boxes
+0x00412b00,partial,src/render.c,"batch9: projection focal 512px, near depth 1, far clip flag behaviour in software rasteriser; D3D execute-buffer form not modelled"
+0x00412eb0,partial,src/render.c,batch20: vertex front-end lighting ambient+round(direct*dot)+point round(colour*I*(range^2-d^2)*dot) clamp255; quantised per-vertex fog idx round(z)>>7; far clip-flag cull; point-light producer inferred (explosions)
+0x00413990,partial,src/move.c,batch21: vector normalise (used in matrix interp)
+0x00415ca0,partial,src/present.c,batch10: banner message store (src/present.c)
+0x004170c0,partial,src/render.c,"batch14: generic billboard sprite draw (sun, sprite nodes, pool sprites/effects, trails)"
+0x004179f0,partial,src/render.c,batch20: counters x=8 score/shield%/phase %d/10; standings %s: %d leader 0x80909090; secondary ammo x=540 lives x %d at x=500
+0x00418090,partial,src/render.c,batch20: instrument HUD quads shield arc/altitude bars/attitude diamond/weapon icon/HUDPAG brackets+reticle; row constants address-only so positions inference
+0x0041fb30,partial,src/ian.c,batch8: model radius = max scaled vertex magnitude; sprite/flag constant variants not mirrored
+0x0041ff30,partial,src/ian.c,"batch8: .ian load: header/slots, vertex scale, undersized check; in-place relocation/arena not mirrored"
+0x00420110,partial,src/ian.c,"batch8: LOD slot layout parsed and reconciled; only slot 0 loaded, no LOD selection"
+0x00420950,partial,src/ian.c,"batch8: collision build rule: 0xDEAF authored boxes honoured, else single render-vertex AABB; DEAD/plain tails ignored as retail"
+0x00425f30,partial,src/sound.c,batch11: CD open/track availability via music/TrackNN.ogg (GOG shim mapping); MCI itself not emulated
+0x004260a0,partial,src/sound.c,batch11: play CD track -> Ogg music stream (libvorbisfile) looped; retail MCI from/to+notify
+0x00426180,partial,src/sound.c,batch11: stop music (sound_stop_music)
+0x00426230,partial,src/sound.c,batch11: close music stream (sound_stop_music)
+0x00428400,partial,src/sound.c,batch11: wavs/stream/<name>.wav speech sample load (case-insensitive)
+0x00428510,partial,src/sound.c,batch11: wavs/<name>.wav sfx sample load (case-insensitive)
+0x004286b0,partial,src/sound.c,batch19 identified: RIFF/WAVE parser already implemented batch11
+0x00429c30,partial,src/present.c,batch10: mission fail sequence state/camera mode 8 (src/present.c); lives/game-over flow not yet
+0x00429e60,partial,src/camera.c,batch7: cockpit mode select gun=1 chase=6 with 2500/1400 offsets
+0x0042a410,partial,src/mdl_vm.c,batch5: per-frame update = tasks + integration (partial)
+0x0042b8f0,partial,src/move.c,batch21: matrix interpolation lerp+renormalise+cross
+0x0042baa0,partial,src/player.c,batch13: player controls; auto-aim gate plane/heli or auto_aim flag; dist 1000-10000 dot>0.9 led aim (lock writer inference)
+0x0042ca00,partial,src/wdl.c,batch3: wdl dispatch loop
+0x0042cb10,partial,src/terrain.c,batch5: land load (bin grids; ppm/txt forms not yet)
+0x0042ce60,partial,src/render.c,"batch9: sky environment load (flat/model sky, RGB stops, fog colour/bounds, ambiance/direct/from, cloud level, sunimage/color/size with retail defaults) into RenderEnv; sky object creation not modelled"
+0x0042d510,partial,src/terrain.c,batch5: height grid 513x513 int16 reader
+0x0042d7c0,partial,src/terrain.c,batch5: tile grid 128x128 uint16 reader
+0x0042e4f0,partial,src/mdl_vm.c,batch4: wdl create instantiation semantics implemented (partial; behaviour not yet matched retail)
+0x0042e6d0,partial,src/mdl_vm.c,batch4: wdl label semantics implemented (partial; behaviour not yet matched retail)
+0x0042e710,partial,src/mdl_vm.c,batch4: wdl inert semantics implemented (partial)
+0x0042e730,partial,src/mdl_vm.c,batch21: .wdl setcolor placement colour override
+0x0042e770,partial,src/mdl_vm.c,batch4: wdl operate semantics implemented (partial)
+0x0042ecc0,partial,src/present.c,batch10: critical group/subgroup wipe + mission-critical death fail path only (src/present.c); full destroy not yet
+0x0042f3a0,partial,src/move.c,batch5: steering control inputs + arrival thresholds
+0x00430610,partial,src/player.c,batch13: rope steering pitch/roll distance-scaled
+0x00430990,partial,src/move.c,batch5: bank correction simplified into steering/integration
+0x00430c30,partial,src/move.c,batch13: aim/fire decision helper; lead; main 0.75range/fire-cos or point-blank dot>0.5; secondary rounds/range/random
+0x00431090,partial,src/move.c,batch13: plane/vtol attack steering; break-off; throttle matching; roll jink
+0x00431750,partial,src/move.c,batch13: helicopter attack steering; hover/shoot; substates
+0x00431b40,partial,src/move.c,batch13: alien/cow attack steering; break-off; throttle matching; roll jink
+0x00432300,partial,src/move.c,batch13: ground attack steering; counters; orbit/sidestep substates (simplified helpers)
+0x00432890,partial,src/move.c,batch15: turret aim; obstruction grid read — retail polarity bug means grid never blocks fire; omission matches retail (docs/CORE.md)
+0x00433070,partial,src/move.c,batch13: per-kind attack steering dispatch ground/plane/heli/alien/gun
+0x00433190,partial,src/move.c,batch13: defend rescan nearest-to-defended; engage or hold orbit
+0x00435930,partial,src/move.c,batch5: dynamics dispatch/integration (per-kind simplified)
+0x00436280,partial,src/move.c,batch5: gravity step
+0x004366a0,partial,src/move.c,batch5: helicopter step (shared shape)
+0x00436ce0,partial,src/move.c,batch5: vtol step (shared shape)
+0x00437460,partial,src/move.c,batch5: plane step (shared integration shape)
+0x00437c20,partial,src/move.c,batch5: alien step (shared shape)
+0x004380f0,partial,src/move.c,batch5: tank step (ground-following)
+0x00438930,partial,src/move.c,batch5: bigship step (shared shape)
+0x00438b40,partial,src/move.c,batch5: hovercraft step (shared shape)
+0x00439440,partial,src/move.c,batch7: gun pitch/yaw rate integration (angle/yaw stops not modelled; docs/PLAYER.md)
+0x004399d0,partial,src/env.c,batch14: place phrase parse for startwuf/startsmoke (label/relative/local/generation/radial forms in shipped data)
+0x0043a0e0,partial,src/cond.c,batch5: vector resolve incl hero/on-ground terrain (partial)
+0x0043a830,partial,src/cond.c,batch4: break-condition block allocation (retail pool 64 x 0x4c); represented as CondExpr
+0x0043a880,partial,src/cond.c,batch4: condition compiler; grammar compiled from recorded args; all 3951 shipped conditions compile
+0x0043ba90,partial,src/cond.c,batch4: condition atom evaluation via world interface; retail world queries not yet decompiled
+0x0043bfe0,partial,src/cond.c,batch4: condition evaluator; left-to-right and/or; no short-circuit (verified from disassembly)
+0x0043c030,partial,src/move.c,"batch21: forward keyframe stepper (timer 0.05/frame, matrix interp)"
+0x0043c160,partial,src/move.c,batch21: reverse keyframe stepper
+0x0043c2a0,partial,src/move.c,"batch21: animation controller arms one clip entry/frame, wait gating"
+0x0043c5a0,partial,src/move.c,batch21: end_animation snap to final keyframes
+0x0043c6c0,partial,src/move.c,batch21: hierarchy node lookup by part name (preorder)
+0x0043cb90,partial,src/operate.c,"batch26: PlaneEngine operate; smoke below difficulty*490; hp=-1 below difficulty*450; factor 1.0; detach arms not modelled (batch19 low-health reading corrected)"
+0x0043cf80,partial,src/input.c,batch19 identified: input state clear already implemented batch13
+0x0043d130,partial,src/input.c,batch13: clear keyboard arrays + last-key
+0x0043d770,partial,src/input.c,batch13: buffered key poll state logic; SDL scancodes deviation
+0x0043ffc0,partial,src/mdl_vm.c,batch19: settimer arm/clear; expiry fails mission msg 98
+0x0043fff0,partial,src/render.c,batch19: HUD timer count/22 red under 220; fail in present step
+0x004401d0,partial,src/level.c,"batch9: phase load from levels.txt catalogue (odl types/env, terrain, wdl placements, mdl compile, fog defaults 13000/22000); skyob/water/earth object creation and save restore not modelled"
+0x00443ec0,partial,src/player.c,batch13: rope 14-node verlet simplified; segment/gravity inference
+0x00444630,partial,src/move.c,batch13: bepod pod proximity; state 2 within 100
+0x00445830,partial,src/env.c,batch14: trail alloc 16 trails x 20 nodes (modelled as per-object ribbon history)
+0x00445dc0,partial,src/player.c,batch7: nearest different-faction target refresh (side inference)
+0x00446070,partial,src/move.c,batch13: main fire; ENERGY 1/2-only range gate; aim-point direction
+0x00446410,partial,src/move.c,batch6: secondary fire; rounds/cooldown; spawns real projectile
+0x00446b40,partial,src/object.c,"batch8: type bounds from model AABB unioned over children, radius from model; exact diagonal overwrite formula inference"
+0x00448be0,partial,src/ian.c,batch19 identified: per-axis vertex scale at load already implemented batch8
+0x004496e0,partial,src/render.c,batch10/12: battlescape map init state + top-down unit plot centred on objective; command input not yet
+0x00449800,partial,src/menu.c,batch19 identified: reset options/bindings defaults batch18
+0x00449af0,partial,src/input.c,batch13: joystick profile match; 2 evidenced names; default 17
+0x0044a030,partial,src/menu.c,batch12: high-score/progress state seeded and persisted (own cfg format; retail tables in incoming.cfg)
+0x0044a9d0,partial,src/menu.c,batch12: menu.txt string table load (226 entries) + menu shell screens/navigation
+0x0044c750,partial,src/input.c,batch15: menu nav bits from keyboard press/repeat; mouse/joystick/demo timer not modelled
+0x0044cf00,partial,src/input.c,batch15: key edge/hold/repeat (20f delay then 10f interval inference)
+0x0044d120,partial,src/menu.c,batch15: menu_fade_byte toward target
+0x0044f8a0,partial,src/menu.c,batch16: net host/join/name menu screen (minimal; retail page layout inference)
+0x004501e0,partial,src/menu.c,batch16: net name/address text entry via batch15 editor (no password)
+0x00452bf0,partial,src/menu.c,batch18: mode select page idx2 as screen (6 modes from levels.txt; retail row order/gating inference)
+0x004595b0,partial,src/present.c,batch21: drag-select alive usable dynamics bodies cap 32; additive/toggle not modelled
+0x0045bc90,partial,src/present.c,batch19: battlescape drag-select rectangle + friendly count; command dispatch unread
+0x0045c3b0,partial,src/present.c,batch19: battlescape pan clamp 15000..343400; snap-to-object not modelled
+0x0045c770,partial,src/present.c,batch19: battlescape orbit yaw/pitch/dist clamps; plot stays top-down
+0x0045dc90,partial,src/net.c,batch16: game timer remaining centiseconds
+0x0045dd80,partial,src/net.c,batch16: game timer set + sync in WELCOME/GO/ROSTER
+0x0045e360,partial,src/render.c,"batch15: HUD shield percent, red below 10%; layout inference"
+0x004614a0,partial,src/menu.c,batch18: system-info page idx36; labels evidenced; CPU/video values unavailable shown as -; total/session time live
+0x00461f40,partial,src/menu.c,batch18: video page idx6; detail/fog/mip/shadows/sky/filter/lensflare + RGB sliders; resolution/fullscreen platform rows inference; mip/filter stored only
+0x004629d0,partial,src/menu.c,batch18: controls hub idx4 player/controller/configure/exit; configure routes by controller type
+0x00464110,partial,src/menu.c,batch12: exit/confirm flow writes config (own format; retail writes incoming.cfg blocks)
+0x004644d0,partial,src/present.c,batch10: phase text copy/resolve in language load (src/present.c)
+0x00464510,partial,src/menu.c,batch12/15: briefing loader 5 sections from asc/language s_*.txt
+0x004657a0,partial,src/menu.c,batch15: menu_text_items_fade colour list fade
+0x00465890,partial,src/menu.c,batch15: menu_wrap_measure word-wrap measure with glyph-width callback
+0x00465a90,partial,src/present.c,batch10: phase.txt message table load (src/present.c)
+0x00465c50,partial,src/present.c,batch10: phasemessage core slot write + range warn (src/present.c)
+0x00465d10,partial,src/present.c,"batch10: message typewriter reveal/age + centred draw y=128 (src/present.c, src/render.c); exact font metrics not yet"
+0x00466030,partial,src/menu.c,batch18: pause page idx14 complete (continue/save/load/options/exit + quit confirm; save-row campaign gating not modelled)
+0x00466b10,partial,src/menu.c,batch18: draw 6 mouse binding rows labels 37/38/43-46
+0x00467120,partial,src/menu.c,batch18: mouse rebind page + flip x/y; capture/dedupe/swap; row-select capture vs retail sequential (deviation)
+0x00467750,partial,src/menu.c,batch18: draw 6 joystick binding rows
+0x00467980,partial,src/menu.c,batch18: controller page idx10 configure/sensitivity/force/exit; sensitivity+force stored and applied (gamepad)
+0x00467f60,partial,src/menu.c,batch18: joystick rebind page idx39; SDL gamepad buttons; row-select capture deviation
+0x004685f0,partial,src/menu.c,batch18: draw 10 keyboard binding rows labels 37/38/41/42/39/40/43/44/45/46
+0x004687f0,partial,src/menu.c,batch18: keyboard rebind page idx11; capture/dedupe/swap; bindings drive human input; persisted own-format config
+0x00468c30,partial,src/menu.c,batch15: menu_binding_dedupe duplicates replaced by old value
+0x00469220,partial,src/menu.c,batch18: intro page idx13 presents/credits over attract backdrop; any-key skip; 3D text/camera sequence not modelled
+0x00469900,partial,src/menu.c,batch15: menu_score_sort descending; build-from-objects not modelled
+0x00469a40,partial,src/menu.c,batch18: scoreboard page idx32 high-score table display; retail 16-entry stat columns/timeout not modelled
+0x0046a250,partial,src/menu.c,"batch15: menu_highscore_insert 9-entry table, persisted own-format config"
+0x0046bb00,partial,src/net.c,batch16: roster table 32 entries cleared at session create
+0x0046bb50,partial,src/net.c,batch16: roster append on join/welcome
+0x0046bc60,partial,src/menu.c,batch16: in-game chat entry Tab+text editor+Enter send (taunts not modelled)
+0x0046c440,partial,src/menu.c,batch15: menu_text_edit editor modes/backspace/delete/home/end/arrows/maxlen
+0x0046d8d0,partial,src/menu.c,batch19: screen transition begin guarded
+0x0046d940,partial,src/menu.c,batch19: transition step/midpoint/alpha; swap immediate not midpoint
+0x0046daf0,partial,src/sound.c,batch11: GetSfxNum equivalent sound_find_sfx over registry
+0x0046e480,partial,src/menu.c,batch12: loading/logo screen draw (menu/loading.ppm; retail load/loadingNN by level)
+0x0046eb90,partial,src/menu.c,batch12: config load (own format; retail incoming.cfg 21 raw blocks 10980 bytes)
+0x0046ed10,partial,src/menu.c,batch12: config load/init + options applied to sound gates (own format deviation)
+0x00470320,partial,src/net.c,batch16: session create replaced by clean-room UDP host/join (deviation: no DirectPlay)
+0x004703f0,partial,src/net.c,batch16: player create replaced by HELLO/WELCOME handshake + roster
+0x00470c30,partial,src/net.c,batch19 identified: local roster registration + broadcast batch16
+0x00471b90,partial,src/net.c,batch16: new player added to roster on join
+0x00471c30,partial,src/net.c,batch16: receive dispatch for ghost/shot/spawn/damage/chat/roster/bye (clean-room types)
+0x004735d0,partial,src/net.c,batch16: hero ghost state send each frame (pos/forward/up/vel/hp)
+0x00473df0,partial,src/net.c,batch16: shot message send; receiver spawns visual replica projectile
+0x00474060,partial,src/net.c,batch16: chat send cap 34 reliable
+0x004742d0,partial,src/net.c,batch16: world-state equivalent WELCOME+ROSTER with timer (not 1440-byte retail block)
+0x00474910,partial,src/net.c,batch19 identified: netbaddie spawn message PKT_SPAWN batch16
+0x00474ef0,partial,src/net.c,batch16: join/world-state request equivalent HELLO with level check
+0x00475570,partial,src/net.c,batch16: ghost-info equivalent roster broadcast
+0x00475860,partial,src/net.c,batch19 identified: netready barrier READY/GO already implemented batch16
+0x00476840,partial,src/net.c,batch16: leave equivalent BYE on session free; peer marks disconnected
+0x00476f50,partial,src/terrain.c,"batch5: ground height, bilinear (retail triangle)"
+0x00477880,partial,src/projectile.c,batch13: projectile 40 + sprite 200 pool init
+0x00477ca0,partial,src/projectile.c,batch13: BOMB1 explode; 6 SPARK3 upward cone
+0x00477d80,partial,src/projectile.c,batch13: BIG SHELL explode; 6 SPARK4
+0x00478580,partial,src/projectile.c,batch6: weapon behaviour terrain check sets lifetime 1
+0x004790f0,partial,src/projectile.c,batch6: guided missile behaviour; steer after 11 frames (turn limit inference)
+0x00479380,partial,src/projectile.c,batch6: projectile pool update; behaviour/lifetime/move/collide order
+0x00479510,partial,src/projectile.c,batch13: satellite splash; SATLASER2 above victims within 2001 XZ max 7
+0x00479750,partial,src/projectile.c,batch13: DESIGNATOR hit calls splash
+0x00479ae0,partial,src/projectile.c,batch13: default hit sparks 3x kind7 life10
+0x00479ce0,partial,src/projectile.c,batch13: ROCKET 2 hit sparks + ring
+0x00479e20,partial,src/projectile.c,batch13: SATLASER hit sparks x2 + ring + sprite
+0x00479f90,partial,src/projectile.c,batch13: PLASMA BOLT 4 hit sparks x2 + sprite
+0x0047afa0,partial,src/projectile.c,batch15: collision; invulnerable/reflect/team 0x600 gate/nextdestroy morph/hierarchy tail; swept deviation
+0x0047b900,partial,src/projectile.c,batch6: projectile collision search (grid in retail; linear scan ours)
+0x0047ba30,partial,src/move.c,batch13: damage; invulnerable skip; death explosion; volatile splash
+0x0047bda0,partial,src/projectile.c,batch6: projectile spawn into 40-slot pool; vel/lifetime/damage/side
+0x0047c040,partial,src/projectile.c,batch13: 48-slot effects pool init/spawn
+0x0047c1c0,partial,src/projectile.c,batch13: explosion flash kind 9 life 32
+0x0047c330,partial,src/projectile.c,batch13: startwave ring kind3 life28 scale1.2; wavetype ignored as retail
+0x0047c780,partial,src/projectile.c,"batch13 death explosion flash/wreck/debris/ring EXPLODE sfx; batch26 oncollision dispatch destroys body (retail cleanup tail)"
+0x0047ce30,partial,src/projectile.c,batch13: effects update kinds 0-9 ballistic/fade/smoke trail
+0x0047d730,partial,src/projectile.c,batch13: sprite spawn 200-pool (type table contents inference)
+0x0047d890,partial,src/projectile.c,batch13: sprite spawn sized/life/colour
+0x0047de80,partial,src/asc_reader.c,batch3: reader init (memory); retail file load/buffer cap not mirrored
+0x0047df40,partial,src/asc_reader.c,batch3: cursor reset via reader init
+0x0047df70,partial,src/asc_reader.c,batch3: asc_mark/asc_restore
+0x0047e230,partial,src/asc_reader.c,batch3: asc_get_string; retail string interning not mirrored
+0x0047e530,partial,src/asc_reader.c,batch3: asc_expect prefix match
+0x0047ed20,partial,src/asc_reader.c,batch3: asc_get_token; retail include stack not mirrored
+0x00480200,partial,src/asc_reader.c,batch3: asc_get_int incl. seconds x30
+0x00480c00,partial,src/mdl.c,batch3: whole-file mission compile loop as command tree
+0x00480e00,partial,src/mdl_vm.c,batch5: gravity global set
+0x00480e20,partial,src/mdl_vm.c,batch5: drag_coeff global + max_vel terminal cap
+0x00480eb0,partial,src/mdl_vm.c,batch21: set_color body colour override
+0x004810c0,partial,src/net.c,batch16: netbaddietype registry cap 32 defaults rate10/sec20/rounds2 (src/net.c)
+0x004813c0,partial,src/mdl_vm.c,batch4: create instantiation + subfields + task attach semantics implemented (partial; behaviour not yet matched retail)
+0x00481ca0,partial,src/mdl_vm.c,batch4: reset_hitpoints semantics implemented (partial; behaviour not yet matched retail)
+0x00481fa0,partial,src/mdl_vm.c,batch13: explode = 100000 damage label/group
+0x00482200,partial,src/present.c,batch20: kill_earth handler arms earth-kill counter
+0x004822c0,partial,src/mdl_vm.c,batch13: auto_aim flag enables player auto-aim gate
+0x00482480,partial,src/present.c,batch10: alliedobjective objective pointer + event (src/present.c); label resolved at execute
+0x00482630,partial,src/mdl_vm.c,batch13: kill = silent removal label/group
+0x00482a40,partial,src/mdl_vm.c,batch7: switch_hero old-hero hp reset + hero swap + camera remap (docs/PLAYER.md)
+0x00482d40,partial,src/present.c,batch10: critical_group flag set (src/present.c)
+0x00482e20,partial,src/present.c,batch10: uncritical_group flag clear (src/present.c)
+0x00482f00,partial,src/mdl_vm.c,batch4: pause state machine (arm/decrement/done) semantics implemented (partial; behaviour not yet matched retail)
+0x00482ff0,partial,src/present.c,batch10: mission_fail blocking countdown + fail state (src/present.c)
+0x00483130,partial,src/mdl_vm.c,batch21: attacking sets flag 0x400 sticky; team-gate/battlescape reader
+0x004831f0,partial,src/mdl_vm.c,batch4: armed_with semantics implemented (partial; behaviour not yet matched retail)
+0x00483320,partial,src/mdl_vm.c,batch4: secondary_armed_with semantics implemented (partial; behaviour not yet matched retail)
+0x00483490,partial,src/mdl_vm.c,batch4: settimer semantics implemented (partial; behaviour not yet matched retail)
+0x004835b0,partial,src/present.c,batch11: setsfx on/off semantics (body bit3 + stop channels event)
+0x004837d0,partial,src/mdl_vm.c,batch13: nocolide/no_colide sets no_collision
+0x004839b0,partial,src/mdl_vm.c,batch4: set_operate semantics implemented (partial; behaviour not yet matched retail)
+0x00483c10,partial,src/mdl.c,batch3: argument consumption for 'createstatic' implemented and validated on shipped .mdl data; game semantics not yet
+0x00484040,partial,src/mdl_vm.c,batch4: inert semantics implemented (partial; behaviour not yet matched retail)
+0x00484100,partial,src/mdl_vm.c,batch4: mission_critical semantics implemented (partial; behaviour not yet matched retail)
+0x00484300,partial,src/mdl_vm.c,batch4: mission_uncritical semantics implemented (partial; behaviour not yet matched retail)
+0x004844b0,partial,src/mdl_vm.c,batch4: set_inert semantics implemented (partial; behaviour not yet matched retail)
+0x00484660,partial,src/mdl_vm.c,batch13: set_volatile flag; death splash
+0x00484810,partial,src/mdl_vm.c,batch4: towards semantics implemented (partial; behaviour not yet matched retail)
+0x00484b20,partial,src/mdl_vm.c,batch4: position current object semantics implemented (partial; behaviour not yet matched retail)
+0x00484e30,partial,src/mdl_vm.c,batch4: label current object semantics implemented (partial; behaviour not yet matched retail)
+0x004852c0,partial,src/mdl_vm.c,batch4: wait_until condition block semantics implemented (partial; behaviour not yet matched retail)
+0x00485390,partial,src/camera.c,batch7: camera command semantics (attached/position/pointing_at/dolly/cockpit)
+0x00485a50,partial,src/mdl_vm.c,"batch15: collision ""a"" as ""b"" sets a.side=b.side exactly (0x00485a50)"
+0x00485cc0,partial,src/mdl_vm.c,batch7: camera_task attaches to camera struct; stepped before object tasks (order inference)
+0x00485e50,partial,src/present.c,batch10: message banner text/duration (default 60) (src/present.c); not in shipped data
+0x00485f60,partial,src/present.c,batch10: phasemessage id/duration into message slot (src/present.c)
+0x00486040,partial,src/mdl_vm.c,batch4: procedure definition compile + spawn on execute semantics implemented (partial; behaviour not yet matched retail)
+0x004862c0,partial,src/present.c,batch10: do_procedure_until definition close fixed in parser (was executing as body stub); until evaluated at body end
+0x00486390,partial,src/mdl_vm.c,batch4: end_procedure close / terminate named procedure semantics implemented (partial; behaviour not yet matched retail)
+0x004865e0,partial,src/mdl_vm.c,batch4: set_task semantics implemented (partial; behaviour not yet matched retail)
+0x004867a0,partial,src/present.c,batch13: startwave spawns ring effect; type stored not read
+0x004868c0,partial,src/env.c,batch14: startwuf rotating sprite spawn (place/type/size/scale/degrees/timeout/colour); atlas cell mapping inference
+0x00486a20,partial,src/env.c,batch14: startsmoke smoke sprite spawn; cell/age mapping inference
+0x00486b60,partial,src/mdl_vm.c,batch4: set_waypoint semantics implemented (partial; behaviour not yet matched retail)
+0x00486c40,partial,src/mdl_vm.c,batch4: clear_waypoint semantics implemented (partial; behaviour not yet matched retail)
+0x00486ce0,partial,src/mdl_vm.c,batch4: set_flag semantics implemented (partial; behaviour not yet matched retail)
+0x00486e00,partial,src/mdl_vm.c,batch4: clear_flag semantics implemented (partial; behaviour not yet matched retail)
+0x00486f20,partial,src/present.c,"batch10: hud on/off state + HUD rendering (src/present.c, src/render.c)"
+0x00487040,partial,src/present.c,batch11: playcdtrack event consumed by sound engine (Ogg music)
+0x00487120,partial,src/present.c,batch10: playcdfast track cycle 4/6/8 shared handler (src/present.c)
+0x00487260,partial,src/present.c,batch10: playcdslow track cycle 3/5/7 (src/present.c)
+0x00487510,partial,src/present.c,batch10: phasestart phase count/lockcamera 99/save snapshot event (src/present.c); no save file written
+0x00487690,partial,src/present.c,batch10: bonuspoints score accumulator (src/present.c); not in shipped data
+0x00487770,partial,src/menu.c,batch12: phasestart snapshot write store.lev (own format; retail raw state dump 530980 bytes)
+0x00487b30,partial,src/menu.c,batch12: snapshot/slot load restores level+score+phase+hero (own format; retail raw dump restore)
+0x00487fd0,partial,src/mdl_vm.c,batch4: main instruction walker + procedure instance stepping
+0x00488320,partial,src/mdl_vm.c,batch4: procedure instance walker; loops/until-condition
+0x00488400,partial,src/env.c,batch14: settrail two emitters per object + 20-node ribbon emission/rendering
+0x00488650,partial,src/mdl_vm.c,batch13: fixed_to rigid offset applied in integration
+0x00488920,partial,src/mdl_vm.c,batch15: globalise = spatial-grid exemption flag; linear scan equivalent; not phase carry
+0x004889f0,partial,src/mdl_vm.c,batch4: generation_points semantics implemented (partial; behaviour not yet matched retail)
+0x00488b20,partial,src/present.c,batch11: dosound event consumed as positional sfx play
+0x00488d50,partial,src/mdl_vm.c,batch21: mission animate sets direction; controller/steppers in src/move.c
+0x00488f60,partial,src/mdl_vm.c,batch21: end_animation snaps clip parts to final keyframes (0x0043c5a0)
+0x00489020,partial,src/present.c,batch10: goto_level next-level state (src/present.c); not in shipped data
+0x00489100,partial,src/net.c,batch16: netready barrier blocks until peer ready; solo passes through (src/net.c)
+0x004891c0,partial,src/net.c,batch16: nethostgo host releases GO guest blocks until GO (src/net.c)
+0x00489280,partial,src/mdl_vm.c,batch4: if execute: condition + jump semantics implemented (partial; behaviour not yet matched retail)
+0x00489530,partial,src/mdl_vm.c,batch4: do execute: loop kinds + jump back semantics implemented (partial; behaviour not yet matched retail)
+0x00489970,partial,src/mdl.c,batch3: nested block compile until terminator
+0x00489ad0,partial,src/present.c,batch11: play_speech blocking + audible speech channel (src/sound.c)
+0x00489c30,partial,src/mdl_vm.c,batch21: usable sets/clears flag 0x200; gates low-health speech + selection
+0x00489ed0,partial,src/present.c,batch10: on_victory value recorded (src/present.c); not in shipped data
+0x00489f00,partial,src/present.c,batch10: on_failure value recorded (src/present.c); not in shipped data
+0x00489f30,partial,src/present.c,batch10: map_on state + controls lock + objective snapshot event (src/present.c)
+0x00489ff0,partial,src/present.c,batch10: map_off clears map state/controls lock (src/present.c)
+0x0048a0d0,partial,src/net.c,batch16: startnetbaddie host spawns+broadcasts guest replica; power selection inference (src/net.c)
+0x0048a3a0,partial,src/env.c,"batch21: createsky retail no-op handled (already implemented, credited)"
+0x0048a430,partial,src/env.c,batch14: sky flat 8-stop transition blocking over frames; model texture swap
+0x0048a7f0,partial,src/env.c,"batch14: fogging immediate, default bounds 8000/21000"
+0x0048a930,partial,src/env.c,"batch14: directlighting colour+direction, not_unit, frames transition non-blocking"
+0x0048ac00,partial,src/env.c,batch14: ambientlighting frames transition non-blocking
+0x0048add0,partial,src/mdl_vm.c,batch21: refuel_pads clears 0x200 on old pads sets on named pads
+0x0048b050,partial,src/present.c,batch10: levelmessage = phasemessage 100 + phase suffix (src/present.c)
+0x0048b1b0,partial,src/camera.c,batch7: lockcamera value stored; update effect not yet read
+0x0048b280,partial,src/mdl_vm.c,batch13: no_collision flag; projectile collision skips
+0x0048b450,partial,src/sound.c,batch11: sound init + per-entry channel allocation; 80 channel cap as voice pool
+0x0048b520,partial,src/present.c,batch10: speech channel busy check (src/present.c)
+0x0048b550,partial,src/mdl_vm.c,batch15: low-health speech lines emitted as speech events with m_/f_ prefix
+0x0048b590,partial,src/sound.c,batch15: speech play -5dB + 40-frame same-name repeat suppression
+0x0048b960,partial,src/sound.c,batch11: per-sfx channel buffers as per-entry voice caps
+0x0048bba0,partial,src/sound.c,batch11: DirectSound init equivalent sound_init (SDL device in main_sdl.c)
+0x0048bf20,partial,src/sound.c,batch11: sound shutdown sound_free
+0x0048bf90,partial,src/sound.c,batch11: per-frame sound update sound_sync (listener + engine loops); split-screen variant not implemented
+0x0048c0a0,partial,src/sound.c,batch11: 3D listener from camera; loop-voice housekeeping in sound_sync
+0x0048c460,partial,src/sound.c,batch11: non-positional sfx play
+0x0048c690,partial,src/sound.c,batch11: stop object sound channels (sound_stop_object)
+0x0048c6e0,partial,src/sound.c,batch11: stop object loop channels (sound_stop_object/sync retire)
+0x0048c790,partial,src/sound.c,batch11: positional sfx play at object with min/max attenuation + pan
+0x0048c9c0,partial,src/sound.c,batch19: voice allocation steal farthest when entry cap full
+0x0048cba0,partial,src/sound.c,batch19: stop all sfx channels + speech
+0x0048cc10,partial,src/mdl_vm.c,batch4: task block compile + attach to object semantics implemented (partial; behaviour not yet matched retail)
+0x0048ce20,partial,src/mdl_vm.c,batch4: task-list compile incl break_task_if trailing condition semantics implemented (partial; behaviour not yet matched retail)
+0x0048cfd0,partial,src/move.c,batch5: goto steering until arrival
+0x0048d0e0,partial,src/move.c,batch5: land steer + descend to ground (simplified)
+0x0048d240,partial,src/move.c,batch5: stop zero velocity/inputs
+0x0048d320,partial,src/move.c,batch5: patrol point loop
+0x0048d4e0,partial,src/mdl_vm.c,batch4: task wait_until semantics implemented (partial; behaviour not yet matched retail)
+0x0048d5a0,partial,src/mdl_vm.c,batch4: task do execute semantics implemented (partial; behaviour not yet matched retail)
+0x0048da70,partial,src/move.c,batch13: rotate_gun aim inputs; completes aligned
+0x0048db50,partial,src/move.c,batch13: attack acquire/retry; gun re-acquire; per-kind steering
+0x0048e040,partial,src/move.c,batch5: shoot acquire + one fire callback
+0x0048e440,partial,src/player.c,batch7: slave_to aim mirror + fire on master secondary flag; completes on master death
+0x0048e730,partial,src/present.c,"batch21: task bonuspoints handled via presentation dispatch (already implemented, credited)"
+0x0048e800,partial,src/move.c,batch13: task kill silent self removal
+0x0048e910,partial,src/mdl_vm.c,batch4: task position semantics implemented (partial; behaviour not yet matched retail)
+0x0048eae0,partial,src/mdl_vm.c,batch4: task towards semantics implemented (partial; behaviour not yet matched retail)
+0x0048ec70,partial,src/move.c,batch21: setfuel fuel/burn-rate fields
+0x0048ed80,partial,src/mdl_vm.c,batch4: task secondary_armed_with semantics implemented (partial; behaviour not yet matched retail)
+0x0048eec0,partial,src/mdl_vm.c,batch4: task armed_with semantics implemented (partial; behaviour not yet matched retail)
+0x0048efd0,partial,src/mdl_vm.c,batch4: task clear_flag semantics implemented (partial; behaviour not yet matched retail)
+0x0048f0a0,partial,src/mdl_vm.c,batch4: task set_flag semantics implemented (partial; behaviour not yet matched retail)
+0x0048f170,partial,src/mdl_vm.c,batch4: task pause semantics implemented (partial; behaviour not yet matched retail)
+0x0048f250,partial,src/present.c,batch10: task mission_fail shares main semantics (src/present.c)
+0x0048f370,partial,src/move.c,batch5: set_vel forward*N
+0x0048f440,partial,src/move.c,batch13: task explode self 100000 damage
+0x0048f4e0,partial,src/present.c,batch10: task hud shares main semantics (src/present.c)
+0x0048f5f0,partial,src/move.c,batch5: hurt via vm_damage_object
+0x0048f6e0,partial,src/camera.c,batch7: cam_focus object/point mode 3
+0x0048f8e0,partial,src/camera.c,batch7: cam_mode cockpit/of/last (modes 1/6/14/saved)
+0x0048fcc0,partial,src/camera.c,batch7: cam_pos absolute/waypoint/attached offset mode 3
+0x0048ffc0,partial,src/camera.c,batch7: cam_goto move arrival <50 (velocity step inference)
+0x004902b0,partial,src/camera.c,batch7: task cam_goto camera move
+0x004903e0,partial,src/move.c,batch21: cam_patrol cycles cam_goto points forever (genuinely implemented; was stubbed)
+0x004905a0,partial,src/camera.c,batch7: task cam_free camera mode
+0x004906e0,partial,src/present.c,batch10: task phasemessage shares main semantics (src/present.c)
+0x004907a0,partial,src/mdl_vm.c,batch21: order terminator restores saved script task or re-issues stationary for usable
+0x00490d90,partial,src/player.c,batch13: rope phase machine 0-3; bepod state; release on terrain
+0x004910e0,partial,src/player.c,batch7: player2controls identical handler to playercontrols
+0x004911a0,partial,src/player.c,batch7: playercontrols hero input/flight
+0x00491260,partial,src/move.c,batch13: bepod blocks until hero within 100 of pod
+0x00491320,partial,src/move.c,batch5: take_to treated as goto (inference)
+0x00491be0,partial,src/mdl_vm.c,batch4: task if condition semantics
+0x00492520,partial,src/move.c,batch5: move_towards task movement
+0x00492640,partial,src/mdl_vm.c,batch21: battlescape order issuer modes 0-8 (move/attack/defend-refuel/stationary/refuel/stop/land/kamikaze/selfdestruct); saves script task
+0x00492c70,partial,src/move.c,batch5: defend task movement
+0x00492e80,partial,src/move.c,batch5: wingman hold offset from leader
+0x004934b0,partial,src/move.c,batch21: task animate blocks until direction clears; clip length from controller
+0x00493630,partial,src/move.c,batch21: move_to attack-move (genuinely implemented; was stubbed)
+0x00493bb0,partial,src/move.c,batch5: fire_main task weapon fire
+0x00493c50,partial,src/move.c,batch5: fire_secondary task weapon fire
+0x00493e10,partial,src/move.c,batch13: roll no-arg sets roll input 1.0
+0x00493eb0,partial,src/move.c,batch13: yaw percent sets yaw input
+0x00493f50,partial,src/move.c,batch13: pitch percent sets pitch input
+0x00493ff0,partial,src/move.c,batch13: throttle percent sets throttle input
+0x00494090,partial,src/present.c,batch10: task map_on shares main semantics (src/present.c)
+0x00494130,partial,src/present.c,batch10: task map_off shares main semantics (src/present.c)
+0x004941d0,partial,src/move.c,batch21: stationary_attack acquire/engage (genuinely implemented; was stubbed)
+0x00494700,partial,src/move.c,batch5: patrol_towards task movement
+0x004948d0,partial,src/mdl_vm.c,batch21: internal refuel task (nearest usable pad; fly; heal/refuel to full; refuelling speech) simplified substates
+0x00494e40,partial,src/mdl_vm.c,batch21: self-destruct order delayed detonation (delay inference) + volatile splash
+0x00495060,partial,src/present.c,batch10: task play_speech shares main semantics (src/present.c)
+0x004954b0,partial,src/move.c,batch13: power_up kinds; pickup radius 600; decay despawn
+0x00495f00,partial,src/move.c,batch13: dock fade at dollyspeed; interpolate; fixed_to attach
+0x00496240,partial,src/mdl_vm.c,batch4: reset_hitpoints semantics
+0x00496380,partial,src/mdl_vm.c,batch4: set_operate semantics
+0x00496460,partial,src/present.c,batch10: task dosound sound-at-object event (src/present.c)
+0x004965a0,partial,src/present.c,batch10: task startwave shares main semantics (src/present.c)
+0x00496690,partial,src/main_sdl.c,batch19 identified: screenshot P6 PPM export already implemented
+0x00498810,partial,src/render.c,batch15: texture dispatch ppm-only; ours case-insensitive deviation
+0x00498940,partial,src/render.c,batch15: P6 PPM parser; atlas/crop variant not modelled
+0x00499050,partial,src/render.c,batch15: render_image_free
+0x00499080,partial,src/render.c,batch15: render_image_downsample nearest 2^n
+0x00499190,partial,src/render.c,batch15: render_image_mip_half 2x2 box average
+0x004993b0,partial,src/render.c,batch15: render_image_resize 8.8 fixed-point nearest
+0x00455740,partial,src/menu.c,batch22: start transition score clear + briefing load on create start; preview slots/DirectPlay not modelled
+0x00455930,partial,src/menu.c,batch22: create-game page type/time/craft/phase focus ring + start validation; two-local/network roster + preview craft + availability matrix not modelled
+0x004572a0,partial,src/menu.c,batch22: same create page (network variant shares screen); lobby sync/roster not modelled
+0x00458640,partial,src/present.c,batch22: REFUEL command callback mode 4 + refuelling speech (table 0x004c46d0)
+0x00458670,partial,src/present.c,batch22: SELFDESTRUCT callback mode 8 + banzai speech
+0x004587d0,partial,src/present.c,batch22: STOP callback mode 5 + ack speech
+0x00458820,partial,src/present.c,batch22: unit status text by task keyword (menu.txt 156-165 wording)
+0x00458a80,partial,src/present.c,batch22: next attacker cycling + recentre (prev inlined retail; both ours)
+0x00458bb0,partial,src/present.c,batch22: next usable unit cycling single selection + recentre
+0x00458ca0,partial,src/present.c,batch22: previous usable unit cycling
+0x00458fa0,partial,src/present.c,batch22: per-slot friendly defend order helper
+0x00459060,partial,src/present.c,batch22: per-slot enemy attack helper with kamikaze-armed mode 7 + banzai + refusal case
+0x004591b0,partial,src/present.c,batch22: per-frame selection prune/compact
+0x00459820,partial,src/present.c,batch22: ack speech random 0-5 no repeat gender lines; index order inference
+0x00459940,partial,src/present.c,batch22: ground move order whole selection + marker + on-my-way speech; gun ack-only
+0x00459e30,partial,src/present.c,batch22: hover classification classes 0/1/3/7/2/4/8; top-down pick radius inference; no cursor magnetism
+0x0045a820,partial,src/present.c,batch22: click dispatch on release + command menu + tooltip; double-issue classes 3/7 second mode unread
+0x0041ca30,partial,src/render.c,"batch23: lens flare five diamond elements per light at 0.6/0.8/1.0/1.2/1.4 centre-to-light sizes 24/30/102/38/20 lens02 cells colour factors intensity cap 0.24 centre fade 120px additive no occlusion; sun+point-pool sources inferred; batch24 target markers: hudpag2 cells 63/256 origins (0.3613/0.6035,0.002) sizes 14/20/selected pulse 28-10sin spin 4deg/frame colours red/blue/green-sentinel cap 37; list producer inferred from objective/locked/dynamics objects, name labels not modelled"
+0x00414fb0,partial,src/render.c,"batch23: radar heading-up centre (320,415) scale 60/17000 cutoff 16000 HUDPAG1 background cell tint 0x8010a010 unit heading arrows colour table side+2*kind projectile triangles; slot source approximated by dynamics objects nearest 32; MP auto-zoom/blink/health-bar not modelled"
+0x004166f0,partial,src/render.c,"batch24: sprite pool draw gates 1<=camZ<20000 and screen half-diagonal size/2*512/camZ>1.5px, pool order no sort, no size cap; blend bit 0x20 src-alpha vs driver-default unread (kind blend inference); execute-buffer submission not modelled"
+0x00411580,partial,src/render.c,"batch24: low-detail terrain tile corners only 2 tris, UV half-texture windows bits4-7, orientation bit8 tu/bit9 tv flip then bits10-11 turns, sphere cull radius 4200, global detail gate toggle-off+controls-lock; normal table builder unread"
+0x004118a0,partial,src/render.c,"batch24: high-detail terrain 5x5 grid 32 tris/tile b-d diagonal, same UV/orientation/cull as low; water 2x2 wave quads centres 934/2334 after terrain before objects (wave size/alpha inference)"
+0x00441050,partial,src/operate.c,batch25: bang-smoke chained operate (250 sprite/42 life/0x80387878 every 8 frames)
+0x004412d0,partial,src/operate.c,batch25: newburn1singlerad oncollision (explode hp20000 burning36 phasemessage94/200)
+0x00441340,partial,src/operate.c,batch25: newburn1singleradremove oncollision (as singlerad then grid/global unlink = destroyed)
+0x00441750,partial,src/operate.c,batch25: groundeffect operate (camera/altitude gates incl retail dx2+2dz quirk; bounds wash sprite)
+0x00441960,partial,src/operate.c,batch25: hierarchy walk for damageall (ours whole-object stage advance; parts not bodies - deviation)
+0x004419e0,partial,src/operate.c,batch25: newburn1single oncollision (stage+1 hp20000 burning36)
+0x00441a50,partial,src/operate.c,batch25: newburn1rad oncollision (stage+1 hp old burning40 phasemessage94/200)
+0x00441af0,partial,src/operate.c,batch25: newburn1pic oncollision (as newburn1rad without message)
+0x00441b70,partial,src/operate.c,batch25: newburn1 oncollision (stage+1 hp old burning40 next newburn1single)
+0x00441c20,partial,src/operate.c,batch25: burn-smoke chained operate (counter/counter2 sprite cadence)
+0x004420b0,partial,src/operate.c,batch25: newbang2stack oncollision stages (bangsmoke then burnsmoke)
+0x004422e0,partial,src/operate.c,batch25: newbangandremove oncollision (explode + grid remove)
+0x00442330,partial,src/operate.c,batch25: newbang2other oncollision stages (no operates; final destroyed bit)
+0x00442580,partial,src/operate.c,batch25: newbang2radar oncollision stages (phasemessage94; child+3 not modelled)
+0x004427b0,partial,src/operate.c,batch25: newjustbang oncollision stages (burnsmoke stage1)
+0x00442a10,partial,src/object.c,batch25: find type by name = vm_types_find (ours case-sensitive ptr not index - deviation)
+0x00442a90,partial,src/object.c,batch25: create body = vm_create_object (no terrain snap/hierarchy nodes)
+0x00442cf0,partial,src/object.c,batch25: grid insert 128x128 cell 2800 (flat object list functional equivalent)
+0x00442d80,partial,src/object.c,batch25: global-list push (flat object list functional equivalent)
+0x00442da0,partial,src/object.c,batch25: global-list remove (flat object list functional equivalent)
+0x00442e10,partial,src/object.c,batch25: grid remove (flat object list functional equivalent)
+0x00442ee0,partial,src/projectile.c,batch25: grid cell lookup (linear object scan functional equivalent)
+0x00442f60,partial,src/object.c,batch25: hierarchy node build (child type tree + recursion; no per-instance nodes)
+0x0040d910,partial,src/operate.c,"batch26: update operate; hierarchy child transform propagation (renderer rigid recompute equivalent)"
+0x0040da20,partial,src/operate.c,"batch26: updatewithsfx; update plus sfx every 4th frame via sound loop sync"
+0x00440e50,partial,src/operate.c,"batch26: dostaticsfx; sfx every 4th frame via sound loop sync"
+0x00440fe0,partial,src/operate.c,"batch26: chimney smoke; size72 life42 sprite every 4th frame; no shipped usage"
+0x00444ce0,partial,src/operate.c,"batch26: brocket exhaust light 700/400/250 range8000 plus cannon sprites; sprite operate chain unread"
+0x00445020,partial,src/operate.c,"batch26: blamp lamplight record to 8-entry point-light ring; child offset approximation"
+0x004450b0,partial,src/operate.c,"batch26: bhelipad claim/refuel/repair/secondary; camera trigger and claim-clear simplified"
+0x00445600,partial,src/operate.c,"batch26: bcloak2 fade counter +8/call grey colour self-clear; type advance unmodelled; no shipped usage"
+0x004456a0,partial,src/operate.c,"batch26: bradar dish shear 0.03/frame plus sfx loop sync"
+0x004466b0,partial,src/operate.c,"batch26: spinengines forward-row stretch 2+0.2*(frame&3) part matrix"
+0x00477c60,partial,src/operate.c,"batch26: bombexplode arms delayed detonation counter rand&7 (detonation 0x477b70 gap)"
+0x0047c510,partial,src/operate.c,"batch26: makefragsdead; makefrags plus cleanup destroy"
+0x0047c560,partial,src/operate.c,"batch26: burnoil timed fire counter 300+rand&31; below-50 no-decrement quirk kept"
+0x00479890,partial,src/operate.c,"batch26: bflames accelerating flame sprites counter to 400; sprite operate chain unread"
+0x00495d70,partial,src/operate.c,"batch26: ClearWaypoint clears waypoint global; helper 0x495da0 unmodelled"
+0x00477b70,partial,src/operate.c,"batch26: delayed detonation; size220 sprite light 350/10/10 range8000 makefrags cleanup; debris projectiles approximated"
+0x0040d0f0,partial,src/render.c,"batch27: render point-light list equivalent (operate ring rebuilt per frame, renderer pool; camera-space transform in vertex front-end)"
+0x0040d320,partial,src/operate.c,batch27: per-frame point-light ring reset in vm_operate_step equivalent
+0x0040d3a0,partial,src/operate.c,batch27: vm_add_point_light 8-entry ring cap 8
+0x0040d480,partial,src/render.c,batch27: terrain tile culling equivalent (sphere test batch24; frustum spans not modelled)
+0x0040d6b0,partial,src/present.c,batch27: battlescape hover projection equivalent (top-down pick inference)
+0x0040d6f0,partial,src/render.c,batch27: terrain frustum culling equivalent (sphere test batch24)
+0x0040db60,partial,src/render.c,batch27: hierarchy transform propagation equivalent (renderer rigid recompute + update operate)
+0x0040dc70,partial,src/render.c,batch27: hudarrow type lookup/flags equivalent (HUD arrow drawn batch20)
+0x0040df60,partial,src/render.c,batch27: viewport/clip setter equivalent (fixed viewport scaling in renderer)
+0x0043f250,partial,src/mdl_vm.c,batch27: initgame state reset equivalent (level load reset; RNG seed differs)
+0x0043f410,partial,src/mdl_vm.c,"batch27: initgame level equivalent (zero state, per-player lives 5-difficulty in level load)"
+0x0043f4a0,partial,src/mdl_vm.c,batch27: rand u16 table equivalent (LCG; sequence deviation)
+0x0043f4d0,partial,src/mdl_vm.c,batch27: rand float table equivalent (LCG; sequence deviation)
+0x0043f500,partial,src/env.c,batch27: environment transition step equivalent vm_env_step
+0x0043f700,partial,src/main_sdl.c,batch27: frame timing init equivalent (fixed 30fps accumulator)
+0x0043f7d0,partial,src/main_sdl.c,"batch27: main frame loop equivalent (fixed-step; retail rdtsc pacing/catch-up deviation, FRAME WAIT bit stored not honoured)"
+0x0043fd60,partial,src/main_sdl.c,batch27: frame dispatch equivalent (editor 0x428c90 unmodelled)
+0x0043fd90,partial,src/mdl_vm.c,batch27: cheat F-key toggles F2-F6/F10 + banner; F8/F9 testsave F11 snapshot unmodelled
+0x00478050,partial,src/projectile.c,batch27: PLASMA BOLT 2/SPARK1 behaviour spin+trail/ground lights
+0x00478110,partial,src/projectile.c,batch27: SATLASER behaviour ground light + debris spawn
+0x00478190,partial,src/projectile.c,batch27: debris spawner life7 random dir*36 (effect record equivalent)
+0x00478370,partial,src/projectile.c,batch27: SATLASER2 ground sprite+light
+0x00478400,partial,src/projectile.c,batch27: PLASMA BOLT 3 behaviour spin+trail/ground lights
+0x00478a20,partial,src/projectile.c,batch27: GREEN ENERGY LASER ground sprite+lights
+0x00478ae0,partial,src/projectile.c,batch27: debris integrate vel_y toward terminal 400 at 7%/frame
+0x00478b70,partial,src/projectile.c,batch27: smoke sprite spawner for big shell (vel inference)
+0x00478d00,partial,src/projectile.c,"batch27: BIG SHELL/SUN behaviour ground explosion, fading trail light, smoke first 3f"
+0x00429d50,partial,src/move.c,"batch28: hero dock attach state 9 from bepod/bhelipad; rigid offset follow, axis undock+cooldown inference"
+0x00429fe0,partial,src/menu.c,"batch28: battlescape/menu body state 13 spin 0.02; orbit equivalent batch19"
+0x0042e3c0,partial,src/env.c,"batch28: ambientlighting colour bytes to float globals equivalent"
+0x0042e450,partial,src/operate.c,"batch28: operate name to callback lookup in 0x004cff30 table equivalent"
+0x0042e840,partial,src/object.c,"batch28: body init from type hp/score/colour/operate-register equivalent in vm_create_object"
+0x0042ea00,partial,src/object.c,"batch28: object slot alloc cap 1700 zero+identity equivalent"
+0x0042eaa0,partial,src/object.c,"batch28: set pos+basis rows with cross equivalent"
+0x0042eb20,partial,src/net.c,"batch28: baddie slot alloc by index cap 32 equivalent netbaddie registry"
+0x0042ebf0,partial,src/net.c,"batch28: baddie slot alloc any cap 32 equivalent netbaddie registry"
+0x0043b130,partial,src/cond.c,"batch28: closest-enemy distance compare atom equivalent COND_DISTANCE"
+0x0043b8f0,partial,src/cond.c,"batch28: rand mask/or compare atom equivalent COND_RAND"
+0x0043b9d0,partial,src/cond.c,"batch28: framecount mask/or compare atom equivalent COND_FRAMECOUNT"

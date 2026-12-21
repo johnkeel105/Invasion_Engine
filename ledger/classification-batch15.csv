@@ -1,0 +1,72 @@
+address,proposed_area,tier,evidence
+0x0040a550,library/CRT,batch15-behaviour,"CPU MHz measure+snap (rdtsc/QPC, known-MHz lists); evidence docs/ghidra-evidence/batch15-*.c"
+0x0040aaf0,library/CRT,batch15-behaviour,"CPU detect: CPUID vendor/family/features/caches/name, memory MB; evidence docs/ghidra-evidence/batch15-*.c"
+0x0040b520,library/CRT,batch15-behaviour,lazy-init getter MHz; evidence docs/ghidra-evidence/batch15-*.c
+0x0040b550,library/CRT,batch15-behaviour,lazy-init getter FPU present; evidence docs/ghidra-evidence/batch15-*.c
+0x0040b580,library/CRT,batch15-behaviour,lazy-init getter MMX present; evidence docs/ghidra-evidence/batch15-*.c
+0x0040b910,library/CRT,batch15-behaviour,"rdtsc scaled to seconds (profiling, dead); evidence docs/ghidra-evidence/batch15-*.c"
+0x0040b980,library/CRT,batch15-behaviour,rdpmc(0) counter as double (dead); evidence docs/ghidra-evidence/batch15-*.c
+0x0040b9f0,library/CRT,batch15-behaviour,rdpmc(1) counter as double (dead); evidence docs/ghidra-evidence/batch15-*.c
+0x0040ba90,library/CRT,batch15-behaviour,"snapshot rdtsc+rdpmc0/1 (profiling, dead); evidence docs/ghidra-evidence/batch15-*.c"
+0x0040bba0,library/CRT,batch15-behaviour,print CPU/system report gated debug flag; evidence docs/ghidra-evidence/batch15-*.c
+0x0040c310,library/CRT,batch15-behaviour,round(float)->int frndint (dead); evidence docs/ghidra-evidence/batch15-*.c
+0x0040c340,library/CRT,batch15-behaviour,round(a*b)->int (dead); evidence docs/ghidra-evidence/batch15-*.c
+0x0040c370,library/CRT,batch15-behaviour,fsincos(float) (dead); evidence docs/ghidra-evidence/batch15-*.c
+0x0040c3a0,rendering,batch15-behaviour,fog alpha table 256 entries depth i*128 (batch14 partial); evidence docs/ghidra-evidence/batch15-*.c
+0x0040eef0,rendering,batch15-behaviour,flat-sky draw (batch9 partial); evidence docs/ghidra-evidence/batch15-*.c
+0x00412b00,rendering,batch15-behaviour,projection focal 512px (batch9 partial); evidence docs/ghidra-evidence/batch15-*.c
+0x00420110,rendering,batch15-behaviour,LOD/model load (batch8/14 partial); evidence docs/ghidra-evidence/batch15-*.c
+0x00446b40,core logic,batch15-behaviour,type bounds/radius from model (batch8 partial); evidence docs/ghidra-evidence/batch15-*.c
+0x0044c750,input,batch15-behaviour,"menu input poll aggregate: mouse clamp, joystick/keyboard to nav bits, idle/demo timer; evidence docs/ghidra-evidence/batch15-*.c"
+0x0044cf00,input,batch15-behaviour,"key edge/repeat: raw to pressed, hold counter, repeat 20/30f; evidence docs/ghidra-evidence/batch15-*.c"
+0x0044d060,menu/ui,batch15-behaviour,"pick nth menu.txt string (varargs, -1 terminated); evidence docs/ghidra-evidence/batch15-*.c"
+0x0044d120,menu/ui,batch15-behaviour,fade colour byte toward target; evidence docs/ghidra-evidence/batch15-*.c
+0x0044d460,menu/ui,batch15-behaviour,debug/console print gated; vsprintf; evidence docs/ghidra-evidence/batch15-*.c
+0x0044d640,menu/ui,batch15-behaviour,select font bank 0x100; evidence docs/ghidra-evidence/batch15-*.c
+0x0044d670,menu/ui,batch15-behaviour,select font bank 0x200; evidence docs/ghidra-evidence/batch15-*.c
+0x0044d6a0,menu/ui,batch15-behaviour,"central menu text-item draw: fade/glyph widths/sizes28,15,7/cursor box; 26 callers; evidence docs/ghidra-evidence/batch15-*.c"
+0x0044df50,menu/ui,batch15-behaviour,animated 3D text-object ease+draw; caller intro; evidence docs/ghidra-evidence/batch15-*.c
+0x0044e4c0,menu/ui,batch15-behaviour,angle ease-with-wrap helper; evidence docs/ghidra-evidence/batch15-*.c
+0x0044f8a0,menu/ui,batch15-behaviour,net host/join name-entry page idx31; evidence docs/ghidra-evidence/batch15-*.c
+0x004501e0,menu/ui,batch15-behaviour,net name/password page idx33; evidence docs/ghidra-evidence/batch15-*.c
+0x00452110,menu/ui,batch15-behaviour,modem/serial config page idx28; evidence docs/ghidra-evidence/batch15-*.c
+0x00452bf0,menu/ui,batch15-behaviour,start-game mode select page idx2; 6 gated items; evidence docs/ghidra-evidence/batch15-*.c
+0x0045dc90,network,batch15-behaviour,"get remaining game time limit (centisec, rdtsc elapsed); evidence docs/ghidra-evidence/batch15-*.c"
+0x0045dd80,network,batch15-behaviour,set game timer / join sync; evidence docs/ghidra-evidence/batch15-*.c
+0x0045e360,menu/ui,batch15-behaviour,HUD shield/health percent draw; red below 10%; evidence docs/ghidra-evidence/batch15-*.c
+0x004614a0,menu/ui,batch15-behaviour,system-info page idx36 CPU/MHz/video/caches/time; evidence docs/ghidra-evidence/batch15-*.c
+0x00461f40,menu/ui,batch15-behaviour,video options page idx6; 14 rows + 3 sliders; evidence docs/ghidra-evidence/batch15-*.c
+0x004629d0,menu/ui,batch15-behaviour,controls hub page idx4; evidence docs/ghidra-evidence/batch15-*.c
+0x00463220,menu/ui,batch15-behaviour,capture end-of-mission stats snapshot; evidence docs/ghidra-evidence/batch15-*.c
+0x00463df0,menu/ui,batch15-behaviour,wrapped briefing/objective text draw; evidence docs/ghidra-evidence/batch15-*.c
+0x004644d0,menu/ui,batch15-behaviour,# segment copy/skip (batch10/12 partial); evidence docs/ghidra-evidence/batch15-*.c
+0x00464510,menu/ui,batch15-behaviour,briefing file loader asc/language; 5 sections via 0x004644d0; evidence docs/ghidra-evidence/batch15-*.c
+0x004657a0,menu/ui,batch15-behaviour,fade menu-item list colours; evidence docs/ghidra-evidence/batch15-*.c
+0x00465890,menu/ui,batch15-behaviour,"word-wrap measure: glyph widths, break space/comma/@/tab; evidence docs/ghidra-evidence/batch15-*.c"
+0x00465d10,menu/ui,batch15-behaviour,phasemessage typewriter draw (batch10 partial); menu-page machinery; evidence docs/ghidra-evidence/batch15-*.c
+0x00466030,menu/ui,batch15-behaviour,pause page idx14 of menu dispatch table 0x004c1c80; 5 items + quit confirm; evidence docs/ghidra-evidence/batch15-*.c
+0x00466b10,menu/ui,batch15-behaviour,"draw 6 mouse/joystick binding rows labels37,38,43-46; evidence docs/ghidra-evidence/batch15-*.c"
+0x00467120,menu/ui,batch15-behaviour,controls rebind page idx38 + flip x/y; capture/dedupe/swap; evidence docs/ghidra-evidence/batch15-*.c
+0x00467750,menu/ui,batch15-behaviour,draw 6 joystick binding rows; evidence docs/ghidra-evidence/batch15-*.c
+0x00467980,menu/ui,batch15-behaviour,controller/sensitivity page idx10; evidence docs/ghidra-evidence/batch15-*.c
+0x00467f60,menu/ui,batch15-behaviour,joystick button/axis rebind page idx39; evidence docs/ghidra-evidence/batch15-*.c
+0x004685f0,menu/ui,batch15-behaviour,draw 10 keyboard binding rows; evidence docs/ghidra-evidence/batch15-*.c
+0x004687f0,menu/ui,batch15-behaviour,keyboard rebind page idx11; capture/dedupe/swap; evidence docs/ghidra-evidence/batch15-*.c
+0x00468c30,menu/ui,batch15-behaviour,binding dedupe helper (candidate; duplicates replaced by old value); evidence docs/ghidra-evidence/batch15-*.c
+0x00468c70,menu/ui,batch15-behaviour,camera-path waypoint advance; sole caller intro page 0x00469220; evidence docs/ghidra-evidence/batch15-*.c
+0x00469220,menu/ui,batch15-behaviour,intro/attract sequence page idx13 states0-5; evidence docs/ghidra-evidence/batch15-*.c
+0x00469900,menu/ui,batch15-behaviour,build+sort score table from player objects; team totals; evidence docs/ghidra-evidence/batch15-*.c
+0x00469a40,menu/ui,batch15-behaviour,scoreboard/debrief page idx32; 450f timeout; evidence docs/ghidra-evidence/batch15-*.c
+0x0046a250,menu/ui,batch15-behaviour,high-score insert page idx9; 9-entry bubble sort; evidence docs/ghidra-evidence/batch15-*.c
+0x0046bb00,network,batch15-behaviour,clear 0x500 roster/chat table 16x0x50; network callers; evidence docs/ghidra-evidence/batch15-*.c
+0x0046bb50,network,batch15-behaviour,append matching roster names (candidate); evidence docs/ghidra-evidence/batch15-*.c
+0x0046bc60,menu/ui,batch15-behaviour,net chat/taunt entry+draw; Tab/F1-F10 send via network; evidence docs/ghidra-evidence/batch15-*.c
+0x0046c1e0,menu/ui,batch15-behaviour,HUD message line draw y152/310; caller scene draw; evidence docs/ghidra-evidence/batch15-*.c
+0x0046c440,menu/ui,batch15-behaviour,text-field editor: scancode table/shift/modes/backspace/delete/home/end/arrows; evidence docs/ghidra-evidence/batch15-*.c
+0x0048b590,audio,batch15-behaviour,speech play wavs/stream -5dB + 40-frame same-name repeat suppression; evidence docs/ghidra-evidence/batch15-depth.c
+0x00498810,rendering,batch15-behaviour,"texture load dispatch: ppm\<name>, .ppm only, fatal otherwise; evidence docs/ghidra-evidence/batch15-*.c"
+0x00498940,rendering,batch15-behaviour,"in-memory P6 PPM parser (+ atlas/crop variant, low conf); evidence docs/ghidra-evidence/batch15-*.c"
+0x00499050,rendering,batch15-behaviour,free image pixels; evidence docs/ghidra-evidence/batch15-*.c
+0x00499080,rendering,batch15-behaviour,nearest downsample by 2^n (palette mip path); evidence docs/ghidra-evidence/batch15-*.c
+0x00499190,rendering,batch15-behaviour,half-size 2x2 box-average mip; evidence docs/ghidra-evidence/batch15-*.c
+0x004993b0,rendering,batch15-behaviour,"in-place nearest resize, 8.8 fixed point; evidence docs/ghidra-evidence/batch15-*.c"
