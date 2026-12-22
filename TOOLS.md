@@ -779,3 +779,67 @@ register arguments. Analysis only, not shipped.
   executed.  Before screenshots from a git worktree
   build of HEAD 46ed169, after from the working tree,
   PPM pixel diff in Python (local-only).
+
+- Batch 62 sky/menu: Ghidra headless evidence exports
+  (sky/scene/sprite/fog and menu row functions, gitignored
+  docs/ghidra-evidence/batch62-*.c) plus throwaway Python
+  PE reader for .data/.rdata constants and text-item
+  templates, objdump for snap arithmetic.  Reference
+  only; binary never executed.  Screenshots via SDL app
+  headless, PPM pixel diff in Python (local-only).
+
+- Batch 63 sky/menu: Ghidra headless evidence export
+  (mouse page idx38 plus create-function decompiles of
+  gap dispatch pages idx12/16/17/18/19/29 and create
+  draw 0x00455930/0x00454070/0x004572a0, gitignored
+  docs/ghidra-evidence/batch63-menu.c; throwaway
+  CreateDecompile.java in /tmp, not shipped) plus
+  objdump of the scene-draw overlay arm
+  (0x410eb1-0x410f29) and viewport Clear (0x004233d0),
+  throwaway Python PE reader for text-item arrays.
+  Reference only; binary never executed.  Screenshots
+  via SDL app headless, PPM pixel diff in Python
+  (local-only).
+
+- Batch 64 demo/layout: objdump disassembly of local
+  retail binary copy (never executed) for gap demo
+  functions 0x00409a40/0x00409a90/0x00409b80 and HUD
+  string references; throwaway Python PE reader for
+  text-item arrays/constants; shipped PAD files read
+  as data.  Reference only.
+
+- Batch 65 windows/attract: SDL2 2.30.9 mingw tree +
+  tarball copied from ~/sdl-mingw into gitignored
+  .mingw-root/ (SHA-256 re-verified b188d165...f75c);
+  tools/package.sh now defaults SDL2_MINGW and PATH
+  to .mingw-root so VM restarts (which lose /tmp and
+  system mingw) cannot silently drop the Windows
+  zip.  objdump -p DLL import pre-flight on the
+  shipped exe/SDL2.dll.  objdump reads of briefing
+  caller 0x00464954 / draw 0x00463df0.  Reference
+  only; binary never executed.
+
+- Batch 67 P2/scroll: objdump reads of controls hub
+  0x004629d0 (existing batch-15 evidence), briefing
+  scroll arms 0x00464a85/0x004652e2, intro call site
+  0x0046926d; throwaway Python PE reader for scroll
+  constants (0.5/240/480, delta clamp 0.2..8) and
+  intro waypoint pointer table 0x004c7948 + waypoint
+  structs.  Reference only; binary never executed.
+  Screenshots via SDL app headless, Pillow PPM->PNG
+  (local-only).
+
+- Batch 68 intro/mip: objdump read of intro case 1
+  (0x0046926d) confirming advance/ease/draw order;
+  screenshots via SDL app headless (attract idle,
+  Africa pilot mip on/off via save-dir config),
+  Pillow PPM->PNG + pixel diff (local-only).
+  Reference only; binary never executed.
+- Batch 69 gaps: objdump full disassembly + Python
+  PE/string scans (glyph/beam ILT callers, class-flag
+  writers, attract state writers, hub conflict arms,
+  compound-address GUIDs); shipped-data grep (rage
+  types/models, type-line scale census); SDL app
+  headless screenshots incl. scripted `--keys type:`
+  cheat feed to reach intro.  Reference only;
+  binary never executed, screenshots local-only.

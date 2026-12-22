@@ -29,12 +29,22 @@ int render_image_alloc(RenderImage *img, int w, int h)
 {
     img->w = w;
     img->h = h;
+    img->mips = NULL;
+    img->nmips = 0;
     img->rgb = calloc((size_t)w * (size_t)h * 3, 1);
     return img->rgb != NULL;
 }
 
 void render_image_free(RenderImage *img)
 {
+    int i;
+    for (i = 0; i < img->nmips; i++) {
+        free(img->mips[i].rgb);
+        img->mips[i].rgb = NULL;
+    }
+    free(img->mips);
+    img->mips = NULL;
+    img->nmips = 0;
     free(img->rgb);
     img->rgb = NULL;
     img->w = img->h = 0;
@@ -47,6 +57,8 @@ int render_ppm_load(const char *path, RenderImage *img)
     int w = 0, h = 0, maxv = 0, c;
     img->rgb = NULL;
     img->w = img->h = 0;
+    img->mips = NULL;
+    img->nmips = 0;
     if (!f)
         return 0;
     if (fread(magic, 1, 2, f) != 2 || magic[0] != 'P' ||
@@ -149,6 +161,36 @@ int render_image_mip_half(const RenderImage *src,
                     ((a[c] + b[c] + d[c] + e[c]) >> 2);
         }
     return 1;
+}
+
+/* Mip chain (batch 68): repeated 2x2 box half
+ * (retail non-palette path 0x00499190) until a level
+ * would drop below 1 texel on either axis. */
+int render_image_build_mips(RenderImage *img)
+{
+    RenderImage *chain = NULL;
+    const RenderImage *src;
+    int n = 0, cap = 0;
+    if (!img || !img->rgb || img->nmips > 0)
+        return img ? img->nmips : 0;
+    src = img;
+    while (src->w >= 2 && src->h >= 2) {
+        RenderImage lvl;
+        if (!render_image_mip_half(src, &lvl))
+            break;
+        if (n == cap) {
+            cap = cap ? cap * 2 : 4;
+            chain = realloc(chain,
+                            (size_t)cap * sizeof(RenderImage));
+            if (!chain)
+                break;
+        }
+        chain[n++] = lvl;
+        src = &chain[n - 1];
+    }
+    img->mips = chain;
+    img->nmips = n;
+    return n;
 }
 
 int render_image_resize(RenderImage *img, int w, int h)
@@ -319,6 +361,8 @@ void render_env_from_odl(const AscResult *odl, RenderEnv *env)
      * size 96, when color/size are not authored. */
     env->sun_color[0] = env->sun_color[1] = env->sun_color[2] = 128;
     env->sun_size = 96;
+    env->cloud_grey = 64;    /* steady state (batch 63) */
+    env->has_cloud_grey = 1;
     for (i = 0; i < odl->ncommands; i++) {
         const AscCommand *cmd = odl->commands[i];
         if (strcmp(cmd->keyword, "land") == 0) {
@@ -372,6 +416,7 @@ typedef struct {
     int n, cap;
     char *ppm_root;
     RenderStats *stats;
+    int mip;             /* batch 68: build mip chains */
 } TexCache;
 
 static void lower_path(char *dst, size_t size, const char *src)
@@ -459,6 +504,8 @@ static const RenderImage *tex_get(TexCache *cache,
                               sizeof full) &&
         render_ppm_load(full, &e->img)) {
         e->missing = 0;
+        if (cache->mip)
+            render_image_build_mips(&e->img);
         cache->stats->textures_loaded++;
         return &e->img;
     }
@@ -511,12 +558,20 @@ typedef struct {
     int cull_backface;       /* material bit2 clear (batch 14
                                 evidence: bit2 = no cull) */
     double blend_alpha;      /* 0..1 for blend_mode 1/2 */
-    int blend_tex_alpha;     /* alpha *= texel luminance
-                                (shadow pass 0x0040e0f0) */
+    int blend_tex_alpha;     /* 1: alpha *= texel luminance
+                                (shadow pass 0x0040e0f0);
+                                2: alpha *= min(1, |texel|
+                                * 0.8/255), retail texture
+                                alpha mode 1 (batch 63) */
     int opt_fog, opt_shadows, opt_sky, opt_lensflare,
         opt_detail, opt_lighting;
     int fill_mode, shade_mode;  /* batch 49 debug state */
     int filter_mode, alpha_stipple; /* batch 58 */
+    double tri_lod;      /* batch 68 per-triangle mip lod */
+    int depth_off;           /* sky backdrop pass: retail
+                                states 7/0xe = 0 (batch 62) */
+    const VmObject *hud_hero; /* batch 66 split HUD hero */
+    int hud_base;             /* batch 66 counter row base */
 } Raster;
 
 typedef struct {
@@ -639,27 +694,22 @@ static double clip_plane_value(Raster *r, unsigned int plane,
  * Rasterise with perspective-correct uv/light.  tex may
  * be NULL (flat light colour); key_black skips black
  * texels (transparent textures). */
-/* Texture sample (batch 58): filter_mode is the D3D
- * texture-filter value retail writes to render states
- * 0x11/0x12 (init 0x004142e0, toggle 0x00414090):
- * 1 nearest, 2 linear, 4 mip-linear, 6 trilinear.
- * Ours is bilinear for 2/4/6 (no mip levels in the
- * software cache, named limit), nearest otherwise.
- * Returns 0 when the black key discards the texel
- * (nearest texel decides, as retail alpha test). */
-static int sample_tex(const Raster *r, const RenderImage *tex,
-                      double u, double v, int key_black,
-                      double rgb[3])
+/* Texture sample (batch 58, mip levels batch 68):
+ * filter_mode is the D3D texture-filter value retail
+ * writes to render states 0x11/0x12 (init 0x004142e0,
+ * toggle 0x00414090): 1 nearest, 2 linear, 4
+ * mip-linear, 6 trilinear.  Lod is log2 texels per
+ * pixel from the triangle uv footprint (ours; retail
+ * hardware derives it per pixel).  Filter 4 samples
+ * the nearest mip level bilinearly, 6 blends the two
+ * bracketing levels, 2 stays on level 0.  Returns 0
+ * when the black key discards the texel (nearest
+ * level-0 texel decides, as retail alpha test). */
+static void sample_level(const Raster *r,
+                         const RenderImage *tex,
+                         double u, double v, double rgb[3])
 {
-    int tx = (int)(u * tex->w) % tex->w;
-    int ty = (int)((1 - v) * tex->h) % tex->h;
-    const unsigned char *t;
     int k;
-    if (tx < 0) tx += tex->w;
-    if (ty < 0) ty += tex->h;
-    t = tex->rgb + ((size_t)ty * tex->w + tx) * 3;
-    if (key_black && t[0] < 8 && t[1] < 8 && t[2] < 8)
-        return 0;
     if (r->filter_mode == 2 || r->filter_mode == 4 ||
         r->filter_mode == 6) {
         double fx = u * tex->w - 0.5;
@@ -684,9 +734,53 @@ static int sample_tex(const Raster *r, const RenderImage *tex,
                     rgb[k] += q[k] * wgt;
             }
     } else {
+        int tx = (int)(u * tex->w) % tex->w;
+        int ty = (int)((1 - v) * tex->h) % tex->h;
+        const unsigned char *t;
+        if (tx < 0) tx += tex->w;
+        if (ty < 0) ty += tex->h;
+        t = tex->rgb + ((size_t)ty * tex->w + tx) * 3;
         for (k = 0; k < 3; k++)
             rgb[k] = t[k];
     }
+}
+
+static int sample_tex(const Raster *r, const RenderImage *tex,
+                      double u, double v, double lod,
+                      int key_black, double rgb[3])
+{
+    int tx = (int)(u * tex->w) % tex->w;
+    int ty = (int)((1 - v) * tex->h) % tex->h;
+    const unsigned char *t;
+    if (tx < 0) tx += tex->w;
+    if (ty < 0) ty += tex->h;
+    t = tex->rgb + ((size_t)ty * tex->w + tx) * 3;
+    if (key_black && t[0] < 8 && t[1] < 8 && t[2] < 8)
+        return 0;
+    if ((r->filter_mode == 4 || r->filter_mode == 6) &&
+        tex->nmips > 0 && lod > 0) {
+        double cl = lod > tex->nmips ? tex->nmips : lod;
+        int lo = (int)floor(cl);
+        const RenderImage *a = lo == 0 ? tex
+                                       : &tex->mips[lo - 1];
+        if (r->filter_mode == 4 || lo >= tex->nmips) {
+            int lvl = (int)(cl + 0.5);
+            if (lvl > tex->nmips)
+                lvl = tex->nmips;
+            sample_level(r, lvl == 0 ? tex
+                                     : &tex->mips[lvl - 1],
+                         u, v, rgb);
+        } else {
+            double rgb2[3], f = cl - lo;
+            int k;
+            sample_level(r, a, u, v, rgb);
+            sample_level(r, &tex->mips[lo], u, v, rgb2);
+            for (k = 0; k < 3; k++)
+                rgb[k] += (rgb2[k] - rgb[k]) * f;
+        }
+        return 1;
+    }
+    sample_level(r, tex, u, v, rgb);
     return 1;
 }
 
@@ -854,7 +948,7 @@ static void draw_triangle(Raster *r, const RVertex in[3],
                         py >= r->out->h)
                         continue;
                     idx = py * r->out->w + px;
-                    if (z >= r->zbuf[idx])
+                    if (!r->depth_off && z >= r->zbuf[idx])
                         continue;
                     for (k = 0; k < 3; k++)
                         r->out->rgb[(size_t)idx * 3 + k] =
@@ -863,7 +957,8 @@ static void draw_triangle(Raster *r, const RVertex in[3],
                                     (tri[b]->light[k] -
                                      tri[a]->light[k]) * t,
                                 0, 255);
-                    r->zbuf[idx] = (float)z;
+                    if (!r->depth_off)
+                        r->zbuf[idx] = (float)z;
                     r->idbuf[idx] = id;
                 }
                 if (r->fill_mode == 1)
@@ -890,6 +985,52 @@ static void draw_triangle(Raster *r, const RVertex in[3],
         if (x1 >= r->out->w) x1 = r->out->w - 1;
         if (y1 >= r->out->h) y1 = r->out->h - 1;
         r->stats->triangles_drawn++;
+        /* Mip lod (batch 68): log2 of the largest uv
+         * footprint in texels per pixel, from the
+         * screen-space uv gradients of this triangle
+         * (per-triangle, ours; retail hardware is
+         * per-pixel). */
+        {
+            double lod = 0;
+            if (tex && tex->nmips > 0 &&
+                (r->filter_mode == 4 ||
+                 r->filter_mode == 6)) {
+                double dudx = ((tri[1]->uv[0] -
+                                tri[0]->uv[0]) *
+                                   (sy[2] - sy[0]) -
+                               (tri[2]->uv[0] -
+                                tri[0]->uv[0]) *
+                                   (sy[1] - sy[0])) / area;
+                double dudy = ((tri[2]->uv[0] -
+                                tri[0]->uv[0]) *
+                                   (sx[1] - sx[0]) -
+                               (tri[1]->uv[0] -
+                                tri[0]->uv[0]) *
+                                   (sx[2] - sx[0])) / area;
+                double dvdx = ((tri[1]->uv[1] -
+                                tri[0]->uv[1]) *
+                                   (sy[2] - sy[0]) -
+                               (tri[2]->uv[1] -
+                                tri[0]->uv[1]) *
+                                   (sy[1] - sy[0])) / area;
+                double dvdy = ((tri[2]->uv[1] -
+                                tri[0]->uv[1]) *
+                                   (sx[1] - sx[0]) -
+                               (tri[1]->uv[1] -
+                                tri[0]->uv[1]) *
+                                   (sx[2] - sx[0])) / area;
+                double rho = fabs(dudx) * tex->w;
+                if (fabs(dudy) * tex->w > rho)
+                    rho = fabs(dudy) * tex->w;
+                if (fabs(dvdx) * tex->h > rho)
+                    rho = fabs(dvdx) * tex->h;
+                if (fabs(dvdy) * tex->h > rho)
+                    rho = fabs(dvdy) * tex->h;
+                if (rho > 1)
+                    lod = log(rho) / log(2.0);
+            }
+            r->tri_lod = lod;
+        }
         for (y = y0; y <= y1; y++) {
             for (x = x0; x <= x1; x++) {
                 double px = x + 0.5, py = y + 0.5;
@@ -906,7 +1047,7 @@ static void draw_triangle(Raster *r, const RVertex in[3],
                     continue;
                 z = 1.0 / (w0 * iz[0] + w1 * iz[1] + w2 * iz[2]);
                 idx = y * r->out->w + x;
-                if (z >= r->zbuf[idx])
+                if (!r->depth_off && z >= r->zbuf[idx])
                     continue;
                 u = (w0 * tri[0]->uv[0] * iz[0] +
                      w1 * tri[1]->uv[0] * iz[1] +
@@ -923,8 +1064,8 @@ static void draw_triangle(Raster *r, const RVertex in[3],
                 pix = r->out->rgb + (size_t)idx * 3;
                 if (tex) {
                     double tcol[3];
-                    if (!sample_tex(r, tex, u, v, key_black,
-                                    tcol))
+                    if (!sample_tex(r, tex, u, v, r->tri_lod,
+                                    key_black, tcol))
                         continue;
                     /* Gain of 2 (MODULATE2X-style, inference):
                      * authored ambiance+direct sums below 255
@@ -958,7 +1099,8 @@ static void draw_triangle(Raster *r, const RVertex in[3],
                         continue;
                     for (k = 0; k < 3; k++)
                         pix[k] = (unsigned char)src_col[k];
-                    r->zbuf[idx] = (float)z;
+                    if (!r->depth_off)
+                        r->zbuf[idx] = (float)z;
                     r->idbuf[idx] = id;
                     continue;
                 }
@@ -975,7 +1117,24 @@ static void draw_triangle(Raster *r, const RVertex in[3],
                         if (ty < 0) ty += tex->h;
                         t = tex->rgb +
                             ((size_t)ty * tex->w + tx) * 3;
-                        a *= (t[0] + t[1] + t[2]) / 765.0;
+                        if (r->blend_tex_alpha == 2) {
+                            /* Retail alpha mode 1
+                             * (convert 0x0046f000 arm,
+                             * batch 50): alpha =
+                             * trunc(|rgb| * 0.8) clamp
+                             * 255; black texel -> 0.
+                             * RGB brightening in that
+                             * arm is device-caps
+                             * dependent, not applied. */
+                            double len = sqrt(
+                                (double)t[0] * t[0] +
+                                (double)t[1] * t[1] +
+                                (double)t[2] * t[2]);
+                            double ta = len * 0.8 / 255.0;
+                            a *= ta > 1 ? 1 : ta;
+                        } else
+                            a *= (t[0] + t[1] + t[2]) /
+                                 765.0;
                     }
                     unsigned char *dst = r->out->rgb +
                                          (size_t)idx * 3;
@@ -983,7 +1142,11 @@ static void draw_triangle(Raster *r, const RVertex in[3],
                         dst[k] = (unsigned char)clampd(
                             src_col[k] * a + dst[k] * (1 - a),
                             0, 255);
-                    if (id)
+                    /* Stats only: cloud (id 4) over sky
+                     * (id 0) counts as both (id 12). */
+                    if (id == 4 && !r->idbuf[idx])
+                        r->idbuf[idx] = 12;
+                    else if (id)
                         r->idbuf[idx] = id;
                     continue;
                 }
@@ -1000,7 +1163,8 @@ static void draw_triangle(Raster *r, const RVertex in[3],
                 }
                 for (k = 0; k < 3; k++)
                     pix[k] = (unsigned char)src_col[k];
-                r->zbuf[idx] = (float)z;
+                if (!r->depth_off)
+                    r->zbuf[idx] = (float)z;
                 r->idbuf[idx] = id;
             }
         }
@@ -1044,22 +1208,159 @@ static void sky_gradient(const RenderEnv *env, double sin_elev,
     }
 }
 
+/* Flat-sky backdrop mesh (batch 62): retail builds a
+ * 16-vertex / 14-face strip (builder 0x0040ece0, material
+ * 7) from a .data table at 0x004b1278 — 8 left/right row
+ * pairs (x, authored y, z): x +-140000 (rows 4-5
+ * +-200000), y -13000 x4, -6500, 0, 0, +1000, z -10000,
+ * 64312, 128624, 192936, 257248, 257248, 80000, 18000.
+ * The sky handler (0x0048a430) writes the 8 authored RGB
+ * stops into the row vertex colours; draw 0x0040eef0
+ * yaw-locks the mesh to the camera heading (basis from
+ * the horizontal forward), sets vertex y = table y -
+ * camera y, and submits with depth test/write off and
+ * fog off in the sky pass (far 258047).  So the gradient
+ * is an arc: stop 0 behind/above, brightest stop 4 at
+ * ~1.5 degrees elevation, last stop below the horizon.
+ * Render-space height offset is -table_y. */
+static const double sky_backdrop_rows[8][3] = {
+    { 140000, -13000, -10000 }, { 140000, -13000, 64312 },
+    { 140000, -13000, 128624 }, { 140000, -13000, 192936 },
+    { 200000,  -6500, 257248 }, { 200000,      0, 257248 },
+    { 140000,      0,  80000 }, { 140000,   1000,  18000 }
+};
+
 static void draw_sky_background(Raster *r, const RenderEnv *env,
                                 TexCache *cache)
 {
     int x, y, i;
-    const RenderImage *canopy = NULL;
-    /* Model sky (moon): no RGB stops, a canopy texture
-     * (starcanopy) on the sky object.  Drawn as the
-     * background; the retail sky object also carries earth/
-     * earthcloud/starcover objects created by the level
-     * loader, which are not modelled yet. */
-    if (env->nsky_rgb == 0 && env->sky_texture)
-        canopy = tex_get(cache, env->sky_texture);
+    if (env->sky_flat && env->nsky_rgb > 0) {
+        double fl = sqrt(r->fwd[0] * r->fwd[0] +
+                         r->fwd[2] * r->fwd[2]);
+        double fh[2] = { 0, 1 }, rh[2] = { 1, 0 };
+        RVertex v[16];
+        int row, side, tri;
+        if (fl > 1e-9) {
+            fh[0] = r->fwd[0] / fl;
+            fh[1] = r->fwd[2] / fl;
+            rh[0] = fh[1];
+            rh[1] = -fh[0];
+        }
+        for (row = 0; row < 8; row++) {
+            int stop = row < env->nsky_rgb
+                ? row : env->nsky_rgb - 1;
+            for (side = 0; side < 2; side++) {
+                double world[3];
+                double sx = side ? sky_backdrop_rows[row][0]
+                                 : -sky_backdrop_rows[row][0];
+                world[0] = r->cam[0] + rh[0] * sx +
+                           fh[0] * sky_backdrop_rows[row][2];
+                world[1] = r->cam[1] - sky_backdrop_rows[row][1];
+                world[2] = r->cam[2] + rh[1] * sx +
+                           fh[1] * sky_backdrop_rows[row][2];
+                to_view(r, world, v[row * 2 + side].view);
+                v[row * 2 + side].uv[0] = side;
+                v[row * 2 + side].uv[1] = row / 7.0;
+                for (i = 0; i < 3; i++)
+                    v[row * 2 + side].light[i] =
+                        env->sky_rgb[stop][i];
+            }
+        }
+        /* Clear black first: the strip does not cover
+         * straight up/down.  Retail viewport Clear
+         * (0x004233d0) takes no colour and no
+         * SetBackground call exists in the binary, so
+         * the background material is the default black
+         * (batch 63; replaces stop-0 inference). */
+        memset(r->out->rgb, 0,
+               (size_t)r->out->w * (size_t)r->out->h * 3);
+        r->fog_enabled = 0;
+        r->far_plane = 258047;
+        r->depth_off = 1;
+        r->cull_backface = 0;
+        for (tri = 0; tri < 7; tri++) {
+            RVertex tv[3];
+            int a = tri * 2;
+            tv[0] = v[a]; tv[1] = v[a + 1]; tv[2] = v[a + 2];
+            draw_triangle(r, tv, NULL, 0, 0);
+            tv[0] = v[a + 1]; tv[1] = v[a + 3]; tv[2] = v[a + 2];
+            draw_triangle(r, tv, NULL, 0, 0);
+        }
+        r->depth_off = 0;
+        r->fog_enabled = r->opt_fog;
+        r->far_plane = r->draw_distance;
+        return;
+    }
+    if (env->nsky_rgb == 0 && env->sky_texture) {
+        /* Model sky (batch 62): sky load 0x0042ce60 reads
+         * "radius wseg hseg u v" (moon 17000 12 12 8 5)
+         * and creates a hemisphere object (generator
+         * 0x004484f0 via 0x00420e50) textured with the
+         * canopy, positioned at the camera each frame
+         * (scene draw 0x0040fe40), fog off, depth off.
+         * u/v step roles are inference.  Below-horizon
+         * pixels keep the black clear (batch 63). */
+        const RenderImage *canopy =
+            tex_get(cache, env->sky_texture);
+        int wseg = env->has_sky_model && env->sky_model[1] > 2
+            ? (int)env->sky_model[1] : 12;
+        int hseg = env->has_sky_model && env->sky_model[2] > 1
+            ? (int)env->sky_model[2] : 12;
+        double radius = env->has_sky_model &&
+                        env->sky_model[0] > 0
+            ? env->sky_model[0] : 17000;
+        int vcap = (wseg + 1) * hseg + 2;
+        int icap = wseg * hseg * 6 + 6;
+        RenderMeshVert *mv = malloc((size_t)vcap * sizeof *mv);
+        unsigned short *idx =
+            malloc((size_t)icap * sizeof *idx);
+        memset(r->out->rgb, 0,
+               (size_t)r->out->w * (size_t)r->out->h * 3);
+        if (canopy && mv && idx) {
+            int nv, ntris = 0, vi, fi;
+            RVertex *verts =
+                malloc((size_t)vcap * sizeof *verts);
+            nv = render_hemisphere(
+                wseg, hseg, (float)radius,
+                env->has_sky_model ? (float)env->sky_model[3]
+                                   : 1.0f,
+                env->has_sky_model ? (float)env->sky_model[4]
+                                   : 1.0f,
+                mv, idx, &ntris);
+            if (verts) {
+                for (vi = 0; vi < nv; vi++) {
+                    double world[3];
+                    world[0] = r->cam[0] + mv[vi].pos[0];
+                    world[1] = r->cam[1] - mv[vi].pos[1];
+                    world[2] = r->cam[2] + mv[vi].pos[2];
+                    to_view(r, world, verts[vi].view);
+                    verts[vi].uv[0] = mv[vi].uv[0];
+                    verts[vi].uv[1] = mv[vi].uv[1];
+                    verts[vi].light[0] = verts[vi].light[1] =
+                        verts[vi].light[2] = 128;
+                }
+                r->fog_enabled = 0;
+                r->far_plane = 258047;
+                r->depth_off = 1;
+                r->cull_backface = 0;
+                for (fi = 0; fi < ntris; fi++) {
+                    RVertex tv[3];
+                    tv[0] = verts[idx[fi * 3]];
+                    tv[1] = verts[idx[fi * 3 + 1]];
+                    tv[2] = verts[idx[fi * 3 + 2]];
+                    draw_triangle(r, tv, canopy, 0, 0);
+                }
+                r->depth_off = 0;
+                r->fog_enabled = r->opt_fog;
+                r->far_plane = r->draw_distance;
+                free(verts);
+            }
+        }
+        free(mv);
+        free(idx);
+        return;
+    }
     for (y = 0; y < r->out->h; y++) {
-        /* Ray direction for this row (centre column):
-         * forward + up * ((h/2 - y) / focal), normalised for
-         * the elevation sine. */
         double k = (r->out->h * 0.5 - (y + 0.5)) / r->focal;
         double dy = r->fwd[1] + r->upv[1] * k;
         double len = sqrt(1.0 + k * k);
@@ -1068,37 +1369,32 @@ static void draw_sky_background(Raster *r, const RenderEnv *env,
         for (x = 0; x < r->out->w; x++) {
             unsigned char *pix =
                 r->out->rgb + ((size_t)y * r->out->w + x) * 3;
-            if (canopy) {
-                int tx = x * canopy->w / r->out->w;
-                int ty = y * canopy->h / r->out->h;
-                const unsigned char *t = canopy->rgb +
-                    ((size_t)ty * canopy->w + tx) * 3;
-                for (i = 0; i < 3; i++)
-                    pix[i] = t[i];
-            } else {
-                for (i = 0; i < 3; i++)
-                    pix[i] = (unsigned char)clampd(rgb[i], 0, 255);
-            }
+            for (i = 0; i < 3; i++)
+                pix[i] = (unsigned char)clampd(rgb[i], 0, 255);
         }
     }
 }
 
-/* Flat-sky cloud layer: a textured plane at the authored
- * cloud level (negative-up, so render height is its
- * negation), centred on the camera.  Retail builds a flat
- * sky mesh (0x00420f10, 11 segments) textured with the cloud
- * PPM and gradient vertex colours, drawn in the sky pass
- * with fog off (0x0040fe40 / 0x0040eef0).  Texture repeat
- * scale and tint are inference: repeat every 20000 world
- * units, tinted by the horizon gradient stop, black-keyed
- * like the other transparent textures. */
+/* Flat-sky cloud layer (batch 62): the sky object is a
+ * plane grid (generator 0x00447e30 via 0x00420f10:
+ * n=11, step 40000, uv scale 0.5, so uv = pos/80000 and
+ * the texture repeats every 80000 units) at the authored
+ * cloud level, origin snapped to the 80000 grid
+ * (pos - ((pos+80000) mod 80000), scene draw 0x0040fe40),
+ * drawn late — after objects/sprites/flare — with alpha
+ * blending, depth test on, far 150000.  Vertex colour is
+ * grey with alpha 0x40 below the layer (grey transitions
+ * 0 -> 64 over a sky change, batch 63) and 0x30 above
+ * it; texture alpha mode 1 = |rgb| * 0.8 (batch 63).
+ * Blend is SRCALPHA/INVSRCALPHA (states 0x13=5, 0x14=6,
+ * 0x1b=1 in the alpha preset 0x00413e40). */
 static void draw_cloud_plane(Raster *r, const RenderEnv *env,
                              TexCache *cache)
 {
     const RenderImage *tex;
-    double height, extent = 60000, tint[3];
-    int corner, tri;
-    RVertex v[4];
+    double height, grey, alpha;
+    double origin[2];
+    int gx, gz, corner;
     if (!env->sky_flat || !env->sky_texture ||
         !env->has_cloud_level)
         return;
@@ -1106,43 +1402,109 @@ static void draw_cloud_plane(Raster *r, const RenderEnv *env,
     if (!tex)
         return;
     height = -env->cloud_level;
-    sky_gradient(env, 0.15, tint);
-    for (corner = 0; corner < 4; corner++) {
-        double world[3];
-        world[0] = r->cam[0] + ((corner & 1) ? extent : -extent);
-        world[1] = height;
-        world[2] = r->cam[2] + ((corner >> 1) ? extent : -extent);
-        to_view(r, world, v[corner].view);
-        v[corner].uv[0] = world[0] / 20000.0;
-        v[corner].uv[1] = world[2] / 20000.0;
-        /* draw_triangle modulates texel * light / 128; the
-         * sky pass is a plain D3D modulate (texel * vertex
-         * colour / 255), so light = tint * 128 / 255. */
-        v[corner].light[0] = tint[0] * 128.0 / 255.0;
-        v[corner].light[1] = tint[1] * 128.0 / 255.0;
-        v[corner].light[2] = tint[2] * 128.0 / 255.0;
+    if (r->cam[1] < height) {
+        grey = env->has_cloud_grey
+            ? clampd(env->cloud_grey, 0, 255) : 64;
+        alpha = 0x40 / 255.0;
+    } else {
+        grey = 0x30;
+        alpha = 0x30 / 255.0;
     }
-    r->fog_enabled = 0;
-    r->far_plane = 258047; /* sky pass far (0x0040fe40) */
-    for (tri = 0; tri < 2; tri++) {
-        RVertex tv[3];
-        tv[0] = v[0];
-        tv[1] = v[tri ? 3 : 1];
-        tv[2] = v[tri ? 2 : 3];
-        draw_triangle(r, tv, tex, 1, 4);
-    }
-    r->fog_enabled = r->opt_fog;
+    origin[0] = r->cam[0] -
+        (double)(((long long)(r->cam[0] + 80000) % 80000 +
+                  80000) % 80000);
+    origin[1] = r->cam[2] -
+        (double)(((long long)(r->cam[2] + 80000) % 80000 +
+                  80000) % 80000);
+    r->far_plane = 150000;
+    r->cull_backface = 0;
+    r->blend_mode = 1;
+    r->blend_alpha = alpha;
+    r->blend_tex_alpha = 2;
+    for (gz = 0; gz < 10; gz++)
+        for (gx = 0; gx < 10; gx++) {
+            RVertex v[4];
+            int tri;
+            for (corner = 0; corner < 4; corner++) {
+                double world[3];
+                world[0] = origin[0] +
+                    (gx + (corner & 1) - 5) * 40000.0;
+                world[1] = height;
+                world[2] = origin[1] +
+                    (gz + (corner >> 1) - 5) * 40000.0;
+                to_view(r, world, v[corner].view);
+                v[corner].uv[0] = world[0] / 80000.0;
+                v[corner].uv[1] = world[2] / 80000.0;
+                v[corner].light[0] = v[corner].light[1] =
+                    v[corner].light[2] = grey * 128.0 / 255.0;
+            }
+            for (tri = 0; tri < 2; tri++) {
+                RVertex tv[3];
+                tv[0] = v[0];
+                tv[1] = v[tri ? 3 : 1];
+                tv[2] = v[tri ? 2 : 3];
+                draw_triangle(r, tv, tex, 0, 4);
+            }
+        }
+    r->blend_mode = 0;
+    r->blend_alpha = 1;
+    r->blend_tex_alpha = 0;
     r->far_plane = r->draw_distance;
+}
+
+int render_cloud_overlay_value(double cam_x, double cam_z,
+                               double dist)
+{
+    /* x87 fistp rounding (round-to-nearest-even) via
+     * nearbyint under the default rounding mode. */
+    long t = (long)nearbyint(
+        (fabs(cam_x) + fabs(cam_z)) * 0.005) & 0x1f;
+    int base;
+    if (t > 15)
+        t = 32 - t;
+    base = (int)((600.0 - dist) * 140.0 * (1.0 / 600.0));
+    return base + (int)t;
+}
+
+/* Near-cloud white overlay (batch 63, scene draw
+ * 0x0040fe40 after the cloud plane): flat sky with a
+ * negative cloud level and the camera within 500 units
+ * of the layer queues a full-screen quad coloured
+ * v|v<<8|v<<16|v<<24 (grey = alpha = v), alpha-blended
+ * SRCALPHA/INVSRCALPHA.  Split-screen x-range arm
+ * unmodelled (no split-screen renderer). */
+static void draw_cloud_overlay(Raster *r, const RenderEnv *env)
+{
+    double dist, a;
+    int v, px;
+    if (!env->sky_flat || !env->has_cloud_level ||
+        env->cloud_level >= 0)
+        return;
+    dist = fabs(r->cam[1] + env->cloud_level);
+    if (dist >= 500)
+        return;
+    v = render_cloud_overlay_value(r->cam[0], r->cam[2],
+                                   dist);
+    a = v / 255.0;
+    for (px = 0; px < r->out->w * r->out->h; px++) {
+        unsigned char *pix = r->out->rgb + (size_t)px * 3;
+        int k;
+        for (k = 0; k < 3; k++)
+            pix[k] = (unsigned char)clampd(
+                v * a + pix[k] * (1 - a), 0, 255);
+    }
 }
 
 /* Sun/moon image: retail places the sprite centre at
  * camera + normalised(light-from) * 19400 in the sky pass
- * (0x0040fe40, constant 19400) and draws it as a camera-
- * facing quad of authored size (sprite draw 0x004170c0),
- * fog off, transparent black key, tinted by the authored
- * color.  Half-extent here is sun_size world units at that
- * distance (Africa size 1800 => ~47 px half-width at focal
- * 512); the exact retail size mapping is inference. */
+ * (0x0040fe40, constant 19400 at 0x004ab350) and draws it
+ * as a camera-facing quad (sprite draw 0x004170c0), fog
+ * off, transparent black key, tinted by the authored
+ * color.  Batch 62: sprite half-extent in pixels is
+ * size * (512 / view z) — the projection scale from
+ * 0x00412b00 — gated on 0 < z < 20000 and half > 2 px;
+ * a world half-extent of sun_size at 19400 is the same
+ * mapping (Africa size 1800 => ~47 px half-width). */
 static void draw_sun(Raster *r, const RenderEnv *env,
                      TexCache *cache)
 {
@@ -1162,6 +1524,14 @@ static void draw_sun(Raster *r, const RenderEnv *env,
         return;
     for (i = 0; i < 3; i++)
         centre[i] = r->cam[i] + r->light_dir[i] / llen * 19400.0;
+    {
+        double cview[3];
+        to_view(r, centre, cview);
+        if (!(cview[2] > 0 && cview[2] < 20000))
+            return;
+        if (env->sun_size * 512.0 / cview[2] <= 2)
+            return;
+    }
     half = env->sun_size;
     for (corner = 0; corner < 4; corner++) {
         double world[3];
@@ -1403,6 +1773,98 @@ static void draw_billboard(Raster *r, const RenderImage *tex,
                            double uw, double vh,
                            unsigned colour, int blend,
                            double rot, unsigned char id);
+
+/* Polyline beam quad (batch 69): draw-list class
+ * 0xc000 (handler 0x00406580) submits through beam
+ * 0x0041a4b0 from scene draw 0x0040fe40.  Retail beam:
+ * endpoints pos +- axis * def[3] (axis = object basis
+ * row at +0x30, def = type extra record), minimum
+ * projected length 0.6 * def[2] * rhw, half-width
+ * def[2] * rhw at each end, alpha-blend preset.
+ * Record mapping: def[3] is the third authored number;
+ * def[2] is a record slot the handler never writes, so
+ * the first authored number is taken as width
+ * (inference).  Not in shipped data. */
+static void draw_polyline(Raster *r, TexCache *cache,
+                          const VmType *type,
+                          const double pos[3],
+                          const double forward[3])
+{
+    const RenderImage *tex = type->texture
+        ? tex_get(cache, type->texture) : NULL;
+    double half = type->polyline_point[2];
+    double width = type->polyline_point[0];
+    double scr[2][3];
+    RVertex quad[4];
+    int c, k;
+    if (half == 0)
+        half = 100;
+    if (width == 0)
+        width = 10;
+    for (c = 0; c < 2; c++) {
+        double world[3], render[3], view[3];
+        double s = c ? half : -half;
+        for (k = 0; k < 3; k++)
+            world[k] = pos[k] + forward[k] * s;
+        render[0] = world[0];
+        render[1] = -world[1];
+        render[2] = world[2];
+        to_view(r, render, view);
+        if (view[2] < r->near_plane)
+            return; /* retail near clip flag 0x10 arm */
+        scr[c][0] = r->out->w * 0.5 +
+                    view[0] / view[2] * r->focal;
+        scr[c][1] = r->out->h * 0.5 -
+                    view[1] / view[2] * r->focal;
+        scr[c][2] = view[2];
+    }
+    {
+        float axis[4];
+        render_beam_axis((float)scr[0][0], (float)scr[0][1],
+                         (float)scr[1][0], (float)scr[1][1],
+                         (float)width,
+                         (float)(1.0 / scr[0][2]), axis);
+        scr[0][0] = axis[0];
+        scr[0][1] = axis[1];
+        scr[1][0] = axis[2];
+        scr[1][1] = axis[3];
+    }
+    r->blend_mode = 1;
+    r->blend_alpha = 0.5;
+    for (c = 0; c < 2; c++) {
+        int other = c ? 0 : 1;
+        float off[2];
+        unsigned col = type->polyline_colour[c];
+        render_ribbon_offset(
+            (float)(scr[other][0] - scr[c][0]),
+            (float)(scr[other][1] - scr[c][1]),
+            (float)width, (float)(1.0 / scr[c][2]), off);
+        for (k = 0; k < 2; k++) {
+            RVertex *v = &quad[c * 2 + k];
+            double sx = scr[c][0] + (k ? off[0] : -off[0]);
+            double sy = scr[c][1] + (k ? off[1] : -off[1]);
+            v->view[0] = (sx - r->out->w * 0.5) *
+                         scr[c][2] / r->focal;
+            v->view[1] = -(sy - r->out->h * 0.5) *
+                         scr[c][2] / r->focal;
+            v->view[2] = scr[c][2];
+            v->uv[0] = c;
+            v->uv[1] = k;
+            v->light[0] = (col >> 16) & 0xff;
+            v->light[1] = (col >> 8) & 0xff;
+            v->light[2] = col & 0xff;
+        }
+    }
+    {
+        RVertex tv[3];
+        tv[0] = quad[0]; tv[1] = quad[1]; tv[2] = quad[3];
+        draw_triangle(r, tv, tex, 1, 3);
+        tv[0] = quad[0]; tv[1] = quad[3]; tv[2] = quad[2];
+        draw_triangle(r, tv, tex, 1, 3);
+    }
+    r->blend_mode = 0;
+    r->blend_alpha = 1;
+}
 
 static void draw_type_model(Raster *r, TexCache *cache,
                             Vm *vm, const VmObject *owner,
@@ -1755,6 +2217,8 @@ static void draw_type_model(Raster *r, TexCache *cache,
         }
     }
 draw_children:
+    if (type->has_polyline)
+        draw_polyline(r, cache, type, pos, forward);
     if (type->has_sprite && type->texture) {
         /* Sprite node: billboard at the node transform
          * (nav lights / engine glow, batch 14). */
@@ -3275,7 +3739,8 @@ static void draw_radar(Raster *r, Vm *vm, TexCache *tex)
 {
     const RenderImage *pag1 =
         tex_get(tex, "hud/HUDPAG1.ppm");
-    VmObject *hero = vm_local_hero(vm);
+    VmObject *hero = r->hud_hero
+        ? (VmObject *)r->hud_hero : vm_local_hero(vm);
     double w = r->out->w, h = r->out->h;
     double xs = w / 640.0, ys = h / 480.0;
     double cx = w * 0.5, cy = h - 65.0 * ys;
@@ -3738,9 +4203,11 @@ static void draw_hud(Raster *r, Vm *vm, TexCache *tex)
      * (wrap arm at 150<y<240).  Split-screen base is
      * 241 for the second player (unmodelled). */
     {
-        VmObject *hero = vm_local_hero(vm);
+        VmObject *hero = r->hud_hero
+            ? (VmObject *)r->hud_hero : vm_local_hero(vm);
         double frac = 1;
-        int row = 6;
+        int base = r->hud_base;
+        int row = base + 6;
         const RenderImage *atlas =
             tex_get(tex, "menu/n_font.ppm");
         const RenderImage *pag2 =
@@ -3754,24 +4221,29 @@ static void draw_hud(Raster *r, Vm *vm, TexCache *tex)
         if (frac < 0) frac = 0;
         if (frac > 1) frac = 1;
 
-        /* Counters, left column x=8 (0x004179f0). */
-        snprintf(buf, sizeof buf, "%ld", pr->score);
+        /* Counters, left column x=8 (0x004179f0).
+         * Batch 67: split halves show their own player
+         * score (P1 also carries bonuspoints). */
+        snprintf(buf, sizeof buf, "%ld",
+                 hero && hero->hero == 2
+                     ? pr->player_score[1]
+                     : pr->score + pr->player_score[0]);
         hud_text_bank(r, atlas, font, 0x200, 8, row, buf, (int)strlen(buf),
                  16, 192, 16); /* HUD green 0x8010c010 */
-        row = 14;
+        row = base + 14;
         /* Shield percent (0x0045e360): red below 10%. */
         snprintf(buf, sizeof buf, "%d%%", (int)(frac * 100));
         hud_text_bank(r, atlas, font, 0x200, 8, row, buf, (int)strlen(buf),
                  frac < 0.1 ? 255 : 0, frac < 0.1 ? 0 : 255,
                  0);
-        row = 36; /* phase row; y=28 is a string row
+        row = base + 36; /* phase row; y=28 is a string row
                      whose source is unread */
         if (pr->phase_count > 0) {
             snprintf(buf, sizeof buf, "%ld/10",
                      pr->phase_count);
             hud_text_bank(r, atlas, font, 0x200, 8, row, buf, (int)strlen(buf),
                      0, 255, 0);
-            row = 52;
+            row = base + 52;
         }
         /* Mission timer (0x0043fff0): count/22, red
          * under 220. */
@@ -3782,10 +4254,31 @@ static void draw_hud(Raster *r, Vm *vm, TexCache *tex)
                      red ? 255 : 0, red ? 0 : 255, 0);
         }
         /* Multiplayer standings "%s: %d", leader in
-         * 0x80909090 grey (0x004179f0). */
-        if (pr->nstandings > 1) {
+         * 0x80909090 grey (0x004179f0).  Split-screen
+         * (batch 67) synthesises PLAYER 1/2 rows from
+         * per-player kill score when no net roster. */
+        if (vm->split_screen && pr->nstandings <= 1) {
+            int i, leader =
+                pr->player_score[1] > pr->player_score[0];
+            row = base + 86;
+            for (i = 0; i < 2; i++) {
+                snprintf(buf, sizeof buf, "PLAYER %d: %ld",
+                         i + 1, pr->player_score[i]);
+                if (i == leader &&
+                    pr->player_score[leader] > 0)
+                    hud_text_bank(r, atlas, font, 0x200, 8,
+                                  row, buf,
+                                  (int)strlen(buf),
+                                  144, 144, 144);
+                else
+                    hud_text_bank(r, atlas, font, 0x200, 8,
+                                  row, buf,
+                                  (int)strlen(buf), 0, 255, 0);
+                row += 8;
+            }
+        } else if (pr->nstandings > 1) {
             int i, leader = 0;
-            row = 86; /* standings base (0x004ab5e0) */
+            row = base + 86; /* standings base (0x004ab5e0) */
             for (i = 1; i < pr->nstandings; i++)
                 if (pr->standings_score[i] >
                     pr->standings_score[leader])
@@ -3813,10 +4306,15 @@ static void draw_hud(Raster *r, Vm *vm, TexCache *tex)
             hud_text_bank(r, atlas, font, 0x200, 540 * w / 640, h - 46, buf,
                      (int)strlen(buf), 16, 192, 16);
         }
-        if (vm->lives > 0) {
-            snprintf(buf, sizeof buf, "x %ld", vm->lives);
-            hud_text_bank(r, atlas, font, 0x200, 500 * w / 640, 16, buf,
+        {
+            long lives = hero && hero->hero == 2
+                ? vm->lives2 : vm->lives;
+            if (lives > 0) {
+            snprintf(buf, sizeof buf, "x %ld", lives);
+            hud_text_bank(r, atlas, font, 0x200, 500 * w / 640,
+                          base + 16, buf,
                      (int)strlen(buf), 16, 192, 16);
+            }
         }
 
         /* Instrument quads (0x00418090).  Corner brackets
@@ -3904,11 +4402,11 @@ static void draw_hud(Raster *r, Vm *vm, TexCache *tex)
         if (!pr->map_on)
             draw_radar(r, vm, tex);
     }
-    if (pr->objective && vm_local_hero(vm)) {
+    if (pr->objective && (r->hud_hero ? (VmObject *)r->hud_hero : vm_local_hero(vm))) {
         double dx = pr->objective->pos[0] -
-                    vm_local_hero(vm)->pos[0];
+                    (r->hud_hero ? (VmObject *)r->hud_hero : vm_local_hero(vm))->pos[0];
         double dz = pr->objective->pos[2] -
-                    vm_local_hero(vm)->pos[2];
+                    (r->hud_hero ? (VmObject *)r->hud_hero : vm_local_hero(vm))->pos[2];
         double dist = sqrt(dx * dx + dz * dz);
         const char *local = vm_local_name(
             vm, pr->objective->type
@@ -3946,7 +4444,7 @@ static void draw_hud(Raster *r, Vm *vm, TexCache *tex)
      * camera distance along the target direction. */
     if (pr->objective)
         hud_arrow(r, pr->objective->pos, 0, 170, 0);
-    else if (vm_local_hero(vm)) {
+    else if ((r->hud_hero ? (VmObject *)r->hud_hero : vm_local_hero(vm))) {
         VmObject *o, *nearest = NULL;
         double best = 1e30;
         for (o = vm->objects; o; o = o->next) {
@@ -3954,8 +4452,8 @@ static void draw_hud(Raster *r, Vm *vm, TexCache *tex)
             if (o->destroyed || !o->type || !o->type->group ||
                 strcmp(o->type->group, "aliens") != 0)
                 continue;
-            dx = o->pos[0] - vm_local_hero(vm)->pos[0];
-            dz = o->pos[2] - vm_local_hero(vm)->pos[2];
+            dx = o->pos[0] - (r->hud_hero ? (VmObject *)r->hud_hero : vm_local_hero(vm))->pos[0];
+            dz = o->pos[2] - (r->hud_hero ? (VmObject *)r->hud_hero : vm_local_hero(vm))->pos[2];
             d = dx * dx + dz * dz;
             if (d < best) {
                 best = d;
@@ -4007,6 +4505,10 @@ int render_scene(Vm *vm, const char *app_root,
                 eff.direct_from[i] = vm->env.direct_from[i];
             }
     }
+    if (vm->env.has_cloud_grey) {
+        eff.cloud_grey = vm->env.cloud_grey;
+        eff.has_cloud_grey = 1;
+    }
     if (vm->env.has_sky) {
         if (vm->env.sky_flat && vm->env.nsky_rgb > 0) {
             int k;
@@ -4034,7 +4536,7 @@ int render_scene(Vm *vm, const char *app_root,
      * (0x00412b00), fog 13000..22000 (0x004401d0 level-load
      * defaults; authored bounds override), near depth 1,
      * world far 20500 (0x0040fe40). */
-    RenderSettings def = { 512, 0, 13000, 22000, 1, 20500, 0, 0, 0, 0, 0, { 0, 0, 0 }, NULL, 0, 0, 0, 0, 0, 0 };
+    RenderSettings def = { 512, 0, 13000, 22000, 1, 20500, 0, 0, 0, 0, 0, { 0, 0, 0 }, NULL, 0, 0, 0, 0, 0, 0, NULL, 0 };
     if (!settings)
         settings = &def;
     memset(stats, 0, sizeof *stats);
@@ -4099,6 +4601,8 @@ int render_scene(Vm *vm, const char *app_root,
     r.filter_mode = settings->filter_mode
                         ? settings->filter_mode : 2;
     r.alpha_stipple = settings->alpha_stipple;
+    r.hud_hero = settings->hud_hero; /* batch 66 */
+    r.hud_base = settings->hud_base;
     r.fog_near = env->has_fog_bounds ? env->fog_near
                                      : settings->fog_near;
     r.fog_far = env->has_fog_bounds ? env->fog_far
@@ -4205,6 +4709,7 @@ int render_scene(Vm *vm, const char *app_root,
 
     memset(&cache, 0, sizeof cache);
     cache.stats = stats;
+    cache.mip = r.filter_mode == 4 || r.filter_mode == 6;
     {
         char root[1024];
         snprintf(root, sizeof root, "%s/ppm", app_root);
@@ -4236,7 +4741,6 @@ int render_scene(Vm *vm, const char *app_root,
      * objects, with the world far plane. */
     if (r.opt_sky) {
         draw_sky_background(&r, env, &cache);
-        draw_cloud_plane(&r, env, &cache);
         draw_sun(&r, env, &cache);
     } else {
         /* Sky off (video page): plain fog-colour clear. */
@@ -4259,6 +4763,12 @@ int render_scene(Vm *vm, const char *app_root,
     draw_effects(&r, vm, &cache);
     if (r.opt_lensflare)
         draw_lensflare(&r, env, &cache);
+    /* Cloud layer late (batch 62, scene draw 0x0040fe40):
+     * after objects/sprites/flare, alpha over the world. */
+    if (r.opt_sky) {
+        draw_cloud_plane(&r, env, &cache);
+        draw_cloud_overlay(&r, env);
+    }
     draw_markers(&r, vm, &cache);
     draw_hud(&r, vm, &cache);
     if (vm->present.fade_alpha > 0) {
@@ -4311,6 +4821,8 @@ int render_scene(Vm *vm, const char *app_root,
         case 9: stats->sprite_pixels++; break;
         case 10: stats->lensflare_pixels++; break;
         case 11: stats->shadow_pixels++; break;
+        case 12: stats->sky_pixels++;
+                 stats->cloud_pixels++; break;
         default: stats->sky_pixels++; break;
         }
     }
@@ -4318,6 +4830,79 @@ int render_scene(Vm *vm, const char *app_root,
     free(r.zbuf);
     free(r.idbuf);
     return 1;
+}
+
+/* Split-screen frame (batch 66): two half-height
+ * viewports, player 1 top / player 2 bottom.  Retail
+ * evidence: split toggle DAT_0054bd6c with player count
+ * DAT_0054bd68 = 2 and multiplayer DAT_0054bd70 = 1;
+ * HUD counters 0x004179f0 base 241 for the second
+ * player (full frame), i.e. 241 - h/2 inside the bottom
+ * half at 640x480; camera user 0/user 1 cockpit lines
+ * in asc/multi mdl files (user 1 commented in shipped
+ * data).  Viewport split/divider row are inference. */
+int render_scene_split(Vm *vm, const char *app_root,
+                       const RenderEnv *env,
+                       const double cam1_pos[3],
+                       const double cam1_forward[3],
+                       const double cam1_up[3],
+                       const VmObject *hide1,
+                       const double cam2_pos[3],
+                       const double cam2_forward[3],
+                       const double cam2_up[3],
+                       const VmObject *hide2,
+                       const RenderSettings *settings,
+                       RenderImage *out, RenderStats *stats)
+{
+    RenderImage half;
+    RenderSettings s1, s2;
+    RenderStats st;
+    int hh = out->h / 2, ok;
+    long *acc = (long *)stats;
+    long *add = (long *)&st;
+    size_t k, nfields = sizeof(RenderStats) / sizeof(long);
+    if (hh < 8 || out->w < 8)
+        return 0;
+    memset(stats, 0, sizeof *stats);
+    if (settings) {
+        s1 = *settings;
+        s2 = *settings;
+    } else {
+        memset(&s1, 0, sizeof s1);
+        memset(&s2, 0, sizeof s2);
+    }
+    s1.hud_hero = vm->hero;
+    s1.hud_base = 0;
+    s2.hud_hero = vm->hero2;
+    s2.hud_base = 241 - hh; /* retail base 241 full-frame */
+    if (s2.hud_base < 0)
+        s2.hud_base = 0;
+    memset(&half, 0, sizeof half);
+    if (!render_image_alloc(&half, out->w, hh))
+        return 0;
+    ok = render_scene(vm, app_root, env, cam1_pos,
+                      cam1_forward, cam1_up, hide1, &s1,
+                      &half, &st);
+    if (ok) {
+        memcpy(out->rgb, half.rgb,
+               (size_t)out->w * (size_t)hh * 3);
+        for (k = 0; k < nfields; k++)
+            acc[k] += add[k];
+        ok = render_scene(vm, app_root, env, cam2_pos,
+                          cam2_forward, cam2_up, hide2,
+                          &s2, &half, &st);
+    }
+    if (ok) {
+        memcpy(out->rgb + (size_t)out->w * (size_t)hh * 3,
+               half.rgb, (size_t)out->w * (size_t)hh * 3);
+        for (k = 0; k < nfields; k++)
+            acc[k] += add[k];
+        /* Divider row between the halves (inference). */
+        memset(out->rgb + (size_t)out->w * (size_t)hh * 3,
+               0, (size_t)out->w * 3);
+    }
+    render_image_free(&half);
+    return ok;
 }
 
 /* ------------------------------------------------------------------ */
@@ -6043,6 +6628,75 @@ int render_glyph_emit(RenderTextCursor *c, const RenderGlyphCell *cells,
 }
 
 
+/* Accented characters (batch 69): glyph-table entries
+ * >= 129 carry page = base letter and kern = accent id
+ * 1..7 (table +0x18/+0x1a); emit 0x00415dc0 draws the
+ * base glyph plus the accent glyph centred above it
+ * (y - accent height).  Accent cells are table entries
+ * 1..7 in each bank.  Returns accent id or 0. */
+static int font_accent(int ch, int *base)
+{
+    static const struct { unsigned char ch, base, acc; }
+    map[] = {
+        {129,'U',1},{130,'E',3},{131,'A',2},{132,'A',1},
+        {133,'A',4},{134,'A',6},{136,'E',2},{137,'E',1},
+        {138,'E',4},{139,'I',7},{140,'I',2},{141,'I',4},
+        {142,'A',1},{143,'A',6},{144,'E',3},{147,'O',2},
+        {148,'O',1},{149,'O',4},{150,'U',2},{151,'U',4},
+        {152,'Y',1},{153,'O',1},{154,'U',1},{160,'A',3},
+        {162,'O',3},{163,'U',3},{164,'N',5},{165,'N',5},
+        {192,'A',4},{193,'A',3},{194,'A',2},{195,'A',5},
+        {196,'A',1},{197,'A',6},{200,'E',4},{201,'E',3},
+        {202,'E',2},{203,'E',1},{204,'I',4},{205,'I',3},
+        {206,'I',2},{207,'I',1},{209,'N',5},{210,'O',4},
+        {211,'O',3},{212,'O',2},{213,'O',5},{214,'O',1},
+        {217,'U',4},{218,'U',3},{219,'U',2},{220,'U',1},
+        {221,'Y',3},{222,'I',4},{224,'A',4},{225,'A',3},
+        {226,'A',2},{227,'A',5},{228,'A',1},{229,'A',6},
+        {232,'E',4},{233,'E',3},{234,'E',2},{235,'E',1},
+        {236,'I',4},{237,'I',3},{238,'I',2},{239,'I',1},
+        {241,'N',5},{242,'O',4},{243,'O',3},{244,'O',2},
+        {245,'O',5},{246,'O',1},{249,'U',4},{250,'U',3},
+        {251,'U',2},{252,'U',1},{253,'Y',3},{254,'I',4},
+        {255,'Y',1}
+    };
+    size_t i;
+    for (i = 0; i < sizeof map / sizeof map[0]; i++)
+        if (map[i].ch == ch) {
+            *base = map[i].base;
+            return map[i].acc;
+        }
+    return 0;
+}
+
+static int font_accent_glyph(int bank, int acc,
+                             RenderFontGlyph *out)
+{
+    /* u, v, uw, vh shared across banks; w/h per bank. */
+    static const short uv[7][4] = {
+        {34,160,30,8},{66,160,30,12},{100,160,30,10},
+        {132,160,30,10},{166,160,30,10},{196,160,30,14},
+        {232,160,18,8}
+    };
+    static const unsigned char wh[3][7][2] = {
+        {{31,9},{31,13},{31,11},{31,11},{31,10},{31,16},
+         {19,9}},
+        {{15,4},{15,6},{15,5},{15,5},{15,5},{15,8},{9,4}},
+        {{7,2},{7,3},{7,2},{7,2},{7,2},{7,4},{4,2}}
+    };
+    int bi = bank == 0x100 ? 1 : bank == 0x200 ? 2 : 0;
+    if (acc < 1 || acc > 7 || !out)
+        return 0;
+    memset(out, 0, sizeof *out);
+    out->u = uv[acc - 1][0];
+    out->v = uv[acc - 1][1];
+    out->uw = uv[acc - 1][2];
+    out->vh = uv[acc - 1][3];
+    out->w = wh[bi][acc - 1][0];
+    out->h = wh[bi][acc - 1][1];
+    return 1;
+}
+
 /* Font atlas metrics (batch 61): glyph table 0x004ba818
  * read from the retail .data (never executed); UV rects
  * below are the table's u0/v0/u1/v1 in 256-sheet pixels
@@ -6085,6 +6739,12 @@ int render_font_glyph(int bank, int ch, RenderFontGlyph *out)
     if (!out)
         return 0;
     memset(out, 0, sizeof *out);
+    if (ch >= 129) { /* accented: base letter metrics;
+                      * accent drawn by render_font_draw */
+        int base;
+        if (font_accent(ch, &base))
+            ch = base;
+    }
     if (ch >= 'a' && ch <= 'z')
         ch = ch - 'a' + 'A'; /* table duplicates uppercase */
     out->w = full_w[bi];
@@ -6162,6 +6822,38 @@ int render_font_text_width(int bank, const char *s, int n)
     return w;
 }
 
+static void font_draw_glyph(const RenderImage *atlas,
+                            const RenderFontGlyph *gl,
+                            int x, int y, int r, int g, int b,
+                            RenderPixelFn pixel, void *ctx)
+{
+    int dx, dy;
+    for (dy = 0; dy < gl->h; dy++)
+        for (dx = 0; dx < gl->w; dx++) {
+            int lum = 255;
+            if (atlas && atlas->rgb) {
+                int fx = (gl->u + dx * gl->uw / gl->w) *
+                         atlas->w / 256;
+                int fy = (gl->v + dy * gl->vh / gl->h) *
+                         atlas->h / 256;
+                const unsigned char *p;
+                if (fx < 0 || fy < 0 ||
+                    fx >= atlas->w || fy >= atlas->h)
+                    continue;
+                p = atlas->rgb +
+                    ((size_t)fy * atlas->w + fx) * 3;
+                lum = p[0] + p[1] + p[2];
+                if (lum <= 60)
+                    continue; /* black key */
+                if (lum > 255)
+                    lum = 255;
+            }
+            pixel(ctx, x + dx, y + dy,
+                  r * lum / 255, g * lum / 255,
+                  b * lum / 255);
+        }
+}
+
 void render_font_draw(const RenderImage *atlas, int bank,
                       int x, int y, const char *s, int n,
                       int r, int g, int b,
@@ -6172,34 +6864,23 @@ void render_font_draw(const RenderImage *atlas, int bank,
         return;
     for (i = 0; s[i] && (n < 0 || i < n); i++) {
         RenderFontGlyph gl;
-        int dx, dy;
-        if (!render_font_glyph(bank, (unsigned char)s[i],
-                               &gl))
-            continue; /* emit skips zero-width glyphs */
-        for (dy = 0; dy < gl.h; dy++)
-            for (dx = 0; dx < gl.w; dx++) {
-                int lum = 255;
-                if (atlas && atlas->rgb) {
-                    int fx = (gl.u + dx * gl.uw / gl.w) *
-                             atlas->w / 256;
-                    int fy = (gl.v + dy * gl.vh / gl.h) *
-                             atlas->h / 256;
-                    const unsigned char *p;
-                    if (fx < 0 || fy < 0 ||
-                        fx >= atlas->w || fy >= atlas->h)
-                        continue;
-                    p = atlas->rgb +
-                        ((size_t)fy * atlas->w + fx) * 3;
-                    lum = p[0] + p[1] + p[2];
-                    if (lum <= 60)
-                        continue; /* black key */
-                    if (lum > 255)
-                        lum = 255;
-                }
-                pixel(ctx, x + dx, y + dy,
-                      r * lum / 255, g * lum / 255,
-                      b * lum / 255);
-            }
+        int ch = (unsigned char)s[i], base, acc;
+        if (!render_font_glyph(bank, ch, &gl))
+            continue; /* emit skips zero-width glyphs,
+                       * no advance (0x00415dc0) */
+        font_draw_glyph(atlas, &gl, x, y, r, g, b,
+                        pixel, ctx);
+        /* Kerning partner: accent centred above the
+         * base glyph (emit 0x00415dc0, batch 69). */
+        acc = ch >= 129 ? font_accent(ch, &base) : 0;
+        if (acc) {
+            RenderFontGlyph ag;
+            if (font_accent_glyph(bank, acc, &ag))
+                font_draw_glyph(atlas, &ag,
+                                x - (ag.w - gl.w) / 2,
+                                y - ag.h, r, g, b,
+                                pixel, ctx);
+        }
         x += gl.w + 1;
     }
 }

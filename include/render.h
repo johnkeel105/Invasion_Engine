@@ -16,9 +16,16 @@
 extern "C" {
 #endif
 
-typedef struct {
+typedef struct RenderImage {
     int w, h;
     unsigned char *rgb;      /* w*h*3 */
+    /* Batch 68 mip chain: owned half-size levels
+     * (mips[0] is level 1), built by
+     * render_image_build_mips, freed with the image.
+     * Only texture-cache images carry a chain; never
+     * copy an image that has one. */
+    struct RenderImage *mips;
+    int nmips;
 } RenderImage;
 
 int render_image_alloc(RenderImage *img, int w, int h);
@@ -37,6 +44,10 @@ int render_image_downsample(const RenderImage *src, int n,
 int render_image_mip_half(const RenderImage *src,
                           RenderImage *dst);
 int render_image_resize(RenderImage *img, int w, int h);
+/* Build the mip chain (batch 68) via repeated
+ * render_image_mip_half down to 1x1-ish; no-op if
+ * already built.  Returns levels built. */
+int render_image_build_mips(RenderImage *img);
 
 /* Environment from the .odl land/sky blocks.  Retail sky load
  * is 0x0042ce60 (batch 9 evidence, docs/RENDERING.md): either
@@ -63,6 +74,10 @@ typedef struct {
     int has_light;
     double cloud_level;      /* cloud level N (negative-up) */
     int has_cloud_level;
+    double cloud_grey;       /* cloud vertex grey below the
+                                layer: transitions 0 -> 64
+                                over a sky change (batch 63) */
+    int has_cloud_grey;
     char *sun_texture;       /* sunimage "..." transparent alpha */
     double sun_color[3];     /* color R G B (default 128 grey) */
     double sun_size;         /* size N (default 96, retail) */
@@ -78,6 +93,13 @@ typedef struct {
 
 /* Extract land/sky environment from a parsed .odl. */
 void render_env_from_odl(const AscResult *odl, RenderEnv *env);
+
+/* Near-cloud white overlay value (batch 63, scene draw
+ * 0x0040fe40): grey=alpha=v where v = trunc((600-dist) *
+ * 140/600) + triangle(round((|cam_x|+|cam_z|)*0.005) & 31),
+ * triangle folds >15 to 32-n.  Caller gates dist < 500. */
+int render_cloud_overlay_value(double cam_x, double cam_z,
+                               double dist);
 void render_env_free(RenderEnv *env);
 
 /* Point light (batch 20, retail vertex front-end
@@ -185,8 +207,9 @@ typedef struct {
      * 0 = retail default (3/2/2).  Filter values are the
      * D3D texture-filter enum retail writes to states
      * 0x11/0x12 (0x004142e0): 1 nearest, 2 linear,
-     * 4 mip-linear, 6 trilinear; the software sampler is
-     * bilinear for 2/4/6 (mip levels unmodelled). */
+     * 4 mip-linear, 6 trilinear; the software sampler
+     * is bilinear within levels, 4 nearest level, 6
+     * blends levels (batch 68 mip chain). */
     int fill_mode, shade_mode, filter_mode;
     /* Alpha stipple (batch 58): retail render-state init
      * 0x004142e0 loads stipple states 0x40..0x5e with
@@ -204,6 +227,13 @@ typedef struct {
      * authored-colour path.  Terrain tiles do not read
      * it and stay lit. */
     int lighting;
+    /* Split-screen HUD (batch 66): hud_hero overrides the
+     * instrument/counter hero (NULL = local hero);
+     * hud_base offsets the counter rows (retail base 241
+     * full-frame for player 2, 0x004179f0; in a half-height
+     * viewport image that is 241 - h/2). */
+    const VmObject *hud_hero;
+    int hud_base;
 } RenderSettings;
 
 /* Stipple pattern word for render state 0x40..0x5e
@@ -854,6 +884,24 @@ int render_scene(Vm *vm, const char *app_root,
                  const VmObject *hide,
                  const RenderSettings *settings,
                  RenderImage *out, RenderStats *stats);
+
+/* Split-screen frame (batch 66): player 1 top half,
+ * player 2 bottom half, each a half-height render_scene
+ * with its own camera/hide/HUD hero; player-2 counters at
+ * retail full-frame base 241 (divider row h/2 black,
+ * inference).  Stats accumulate both halves. */
+int render_scene_split(Vm *vm, const char *app_root,
+                       const RenderEnv *env,
+                       const double cam1_pos[3],
+                       const double cam1_forward[3],
+                       const double cam1_up[3],
+                       const VmObject *hide1,
+                       const double cam2_pos[3],
+                       const double cam2_forward[3],
+                       const double cam2_up[3],
+                       const VmObject *hide2,
+                       const RenderSettings *settings,
+                       RenderImage *out, RenderStats *stats);
 
 #ifdef __cplusplus
 }

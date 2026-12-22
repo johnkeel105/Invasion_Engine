@@ -7,6 +7,7 @@
  * animate blocking, pitch/yaw/roll/throttle, input core.
  * All synthetic; no retail data. */
 #include "asc.h"
+#include "demo.h"
 #include "fileio.h"
 #include "input.h"
 #include "snapshot.h"
@@ -3447,6 +3448,33 @@ int main(void)
     batch55_respawn_tests();
     batch57_snapshot_tests();
     batch59_include_tests();
+    /* Batch 64 demo PAD roundtrip. */
+    {
+        Demo d, e;
+        VmInput in, out;
+        int i;
+        demo_init(&d); demo_init(&e);
+        for (i = 0; i < 100; i++) {
+            memset(&in, 0, sizeof in);
+            in.axis_x = i / 100.0 - 0.5;
+            in.axis_y = 0.25;
+            in.buttons = (i % 3) ? VM_BTN_FIRE : 0;
+            CHECK(demo_record(&d, &in), "demo record");
+        }
+        CHECK(demo_save(&d, "test_demo.pad"), "demo save");
+        CHECK(demo_load(&e, "test_demo.pad") == 100, "demo load");
+        for (i = 0; i < 100; i++) {
+            CHECK(demo_play_next(&e, &out), "demo play");
+            CHECK(out.buttons ==
+                  ((i % 3) ? VM_BTN_FIRE : 0),
+                  "demo buttons");
+            CHECK(out.axis_y == 0.25, "demo axis");
+        }
+        CHECK(!demo_play_next(&e, &out), "demo end");
+        CHECK(out.buttons == 0 && out.axis_x == 0, "demo zero");
+        demo_free(&d); demo_free(&e);
+        remove("test_demo.pad");
+    }
     if (failures) {
         printf("test_core: %d failures\n", failures);
         return 1;

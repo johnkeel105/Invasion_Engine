@@ -41,7 +41,7 @@
 extern "C" {
 #endif
 
-#define VM_SNAPSHOT_VERSION 2
+#define VM_SNAPSHOT_VERSION 5 /* batch 67: player_score */
 
 /* Capture vm state to path (store.lev / fileN.sav shape:
  * the first lines keep the batch-12 header keys so

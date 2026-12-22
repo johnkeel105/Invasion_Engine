@@ -393,3 +393,13 @@ genuinely live unimplemented function remains:
 the rest is library/CRT (198, never ported),
 proven dead/editor remainders, and structural
 thunks.  Matched retail still 0 everywhere.
+
+## Batch 69: modem surface verdict
+
+`0x0049aaf0` is generic DirectPlay compound-address
+construction (EnumAddress + CreateCompoundAddress;
+phone, INet, and ComPort address chunks), not a
+dialler.  No comm/TAPI/RAS imports or dial strings
+exist in the game; modem/serial I/O was inside
+DirectPlay's service providers.  Provider-surface
+modelling is the faithful ceiling.

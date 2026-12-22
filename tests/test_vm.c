@@ -1146,6 +1146,110 @@ static void africa_smoke(const char *app)
     vm_types_free(&types);
 }
 
+/* Split-screen player 2 (batch 66): hero2 tracked,
+ * input[1] drives only hero2, death respawns in place
+ * after the 150-frame state-8 countdown. */
+static void split_tests(void)
+{
+    VmTypes types;
+    VmKeepAlive keep;
+    AscResult odl, mdl;
+    char *odl_buf = NULL, *mdl_buf = NULL;
+    Vm vm;
+    VmObject *hero, *hero2;
+    double fwd1[3];
+    long frames, shots0;
+
+    if (!load_synthetic_types(&types, &keep, &odl, &odl_buf))
+        return;
+    vm_init(&vm, &types);
+    vm.drag_coeff = 0.01;
+    vm_set_split_screen(&vm, 1);
+    CHECK(vm.split_screen && vm.multiplayer,
+          "split implies multiplayer");
+    run_mdl_text(&vm,
+        "generation_points\n"
+        "  position 51000 -1000 51000\n"
+        "create hero \"turret\"\n"
+        "  label \"hero\"\n"
+        "  position 50000 0 50000\n"
+        "  forward 0 0 1 up 0 1 0\n"
+        "  armed_with \"PURPLE LASER\" rate 2\n"
+        "  task\n"
+        "    playercontrols\n"
+        "  end\n"
+        "create hero2 \"turret\"\n"
+        "  label \"hero2\"\n"
+        "  position 52000 0 50000\n"
+        "  forward 0 0 1 up 0 1 0\n"
+        "  armed_with \"PURPLE LASER\" rate 2\n"
+        "  task\n"
+        "    player2controls\n"
+        "  end\n", &mdl, &mdl_buf);
+    vm_step_frame(&vm);
+    hero = vm.hero;
+    hero2 = vm.hero2;
+    CHECK(hero && hero->hero == 1, "hero tracked");
+    CHECK(hero2 && hero2->hero == 2, "hero2 tracked");
+    CHECK(hero2 == vm_find_label(&vm, "hero2"),
+          "hero2 is the labelled object");
+    if (!hero || !hero2) {
+        vm_free(&vm);
+        asc_result_free(&mdl);
+        free(mdl_buf);
+        vm_keepalive_free(&keep);
+        vm_types_free(&types);
+        asc_result_free(&odl);
+        free(odl_buf);
+        return;
+    }
+    memcpy(fwd1, hero->forward, sizeof fwd1);
+    shots0 = vm.stats.shots_fired;
+    for (frames = 0; frames < 60; frames++) {
+        vm.input[0].axis_x = 0;
+        vm.input[0].axis_y = 0;
+        vm.input[0].buttons = 0;
+        vm.input[1].axis_x = 1;
+        vm.input[1].axis_y = 0;
+        vm.input[1].buttons = VM_BTN_FIRE;
+        vm_step_frame(&vm);
+    }
+    printf("split: hero2 fwd %.3f %.3f shots %ld\n",
+           hero2->forward[0], hero2->forward[2],
+           vm.stats.shots_fired - shots0);
+    CHECK(hero2->player_index == 1, "hero2 player index 1");
+    CHECK(fabs(hero2->forward[0]) > 0.1,
+          "input[1] yawed hero2");
+    CHECK(memcmp(fwd1, hero->forward, sizeof fwd1) == 0,
+          "hero untouched by input[1]");
+    CHECK(vm.stats.shots_fired > shots0,
+          "hero2 fired on input[1]");
+
+    /* P2 death -> 150-frame countdown -> respawn in
+     * place, lives2 gate untouched. */
+    hero2->destroyed = 1;
+    hero2->hitpoints = -5;
+    for (frames = 0; frames < 200; frames++)
+        vm_step_frame(&vm);
+    printf("split respawn: destroyed %d hp %.0f deaths %ld "
+           "lives2 %ld\n", hero2->destroyed,
+           hero2->hitpoints, vm.stats.hero2_deaths,
+           vm.lives2);
+    CHECK(vm.stats.hero2_deaths == 1, "hero2 death counted");
+    CHECK(!hero2->destroyed, "hero2 respawned in place");
+    CHECK(hero2->hitpoints > 0, "hero2 hp restored");
+    CHECK(vm.lives2 == 3, "lives2 not decremented");
+    CHECK(!vm.game_over && !vm.reload_pending,
+          "no single-player death flow in split");
+    vm_free(&vm);
+    asc_result_free(&mdl);
+    free(mdl_buf);
+    vm_keepalive_free(&keep);
+    vm_types_free(&types);
+    asc_result_free(&odl);
+    free(odl_buf);
+}
+
 int main(int argc, char **argv)
 {
     char asc_dir[1024];
@@ -1156,6 +1260,7 @@ int main(int argc, char **argv)
     synthetic_tests();
     movement_tests();
     player_tests();
+    split_tests(); /* batch 66 */
     {
         char asc_path[1024];
         snprintf(asc_path, sizeof asc_path, "%s/asc", argv[1]);

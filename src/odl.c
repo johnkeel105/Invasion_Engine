@@ -41,7 +41,7 @@ const AscDispatch asc_odl_table[] = {
     { "sprite",           0x00406690, "{K} [colour K N N]", NULL },
     { "fuzzline",         0x00406470, "{K}", NULL },
     { "polyline",         0x00406580, "N N N [K] [K]", NULL }, /* not in data */
-    { "scale",            0x004067d0, "N", NULL },   /* not in data */
+    { "scale",            0x004067d0, "N", NULL },   /* type line: rage letters only */
     { "drawtype",         0x00404d30,
       "{(reflective|viewh|double|sided|semiinv|semi|self|illuminating|"
       "transparent|flipx|flipz|gun_base)}", NULL },

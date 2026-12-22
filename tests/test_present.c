@@ -340,6 +340,7 @@ static void africa_tests(const char *repo_dir)
         RenderImage img;
         RenderStats stats;
         char path[1024];
+        memset(&img, 0, sizeof img);
         img.w = 640;
         img.h = 480;
         img.rgb = calloc((size_t)img.w * img.h, 3);

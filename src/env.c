@@ -239,9 +239,22 @@ static int env_sky(Vm *vm, const AscCommand *cmd,
                     vm->env.sky_rgb[i][k] = stops[i][k];
             vm->env.nsky_rgb = nstops;
             vm->env.sky_frames = 0;
+            vm->env.cloud_grey = 64;
+            vm->env.cloud_grey_delta = 0;
+            vm->env.has_cloud_grey = 1;
             *armed = 0;
             return 1;
         }
+        /* Cloud grey (batch 63): retail resets
+         * DAT_0054d978 to 0 at sky-change start and steps
+         * (64-grey)/frames per frame alongside the stops;
+         * first transition starts from the reset 0. */
+        if (!vm->env.has_cloud_grey) {
+            vm->env.cloud_grey = 0;
+            vm->env.has_cloud_grey = 1;
+        }
+        vm->env.cloud_grey_delta =
+            (64 - vm->env.cloud_grey) / frames;
         for (i = 0; i < 8; i++)
             for (k = 0; k < 3; k++) {
                 double cur = i < vm->env.nsky_rgb
@@ -467,6 +480,7 @@ void vm_env_step(Vm *vm)
         for (i = 0; i < e->nsky_rgb && i < 8; i++)
             for (k = 0; k < 3; k++)
                 e->sky_rgb[i][k] += e->sky_delta[i][k];
+        e->cloud_grey += e->cloud_grey_delta;
         e->sky_frames--;
     }
     /* Trail ribbons (batch 36, evidenced emitters).

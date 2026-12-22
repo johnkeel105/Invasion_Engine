@@ -143,6 +143,14 @@ static const int mouse_defaults[MENU_PTR_BINDINGS] = {
 static const int joy_defaults[MENU_PTR_BINDINGS] = {
     0, 1, 2, 3, 4, 5
 };
+/* Player-2 keyboard defaults: the batch-66 IJKL cluster
+ * as rebindable rows (SDL scancodes).  Row order as
+ * kb_defaults: fire RShift, secondary RCtrl, left J,
+ * right L, up I, down K, forward [, reverse ],
+ * rotate-left U, rotate-right O. */
+static const int kb2_defaults[MENU_KB_BINDINGS] = {
+    229, 228, 13, 15, 12, 14, 47, 48, 24, 18
+};
 
 void menu_reset_options(Menu *menu)
 {
@@ -171,6 +179,14 @@ void menu_reset_options(Menu *menu)
     memcpy(menu->mouse_bindings, mouse_defaults,
            sizeof mouse_defaults);
     memcpy(menu->joy_bindings, joy_defaults,
+           sizeof joy_defaults);
+    menu->controller2 = 0;
+    menu->flip2_x = 0; menu->flip2_y = 0;
+    memcpy(menu->kb2_bindings, kb2_defaults,
+           sizeof kb2_defaults);
+    memcpy(menu->mouse2_bindings, mouse_defaults,
+           sizeof mouse_defaults);
+    memcpy(menu->joy2_bindings, joy_defaults,
            sizeof joy_defaults);
     menu->capturing = -1;
 }
@@ -263,15 +279,18 @@ int menu_capture(Menu *menu, int code)
     }
     switch (menu->screen) {
     case MENU_SCREEN_KEYBOARD:
-        bindings = menu->kb_bindings;
+        bindings = menu->controls_player
+            ? menu->kb2_bindings : menu->kb_bindings;
         n = MENU_KB_BINDINGS;
         break;
     case MENU_SCREEN_MOUSE:
-        bindings = menu->mouse_bindings;
+        bindings = menu->controls_player
+            ? menu->mouse2_bindings : menu->mouse_bindings;
         n = MENU_PTR_BINDINGS;
         break;
     case MENU_SCREEN_JOYSTICK:
-        bindings = menu->joy_bindings;
+        bindings = menu->controls_player
+            ? menu->joy2_bindings : menu->joy_bindings;
         n = MENU_PTR_BINDINGS;
         break;
     default:
@@ -621,12 +640,16 @@ void menu_row_label(const Menu *menu, const LevelList *levels,
         /* Hub idx4 (0x004629d0): player / controller type
          * / configure / exit, binding preview below. */
         switch (row) {
-        case 0: snprintf(buf, buf_size, "%s 1",
-                    menu_text(menu, 80)); break;
-        case 1: snprintf(buf, buf_size, "%s %s 1",
+        case 0: snprintf(buf, buf_size, "%s %d",
+                    menu_text(menu, 80),
+                    menu->controls_player + 1); break;
+        case 1: snprintf(buf, buf_size, "%s %s %d",
                     menu_text(menu, MENU_TXT_CONTROLLER),
                     menu_text(menu, MENU_TXT_KEYBOARD +
-                              o->controller)); break;
+                              (menu->controls_player
+                                   ? menu->controller2
+                                   : o->controller)),
+                    menu->controls_player + 1); break;
         case 2: snprintf(buf, buf_size, "%s",
                     menu_text(menu, MENU_TXT_CONFIGURE));
             break;
@@ -652,10 +675,16 @@ void menu_row_label(const Menu *menu, const LevelList *levels,
         if (row < n) {
             const int *bind = menu->screen ==
                         MENU_SCREEN_KEYBOARD
-                    ? menu->kb_bindings
+                    ? (menu->controls_player
+                           ? menu->kb2_bindings
+                           : menu->kb_bindings)
                     : menu->screen == MENU_SCREEN_MOUSE
-                          ? menu->mouse_bindings
-                          : menu->joy_bindings;
+                          ? (menu->controls_player
+                                 ? menu->mouse2_bindings
+                                 : menu->mouse_bindings)
+                          : (menu->controls_player
+                                 ? menu->joy2_bindings
+                                 : menu->joy_bindings);
             char name[48];
             if (menu->capturing == row)
                 snprintf(buf, buf_size, "%s ?",
@@ -682,8 +711,11 @@ void menu_row_label(const Menu *menu, const LevelList *levels,
                      menu_text(menu, row == n
                                  ? MENU_TXT_FLIP_X
                                  : MENU_TXT_FLIP_Y),
-                     on_off(menu, row == n ? o->flip_x
-                                           : o->flip_y));
+                     on_off(menu, menu->controls_player
+                         ? (row == n ? menu->flip2_x
+                                     : menu->flip2_y)
+                         : (row == n ? o->flip_x
+                                     : o->flip_y)));
         } else
             snprintf(buf, buf_size, "%s",
                      menu_text(menu, MENU_TXT_EXIT_MENU));
@@ -770,9 +802,8 @@ void menu_row_label(const Menu *menu, const LevelList *levels,
     }
     case MENU_SCREEN_SCOREBOARD:
         if (row < menu->n_high_scores)
-            snprintf(buf, buf_size, "%d %s %ld", row + 1,
-                     menu->high_scores[row].name,
-                     menu->high_scores[row].score);
+            /* Columns drawn separately (batch 63). */
+            snprintf(buf, buf_size, "%s", "");
         else
             snprintf(buf, buf_size, "%s",
                      menu_text(menu, MENU_TXT_EXIT_MENU));
@@ -957,22 +988,26 @@ static MenuAction activate(Menu *menu, const LevelList *levels)
          * 1 tactics, 2 arcade, 3 bodycount, 4 defence,
          * 5 teamplay.  Network opens the net page;
          * split screen opens the two-player create
-         * page (second local player unmodelled, named
-         * deviation); deviation rows 6-8 open the
+         * page and starts local split-screen (batch 66);
+         * deviation rows 6-8 open the
          * bodycount/defence/teamplay create pages
          * (batch 22, retail 0x00455930 / 0x004572a0). */
         if (row <= 2) {
             menu->mode = row == 0 ? 2 : row - 1;
+            menu->split_screen = 0;
             goto_screen(menu, MENU_SCREEN_PHASE);
         } else if (row == 3) {
+            menu->split_screen = 0;
             goto_screen(menu, MENU_SCREEN_NET);
         } else if (row == 4) {
             menu->mode = 5;
             menu->create_type = 2;
+            menu->split_screen = 1; /* batch 66 */
             goto_screen(menu, MENU_SCREEN_CREATE);
         } else if (row >= 6) {
             menu->mode = row - 3;
             menu->create_type = row - 6;
+            menu->split_screen = 0;
             goto_screen(menu, MENU_SCREEN_CREATE);
         } else
             goto_screen(menu, MENU_SCREEN_MAIN);
@@ -1066,17 +1101,22 @@ static MenuAction activate(Menu *menu, const LevelList *levels)
         goto_screen(menu, MENU_SCREEN_OPTIONS);
         break;
     case MENU_SCREEN_CONTROLS:
-        if (row == 1)
+        if (row == 0)
+            /* Retail hub row 0 toggles the player index
+             * DAT_004efad0 (0x004629d0). */
+            menu->controls_player = !menu->controls_player;
+        else if (row == 1)
             return menu_key(menu, levels, MENU_KEY_RIGHT);
-        else if (row == 2)
+        else if (row == 2) {
             /* Configure goes to the page for the chosen
              * controller type (retail hub behaviour). */
+            int ct = menu->controls_player
+                ? menu->controller2 : menu->options.controller;
             goto_screen(menu,
-                        menu->options.controller == 0
-                            ? MENU_SCREEN_KEYBOARD
-                        : menu->options.controller == 2
-                            ? MENU_SCREEN_MOUSE
-                            : MENU_SCREEN_CONTROLLER);
+                        ct == 0 ? MENU_SCREEN_KEYBOARD
+                        : ct == 2 ? MENU_SCREEN_MOUSE
+                                  : MENU_SCREEN_CONTROLLER);
+        }
         else if (row == 3)
             goto_screen(menu, MENU_SCREEN_OPTIONS);
         break;
@@ -1254,9 +1294,25 @@ static MenuAction adjust_option(Menu *menu, int dir)
         return MENU_ACTION_OPTIONS_CHANGED;
     }
     if (menu->screen == MENU_SCREEN_CONTROLS) {
-        if (menu->selection == 1)
-            o->controller = (o->controller + dir + 3) % 3;
-        else
+        if (menu->selection == 0)
+            menu->controls_player = !menu->controls_player;
+        else if (menu->selection == 1) {
+            if (menu->controls_player)
+                menu->controller2 =
+                    (menu->controller2 + dir + 3) % 3;
+            else
+                o->controller = (o->controller + dir + 3) % 3;
+            /* Conflict resolution (hub 0x004629d0,
+             * batch 69): player 2's type is bumped one
+             * step in the same direction when it equals
+             * player 1's.  Retail also bumps on same
+             * parity (both "1"/both "2" sets) and both
+             * mouse; our 0/1/2 encoding has no parity
+             * sets, so only the equality arm maps. */
+            if (o->controller == menu->controller2)
+                menu->controller2 =
+                    (menu->controller2 + dir + 3) % 3;
+        } else
             return MENU_ACTION_NONE;
         menu_save_config(menu);
         return MENU_ACTION_OPTIONS_CHANGED;
@@ -1277,10 +1333,17 @@ static MenuAction adjust_option(Menu *menu, int dir)
         return MENU_ACTION_OPTIONS_CHANGED;
     }
     if (menu->screen == MENU_SCREEN_MOUSE) {
-        if (menu->selection == MENU_PTR_BINDINGS)
-            o->flip_x = !o->flip_x;
-        else if (menu->selection == MENU_PTR_BINDINGS + 1)
-            o->flip_y = !o->flip_y;
+        if (menu->selection == MENU_PTR_BINDINGS) {
+            if (menu->controls_player)
+                menu->flip2_x = !menu->flip2_x;
+            else
+                o->flip_x = !o->flip_x;
+        } else if (menu->selection == MENU_PTR_BINDINGS + 1) {
+            if (menu->controls_player)
+                menu->flip2_y = !menu->flip2_y;
+            else
+                o->flip_y = !o->flip_y;
+        }
         else
             return MENU_ACTION_NONE;
         menu_save_config(menu);
@@ -1529,16 +1592,31 @@ MenuAction menu_key(Menu *menu, const LevelList *levels,
     return MENU_ACTION_NONE;
 }
 
+/* Row whose row_y is the largest at or above y, or -1.
+ * Rows are not always monotonic (create page, rebind
+ * exit above generated rows). */
+static int menu_row_at_y(const Menu *menu,
+                         const LevelList *levels, int y)
+{
+    int rows = menu_row_count(menu, levels);
+    int row, best = -1, best_y = -1;
+    for (row = 0; row < rows; row++) {
+        int ry = menu_row_y(menu, row);
+        if (ry <= y && ry > best_y) {
+            best_y = ry;
+            best = row;
+        }
+    }
+    return best;
+}
+
 MenuAction menu_click(Menu *menu, const LevelList *levels,
                       int x, int y, int activate_row)
 {
-    int rows = menu_row_count(menu, levels);
     int row;
     (void)x;
-    for (row = rows - 1; row >= 0; row--)
-        if (y >= menu_row_y(menu, row))
-            break;
-    if (row < 0 || row >= rows)
+    row = menu_row_at_y(menu, levels, y);
+    if (row < 0)
         return MENU_ACTION_NONE;
     menu->selection = row;
     if (activate_row)
@@ -1559,9 +1637,7 @@ int menu_hover(Menu *menu, const LevelList *levels, int y)
     int row;
     if (menu->transition_active || rows <= 0)
         return 0;
-    for (row = rows - 1; row >= 0; row--)
-        if (y >= menu_row_y(menu, row))
-            break;
+    row = menu_row_at_y(menu, levels, y);
     if (row < 0 || row >= rows || row == menu->selection)
         return 0;
     menu->selection = row;
@@ -1638,6 +1714,8 @@ int menu_load_briefing(Menu *menu, const LevelEntry *entry)
         }
     }
     free(buf);
+    /* Retail scroll init 480.0 (0x004c690c / 0x004c6af8). */
+    menu->brief_scroll_y = 480.0;
     return n > 0;
 }
 
@@ -1719,6 +1797,19 @@ int menu_save_config(const Menu *menu)
         fprintf(f, "\njoy_bindings");
         for (i = 0; i < MENU_PTR_BINDINGS; i++)
             fprintf(f, " %d", menu->joy_bindings[i]);
+        /* Batch 67 player-2 config. */
+        fprintf(f, "\ncontroller2 %d\nflip2_x %d\n"
+                   "flip2_y %d\nkb2_bindings",
+                menu->controller2, menu->flip2_x,
+                menu->flip2_y);
+        for (i = 0; i < MENU_KB_BINDINGS; i++)
+            fprintf(f, " %d", menu->kb2_bindings[i]);
+        fprintf(f, "\nmouse2_bindings");
+        for (i = 0; i < MENU_PTR_BINDINGS; i++)
+            fprintf(f, " %d", menu->mouse2_bindings[i]);
+        fprintf(f, "\njoy2_bindings");
+        for (i = 0; i < MENU_PTR_BINDINGS; i++)
+            fprintf(f, " %d", menu->joy2_bindings[i]);
         fprintf(f, "\nmodem %d %d %d %d %d\n",
                 menu->modem[0], menu->modem[1],
                 menu->modem[2], menu->modem[3],
@@ -1727,8 +1818,12 @@ int menu_save_config(const Menu *menu)
     {
         int i;
         for (i = 0; i < menu->n_high_scores; i++)
-            fprintf(f, "highscore %ld %s\n",
+            fprintf(f, "highscore %ld %ld %ld %ld %ld %s\n",
                     menu->high_scores[i].score,
+                    menu->high_scores[i].shots,
+                    menu->high_scores[i].missiles,
+                    menu->high_scores[i].deaths,
+                    menu->high_scores[i].kills,
                     menu->high_scores[i].name);
     }
     fclose(f);
@@ -1866,12 +1961,27 @@ int menu_load_config(Menu *menu)
                 value < 0 ? 0 : value > 10 ? 10 : (int)value;
         else if (!strcmp(key, "total_frames"))
             menu->total_frames = value;
+        else if (!strcmp(key, "controller2"))
+            menu->controller2 = (int)value % 3;
+        else if (!strcmp(key, "flip2_x"))
+            menu->flip2_x = !!value;
+        else if (!strcmp(key, "flip2_y"))
+            menu->flip2_y = !!value;
         else if (!strcmp(key, "kb_bindings") ||
                  !strcmp(key, "mouse_bindings") ||
-                 !strcmp(key, "joy_bindings")) {
-            int *bind = key[0] == 'k' ? menu->kb_bindings
-                        : key[0] == 'm' ? menu->mouse_bindings
-                                        : menu->joy_bindings;
+                 !strcmp(key, "joy_bindings") ||
+                 !strcmp(key, "kb2_bindings") ||
+                 !strcmp(key, "mouse2_bindings") ||
+                 !strcmp(key, "joy2_bindings")) {
+            int p2 = strstr(key, "2_") != NULL;
+            int *bind = key[0] == 'k'
+                        ? (p2 ? menu->kb2_bindings
+                              : menu->kb_bindings)
+                        : key[0] == 'm'
+                          ? (p2 ? menu->mouse2_bindings
+                                : menu->mouse_bindings)
+                          : (p2 ? menu->joy2_bindings
+                                : menu->joy_bindings);
             int n = key[0] == 'k' ? MENU_KB_BINDINGS
                                   : MENU_PTR_BINDINGS;
             const char *q = line + strlen(key);
@@ -1887,8 +1997,16 @@ int menu_load_config(Menu *menu)
         }
         else if (!strcmp(key, "highscore")) {
             char name[16] = "PLAYER";
-            sscanf(line, "%*s %*d %15s", name);
-            menu_highscore_insert(menu, name, value);
+            long sh, mi, de, ki;
+            if (sscanf(line, "%*s %*d %ld %ld %ld %ld %15s",
+                       &sh, &mi, &de, &ki, name) == 5)
+                menu_highscore_insert_stats(
+                    menu, name, value, sh, mi, de, ki);
+            else {
+                sscanf(line, "%*s %*d %15s", name);
+                menu_highscore_insert_stats(
+                    menu, name, value, 0, 0, 0, 0);
+            }
         }
     }
     fclose(f);
@@ -2118,6 +2236,7 @@ static void draw_centred(MenuDraw *d, int y, const char *s,
     draw_text(d, (d->out->w - w) / 2, y, s, r, g, b);
 }
 
+
 /* Bank text (batch 61): retail glyph table 0x004ba818
  * over ppm/menu/n_font.ppm; banks 0 / 0x100 dense /
  * 0x200 tiny share UVs, quad sizes 31x24 / 15x12 / 7x6,
@@ -2191,7 +2310,16 @@ static void draw_wrapped(MenuDraw *d, int x, int y, int max_w,
      * (briefing header marker). */
     char line[256];
     int linelen = 0;
+    /* Per-line fade (retail 0x00463df0 constants
+     * 240/467): full grey above y=240, fading to 0 at
+     * y=467; exact curve inference. */
+#define WRAP_FADE(yy) ((yy) <= 240 ? 255 : \
+    ((yy) >= 467 ? 0 : 255 * (467 - (yy)) / 227))
     const char *p = s;
+    /* Retail rect (batch 65, caller 0x00464954): x=0,
+     * width 640, lines centred in the rect. */
+#define WRAP_X ((x) + ((max_w) - \
+    bank_text_width(d, 0x100, line)) / 2)
     line[0] = '\0';
     while (*p) {
         char word[64];
@@ -2199,12 +2327,12 @@ static void draw_wrapped(MenuDraw *d, int x, int y, int max_w,
         while (*p == ' ' || *p == '\t' || *p == '\r')
             p++;
         if (*p == '\n' || *p == '@') {
-            draw_text_bank(d, 0x100, x, y, line, r, g, b);
+            draw_text_bank(d, 0x100, WRAP_X, y, line, r * WRAP_FADE(y) / 255, g * WRAP_FADE(y) / 255, b * WRAP_FADE(y) / 255);
             y += 15;
             linelen = 0;
             line[0] = '\0';
             p++;
-            if (y > d->out->h - 90)
+            if (y > 482)
                 return;
             continue;
         }
@@ -2218,11 +2346,11 @@ static void draw_wrapped(MenuDraw *d, int x, int y, int max_w,
         if (linelen > 0 &&
             bank_text_width(d, 0x100, line) +
                 bank_text_width(d, 0x100, word) + 8 > max_w) {
-            draw_text_bank(d, 0x100, x, y, line, r, g, b);
+            draw_text_bank(d, 0x100, WRAP_X, y, line, r * WRAP_FADE(y) / 255, g * WRAP_FADE(y) / 255, b * WRAP_FADE(y) / 255);
             y += 15;
             linelen = 0;
             line[0] = '\0';
-            if (y > d->out->h - 90)
+            if (y > 482)
                 return;
         }
         if (linelen > 0)
@@ -2231,7 +2359,7 @@ static void draw_wrapped(MenuDraw *d, int x, int y, int max_w,
         linelen = (int)strlen(line);
     }
     if (linelen > 0)
-        draw_text_bank(d, 0x100, x, y, line, r, g, b);
+        draw_text_bank(d, 0x100, WRAP_X, y, line, r * WRAP_FADE(y) / 255, g * WRAP_FADE(y) / 255, b * WRAP_FADE(y) / 255);
 }
 
 static const char *screen_title(const Menu *menu)
@@ -2318,9 +2446,29 @@ static const char *screen_title(const Menu *menu)
  *    6-row page starts 178 (inference)
  *  highscore 0x4c7da0: dense y=-42 step 15 (198),
  *    exit y=148 (388)
- *  rebind/phase/load/save/scoreboard/create: binding
- *    and slot rows are generated, arrays not fully
- *    mapped; dense 228/15 or bank-0 248/35 inference.
+ *  generated rows (batch 62, row functions read):
+ *    keyboard 0x004685f0 y=79 step 15 (319/15, border
+ *    40,319..600,469), mouse 0x00466b10 y=132 step 16
+ *    (372/16), joystick 0x00467750 y=134 step 16
+ *    (374/16), phase 0x004549c0 y=50 step 16 (290/16,
+ *    border 200,290..440,414), scoreboard 0x00469a40
+ *    rows y=80-7*occupied step 15 (320-7n/15) with
+ *    human/alien x=+-180 headers 75 above, shots/
+ *    deaths columns x=-80/150, missiles/kills x=35/265.
+ *    Rebind exit item y=8 (248).
+ *  load/save slots (batch 63, page idx19 0x0046af00,
+ *    items 0x4c7da0 ptr list 0x4c7f58): 10 dense rows
+ *    y=-42 step 15 (198/15), exit id2 y=148 (388).
+ *  create (batch 63, 0x00455930 items 0x4c3358): phase
+ *    y=-224 (16), time id97 y=-171 (69), player craft
+ *    dense x=-156 y=-105 (135), type y=198 (438);
+ *    start/exit dense left items x=-300 y=52/67
+ *    (292/307, batch 64; ours centred).
+ *  mouse flip (batch 63): retail flip x/y are sequential
+ *    capture steps 6/7 on page idx38, shown on the
+ *    static label/value items y=-62/-27 (178/213), not
+ *    generated rows; our list rows take those positions,
+ *    exit 248.
  * Title item y=-27 (screen 213) on row pages;
  * briefing 0x4c6b00 / debrief 0x4c6930 titles y=-226
  * (screen 14). */
@@ -2367,13 +2515,23 @@ static void row_geometry(const Menu *menu, int *y, int *h)
         *y = 178; *h = 15;
         break;
     case MENU_SCREEN_KEYBOARD:
+        *y = 319; *h = 15;
+        break;
     case MENU_SCREEN_MOUSE:
+        *y = 372; *h = 16;
+        break;
     case MENU_SCREEN_JOYSTICK:
+        *y = 374; *h = 16;
+        break;
     case MENU_SCREEN_PHASE:
+        *y = 290; *h = 16;
+        break;
+    case MENU_SCREEN_SCOREBOARD:
+        *y = 320 - 7 * menu->n_high_scores; *h = 15;
+        break;
     case MENU_SCREEN_LOAD:
     case MENU_SCREEN_SAVE:
-    case MENU_SCREEN_SCOREBOARD:
-        *y = 228; *h = 15;
+        *y = 198; *h = 15;
         break;
     default:
         *y = 248; *h = 35;
@@ -2392,6 +2550,28 @@ static int menu_row_y(const Menu *menu, int row)
         if (row >= 6)
             return 353;
         return 233 + (row - 1) * 15;
+    }
+    /* Rebind exit item at y=8 (screen 248), above the
+     * generated binding rows (batch 62). */
+    if ((menu->screen == MENU_SCREEN_KEYBOARD &&
+         row == MENU_KB_BINDINGS) ||
+        (menu->screen == MENU_SCREEN_MOUSE &&
+         row == MENU_PTR_BINDINGS + 2) ||
+        (menu->screen == MENU_SCREEN_JOYSTICK &&
+         row == MENU_PTR_BINDINGS))
+        return 248;
+    if (menu->screen == MENU_SCREEN_MOUSE &&
+        row >= MENU_PTR_BINDINGS)
+        return 178 + (row - MENU_PTR_BINDINGS) * 35;
+    if ((menu->screen == MENU_SCREEN_LOAD ||
+         menu->screen == MENU_SCREEN_SAVE) &&
+        row >= MENU_SAVE_SLOTS)
+        return 388;
+    if (menu->screen == MENU_SCREEN_CREATE) {
+        static const int create_y[6] =
+            { 438, 69, 135, 16, 292, 307 };
+        if (row >= 0 && row < 6)
+            return create_y[row];
     }
     row_geometry(menu, &y, &h);
     return y + row * h;
@@ -2522,8 +2702,10 @@ int menu_render(Menu *menu, const LevelList *levels,
         menu->screen == MENU_SCREEN_DEBRIEF)
         draw_centred_bank(&d, 0, 14, screen_title(menu),
                           64, 255, 0);
-    else if (menu->screen == MENU_SCREEN_INTRO ||
-             menu->screen == MENU_SCREEN_SYSTEM ||
+    else if (menu->screen == MENU_SCREEN_INTRO)
+        ; /* retail intro has no text items (batch 59);
+           * the logo path is the title (batch 68) */
+    else if (menu->screen == MENU_SCREEN_SYSTEM ||
              menu->screen == MENU_SCREEN_HIGHSCORE)
         draw_centred_bank(&d, 0, backdrop ? 40 : 120,
                           screen_title(menu), 64, 255, 0);
@@ -2556,8 +2738,11 @@ int menu_render(Menu *menu, const LevelList *levels,
             draw_centred_bank(&d, 0, 184, menu->brief_title,
                               255, 255, 0);
         if (menu->brief_body)
-            draw_wrapped(&d, 60, 214,
-                         out->w - 120,
+            /* Retail body rect x=0 width 640 centred
+             * (batch 65); y scrolls 480 -> 240 at
+             * 0.5/frame then resets (batch 67). */
+            draw_wrapped(&d, 0, (int)menu->brief_scroll_y,
+                         out->w,
                          menu->brief_body, 200, 255, 200);
     } else if (menu->screen == MENU_SCREEN_INTRO) {
         /* Intro/attract page idx13 (0x00469220, states
@@ -2579,8 +2764,10 @@ int menu_render(Menu *menu, const LevelList *levels,
         draw_centred(&d, 178 + (int)menu->intro_ease_y,
                      menu_text(menu, MENU_TXT_PRESENTS),
                      200, 255, 200);
-        draw_centred(&d, 206 + (int)menu->intro_ease_y,
-                     "INCOMING", 64, 255, 0);
+        /* Batch 69: the 3D RAGE logo (rage0..3 models)
+         * is placed camera-relative in the backdrop
+         * scene by main_sdl, following the waypoint
+         * path stepped in menu_frame_step. */
         for (ci = 0; ci < 9; ci++)
             draw_centred(&d,
                          238 + ci * 19 +
@@ -2698,6 +2885,60 @@ int menu_render(Menu *menu, const LevelList *levels,
                  menu->total_score);
         draw_text_bank(&d, 0x100, 32, 96, buf,
                        255, 255, 0);
+    } else if (menu->screen == MENU_SCREEN_SCOREBOARD) {
+        /* Stat columns (batch 63, retail 0x00469a40):
+         * headers 75/60/30/15 above the first row,
+         * shots/missiles/deaths/kills at centre-origin
+         * x=-80/35/150/265 (screen 240/355/470/585),
+         * human/alien headers x=+-180 (140/500).
+         * Header ids: shots 136, missiles 137, kills
+         * 138, deaths 139, human 224, alien 225. */
+        static const int col_x[4] = { 240, 355, 470, 585 };
+        static const int col_id[4] = { 136, 137, 139, 138 };
+        static const int col_dy[4] = { -60, -30, -15, -30 };
+        int top = menu_row_y(menu, 0);
+        int c, hi;
+        draw_text_bank(&d, 0x100, 140, top - 75,
+                       menu_text(menu, 224), 255, 255, 0);
+        draw_text_bank(&d, 0x100, 500, top - 75,
+                       menu_text(menu, 225), 255, 255, 0);
+        for (c = 0; c < 4; c++) {
+            const char *hdr = menu_text(menu, col_id[c]);
+            /* Kills header item is right-aligned at
+             * x=305 (flags 0x101). */
+            int hx = c == 3
+                ? 625 - bank_text_width(&d, 0x100, hdr)
+                : col_x[c];
+            draw_text_bank(&d, 0x100, hx, top + col_dy[c],
+                           hdr, 160, 220, 160);
+        }
+        for (hi = 0; hi < menu->n_high_scores; hi++) {
+            long vals[4];
+            char buf[32];
+            int yy = menu_row_y(menu, hi);
+            vals[0] = menu->high_scores[hi].shots;
+            vals[1] = menu->high_scores[hi].missiles;
+            vals[2] = menu->high_scores[hi].deaths;
+            vals[3] = menu->high_scores[hi].kills;
+            /* Rank x=-294, name x=-276 left-aligned
+             * (retail items 0x4c7b60/0x4c7b88); score at
+             * the human column (inference). */
+            snprintf(buf, sizeof buf, "%d", hi + 1);
+            draw_text_bank(&d, 0x100, 26, yy, buf,
+                           255, 255, 0);
+            draw_text_bank(&d, 0x100, 44, yy,
+                           menu->high_scores[hi].name,
+                           200, 255, 200);
+            snprintf(buf, sizeof buf, "%ld",
+                     menu->high_scores[hi].score);
+            draw_text_bank(&d, 0x100, 140, yy, buf,
+                           255, 255, 0);
+            for (c = 0; c < 4; c++) {
+                snprintf(buf, sizeof buf, "%ld", vals[c]);
+                draw_text_bank(&d, 0x100, col_x[c], yy,
+                               buf, 200, 255, 200);
+            }
+        }
     }
 
     rows = menu_row_count(menu, levels);
@@ -2994,8 +3235,32 @@ void menu_score_sort(MenuScoreEntry *entries, int n)
             }
 }
 
+void menu_set_last_stats(Menu *menu, long shots,
+                         long missiles, long deaths,
+                         long kills)
+{
+    if (!menu)
+        return;
+    menu->last_shots = shots;
+    menu->last_missiles = missiles;
+    menu->last_deaths = deaths;
+    menu->last_kills = kills;
+}
+
 int menu_highscore_insert(Menu *menu, const char *name,
                           long score)
+{
+    return menu_highscore_insert_stats(
+        menu, name, score, menu ? menu->last_shots : 0,
+        menu ? menu->last_missiles : 0,
+        menu ? menu->last_deaths : 0,
+        menu ? menu->last_kills : 0);
+}
+
+int menu_highscore_insert_stats(Menu *menu, const char *name,
+                                long score, long shots,
+                                long missiles, long deaths,
+                                long kills)
 {
     int i, pos = -1;
     if (!menu)
@@ -3018,6 +3283,10 @@ int menu_highscore_insert(Menu *menu, const char *name,
              name && name[0] ? name : "PLAYER");
     menu->high_scores[pos].score = score;
     menu->high_scores[pos].team = 0;
+    menu->high_scores[pos].shots = shots;
+    menu->high_scores[pos].missiles = missiles;
+    menu->high_scores[pos].deaths = deaths;
+    menu->high_scores[pos].kills = kills;
     menu_score_sort(menu->high_scores, menu->n_high_scores);
     for (i = 0; i < menu->n_high_scores; i++)
         if (menu->high_scores[i].score == score &&
@@ -3651,6 +3920,8 @@ void menu_frame_step(Menu *menu, int any_input)
         menu->idle_frames = 0;
         if (menu->attract_active) {
             menu->attract_active = 0;
+            menu->attract_step = 0;
+            menu->attract_demo_ready = 0;
             goto_screen(menu, menu->attract_return);
         }
     } else {
@@ -3660,10 +3931,44 @@ void menu_frame_step(Menu *menu, int any_input)
             menu->screen != MENU_SCREEN_HIGHSCORE &&
             menu->screen != MENU_SCREEN_INTRO &&
             !menu->in_game) {
+            /* Attract sequencer page 20 (0x0044c170,
+             * batch 69): intro -> credits -> high
+             * scores -> demo, then repeat.  Credits
+             * ride our intro screen; step timings are
+             * inference (retail intro/credits end on
+             * their own sequences, high-score page
+             * ~61 frames per entry). */
             menu->attract_active = 1;
             menu->attract_return = menu->screen;
+            menu->attract_step = 1;
+            menu->attract_frames = 0;
+            menu->attract_demo_ready = 0;
             goto_screen(menu, MENU_SCREEN_INTRO);
+        } else if (menu->attract_active) {
+            menu->attract_frames++;
+            if (menu->attract_step == 1 &&
+                menu->attract_frames >= 600) {
+                menu->attract_step = 2;
+                menu->attract_frames = 0;
+                goto_screen(menu, MENU_SCREEN_SCOREBOARD);
+            } else if (menu->attract_step == 2 &&
+                       menu->attract_frames >= 300) {
+                menu->attract_step = 3;
+                menu->attract_frames = 0;
+                menu->attract_demo_ready = 1;
+            }
         }
+    }
+    /* Briefing scroll (retail 0x00464a85 / 0x004652e2):
+     * y -= frame_delta * 0.5 (delta clamped 0.2..8 in
+     * 0x0043f7d0, nominal 1 at 30 fps), reset to 480
+     * when y < 240.  Ours steps per rendered frame. */
+    if (menu->screen == MENU_SCREEN_INTRO)
+        menu_intro_step(menu);
+    if (menu->screen == MENU_SCREEN_BRIEFING) {
+        menu->brief_scroll_y -= 0.5;
+        if (menu->brief_scroll_y < 240.0)
+            menu->brief_scroll_y = 480.0;
     }
     cursor_page = menu->screen != MENU_SCREEN_INTRO &&
                   menu->screen != MENU_SCREEN_SYSTEM;
@@ -4170,9 +4475,8 @@ void menu_battlescape_anchor(Menu *menu, int mouse_x,
  * waypoint; when current is within 10 (pos, per axis)
  * and 0.05 (ang, per axis) of target the index
  * advances, and a next waypoint with pos.x == 1234
- * (sentinel) loops back to 0.  The intro page's
- * waypoint data source is unread, so this is the
- * state machine only (named gap). */
+ * (sentinel) loops back to 0.  Waypoint tables read
+ * batch 67 (menu_intro_waypoints). */
 void menu_cam_path_advance(MenuCamPath *path,
                            const MenuCamWaypoint *waypoints)
 {
@@ -4200,6 +4504,120 @@ void menu_cam_path_advance(MenuCamPath *path,
         path->idx++;
         if (waypoints[path->idx].pos[0] == 1234.0)
             path->idx = 0;
+    }
+}
+
+/* Intro waypoint tables (batch 67, .data pointer table
+ * 0x004c7948 -> arrays 0x004c78b8/8d0/8f8/920 of
+ * waypoint pointers; values are pos xyz + ang xyz).
+ * Path 0 is short (4 + sentinel); paths 1..3 share the
+ * head and differ only in which angle axis spins
+ * 2pi at waypoint 7 (z/y/x).  Intro page cycles the
+ * path index 1..3 (0x00469220 case 2). */
+const MenuCamWaypoint *menu_intro_waypoints(int path,
+                                            int *count)
+{
+    static const MenuCamWaypoint short_path[] = {
+        {{-10, 0, 560}, {3.14159265, 3.14159265,
+                         3.14159265}},
+        {{-10, 0, -40}, {0, 0, 0}},
+        {{-10, 0, 5}, {0, -1.04719755, 0}},
+        {{-10, 0, -290}, {0, 0, 0}},
+        {{1234, 0, 0}, {0, 0, 0}}
+    };
+    static const MenuCamWaypoint spin_z[] = {
+        {{-10, 0, 560}, {3.14159265, 3.14159265,
+                         3.14159265}},
+        {{-10, 0, -40}, {0, 0, 0}},
+        {{-10, 0, 5}, {0, -1.04719755, 0}},
+        {{-35, 0, 5}, {0.78539819, 0, 0}},
+        {{15, 0, 5}, {-0.78539819, 0, 0}},
+        {{-10, -25, 5}, {0.78539819, 0, 0}},
+        {{-10, 0, 5}, {0, 1.04719755, 0}},
+        {{-10, 0, 5}, {0, 0, 6.28318531}},
+        {{-10, 0, -290}, {0, 0, 0}},
+        {{1234, 0, 0}, {0, 0, 0}}
+    };
+    static const MenuCamWaypoint spin_y[] = {
+        {{-10, 0, 560}, {3.14159265, 3.14159265,
+                         3.14159265}},
+        {{-10, 0, -40}, {0, 0, 0}},
+        {{-10, 0, 5}, {0, -1.04719755, 0}},
+        {{-35, 0, 5}, {0.78539819, 0, 0}},
+        {{15, 0, 5}, {-0.78539819, 0, 0}},
+        {{-10, -25, 5}, {0.78539819, 0, 0}},
+        {{-10, 0, 5}, {0, 1.04719755, 0}},
+        {{-10, 0, 5}, {0, 6.28318531, 0}},
+        {{-10, 0, -290}, {0, 0, 0}},
+        {{1234, 0, 0}, {0, 0, 0}}
+    };
+    static const MenuCamWaypoint spin_x[] = {
+        {{-10, 0, 560}, {3.14159265, 3.14159265,
+                         3.14159265}},
+        {{-10, 0, -40}, {0, 0, 0}},
+        {{-10, 0, 5}, {0, -1.04719755, 0}},
+        {{-35, 0, 5}, {0.78539819, 0, 0}},
+        {{15, 0, 5}, {-0.78539819, 0, 0}},
+        {{-10, -25, 5}, {0.78539819, 0, 0}},
+        {{-10, 0, 5}, {0, 1.04719755, 0}},
+        {{-10, 0, 5}, {6.28318531, 0, 0}},
+        {{-10, 0, -290}, {0, 0, 0}},
+        {{1234, 0, 0}, {0, 0, 0}}
+    };
+    const MenuCamWaypoint *table;
+    int n;
+    switch (path) {
+    case 0: table = short_path; n = 5; break;
+    case 1: table = spin_z; n = 10; break;
+    case 2: table = spin_y; n = 10; break;
+    case 3: table = spin_x; n = 10; break;
+    default: return NULL;
+    }
+    if (count)
+        *count = n;
+    return table;
+}
+
+/* One intro frame (retail 0x00469220 case 1): waypoint
+ * advance 0x00468c70, then the logo pos/ang ease toward
+ * target in 0x0044df50 (pos diff/8 clamp 2..25, angle
+ * ease 0x0044e4c0).  When the path loops (idx back to
+ * 0) case 2 advances the cycle 1..3, selecting the
+ * next spin-axis path.  Retail then draws the 3D rage
+ * logo at that pos/ang; ours draws scaled/rotated text
+ * (named deviation, see intro draw). */
+void menu_intro_step(Menu *menu)
+{
+    MenuCamPath path;
+    const MenuCamWaypoint *wp;
+    int i;
+    if (!menu)
+        return;
+    if (menu->intro_cycle < 1 || menu->intro_cycle > 3)
+        menu->intro_cycle = 1;
+    wp = menu_intro_waypoints(menu->intro_cycle, NULL);
+    if (!wp)
+        return;
+    memset(&path, 0, sizeof path);
+    for (i = 0; i < 3; i++) {
+        path.cur_pos[i] = menu->intro_cam_pos[i];
+        path.cur_ang[i] = menu->intro_cam_ang[i];
+    }
+    path.idx = menu->intro_cam_idx;
+    menu_cam_path_advance(&path, wp);
+    for (i = 0; i < 3; i++) {
+        path.cur_pos[i] = menu_text_ease(path.cur_pos[i],
+                                         path.tgt_pos[i], 0);
+        path.cur_ang[i] = menu_text_ease(path.cur_ang[i],
+                                         path.tgt_ang[i], 1);
+        menu->intro_cam_pos[i] = path.cur_pos[i];
+        menu->intro_cam_ang[i] = path.cur_ang[i];
+    }
+    menu->intro_cam_idx = path.idx;
+    if (path.idx == 0) {
+        menu->intro_cycle++;
+        if (menu->intro_cycle > 3)
+            menu->intro_cycle = 1;
     }
 }
 

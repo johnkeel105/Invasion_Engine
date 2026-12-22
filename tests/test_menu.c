@@ -122,6 +122,19 @@ static void batch15_tests(Menu *menu)
           "highscore cap 9");
     idx = menu_highscore_insert(menu, "EEE", 1);
     CHECK(idx == -1, "highscore rejects low %d", idx);
+    /* Batch 63 per-entry stats ride the insert + sort. */
+    menu->n_high_scores = 0;
+    menu_set_last_stats(menu, 111, 22, 3, 44);
+    CHECK(menu_highscore_insert(menu, "STAT", 700) == 0 &&
+          menu->high_scores[0].shots == 111 &&
+          menu->high_scores[0].missiles == 22 &&
+          menu->high_scores[0].deaths == 3 &&
+          menu->high_scores[0].kills == 44,
+          "highscore stats stored");
+    CHECK(menu_highscore_insert_stats(menu, "OLD", 800,
+                                      1, 2, 3, 4) == 0 &&
+          menu->high_scores[1].shots == 111,
+          "highscore stats survive sort");
     printf("batch15 menu helpers ok\n");
 }
 
@@ -290,6 +303,18 @@ static void batch42_tests(Menu *menu)
     menu_frame_step(menu, 0);
     CHECK(menu->attract_active &&
           menu->screen == MENU_SCREEN_INTRO, "attract on");
+    /* Sequencer: intro -> scoreboard -> demo ready. */
+    {
+        int f;
+        for (f = 0; f < 600; f++)
+            menu_frame_step(menu, 0);
+        CHECK(menu->screen == MENU_SCREEN_SCOREBOARD,
+              "attract scoreboard step");
+        for (f = 0; f < 300; f++)
+            menu_frame_step(menu, 0);
+        CHECK(menu->attract_demo_ready,
+              "attract demo ready");
+    }
     menu_frame_step(menu, 1);
     CHECK(!menu->attract_active &&
           menu->screen == MENU_SCREEN_MAIN, "attract off");
@@ -567,6 +592,21 @@ int main(int argc, char **argv)
     CHECK(strstr(buf, "ody") != NULL, "mode row6 %s", buf);
     CHECK(menu_row_count(&menu, &levels) == 9,
           "mode rows %d", menu_row_count(&menu, &levels));
+    /* Batch 66: split row (4) opens create with the
+     * split-screen flag set; action row clears it. */
+    menu.selection = 4;
+    menu_key(&menu, &levels, MENU_KEY_ENTER);
+    CHECK(menu.screen == MENU_SCREEN_CREATE &&
+          menu.split_screen == 1,
+          "split row -> create + split flag");
+    menu_key(&menu, &levels, MENU_KEY_BACK);
+    menu.screen = MENU_SCREEN_MODE;
+    menu.selection = 1;
+    menu_key(&menu, &levels, MENU_KEY_ENTER);
+    CHECK(menu.split_screen == 0,
+          "action row clears split flag");
+    menu.screen = MENU_SCREEN_MODE;
+    menu.selection = 0;
     menu_key(&menu, &levels, MENU_KEY_DOWN);
     act = menu_key(&menu, &levels, MENU_KEY_ENTER);
     CHECK(menu.screen == MENU_SCREEN_PHASE &&
@@ -930,6 +970,99 @@ int main(int argc, char **argv)
               again.options.force_strength == 6,
               "video/controller persisted");
         menu_free(&again);
+        /* Batch 67: per-player config.  Hub row 0 toggles
+         * player; P2 keyboard capture edits kb2 only and
+         * persists; P1 bindings untouched. */
+        menu.selection = 4;
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
+        CHECK(menu.screen == MENU_SCREEN_CONTROLS &&
+              menu.controls_player == 0, "b67 hub p1");
+        menu.selection = 0;
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
+        CHECK(menu.controls_player == 1, "b67 hub p2");
+        menu_row_label(&menu, &levels, 0, label,
+                       sizeof label);
+        CHECK(strstr(label, "2") != NULL, "b67 label p2");
+        menu.controller2 = 0; /* bump may have moved it */
+        menu.selection = 2;
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
+        CHECK(menu.screen == MENU_SCREEN_KEYBOARD,
+              "b67 p2 keyboard page");
+        CHECK(menu.kb2_bindings[0] == 229,
+              "b67 p2 fire default RShift");
+        menu.selection = 0;
+        menu_key(&menu, &levels, MENU_KEY_ENTER);
+        menu_capture(&menu, 11);
+        CHECK(menu.kb2_bindings[0] == 11 &&
+              menu.kb_bindings[0] == 80,
+              "b67 p2 capture isolated");
+        menu_key(&menu, &levels, MENU_KEY_BACK);
+        menu.selection = 1;
+        menu_key(&menu, &levels, MENU_KEY_RIGHT);
+        /* Batch 69 conflict bump: P2 stepped into
+         * P1's type, so P2 bumps again (hub
+         * 0x004629d0 equality arm). */
+        CHECK(menu.controller2 == 2 &&
+              menu.options.controller == 1,
+              "b69 p2 type bumped off p1");
+        menu_save_config(&menu);
+        CHECK(menu_init(&again, app,
+                        "/tmp/incoming-menu-test"),
+              "b67 re-init");
+        CHECK(again.kb2_bindings[0] == 11 &&
+              again.controller2 == 2,
+              "b67 p2 config persisted");
+        menu_free(&again);
+        menu.controls_player = 0;
+        menu_key(&menu, &levels, MENU_KEY_BACK);
+        CHECK(menu.screen == MENU_SCREEN_OPTIONS,
+              "b67 back to options");
+        /* Briefing scroll: 480 -> -0.5/frame, reset
+         * below 240. */
+        menu.screen = MENU_SCREEN_BRIEFING;
+        menu.brief_scroll_y = 480.0;
+        menu_frame_step(&menu, 1);
+        CHECK(menu.brief_scroll_y == 479.5,
+              "b67 briefing scroll step");
+        menu.brief_scroll_y = 240.0;
+        menu_frame_step(&menu, 1);
+        CHECK(menu.brief_scroll_y == 480.0,
+              "b67 briefing scroll reset");
+        menu.screen = MENU_SCREEN_OPTIONS;
+        /* Intro waypoint tables. */
+        {
+            int n = 0;
+            const MenuCamWaypoint *wp =
+                menu_intro_waypoints(1, &n);
+            CHECK(wp && n == 10 &&
+                  wp[0].pos[2] == 560 &&
+                  wp[7].ang[2] > 6.28 &&
+                  wp[9].pos[0] == 1234,
+                  "b67 intro path 1");
+            wp = menu_intro_waypoints(0, &n);
+            CHECK(wp && n == 5 && wp[4].pos[0] == 1234,
+                  "b67 intro path 0");
+            CHECK(menu_intro_waypoints(4, &n) == NULL,
+                  "b67 intro path range");
+        }
+        /* Intro step (batch 68): seeds at waypoint 0,
+         * eases toward waypoint 1, cycle advances on
+         * loop. */
+        {
+            int f, saw_cycle2 = 0;
+            menu.intro_cycle = 1;
+            menu.intro_cam_idx = 0;
+            menu_intro_step(&menu);
+            CHECK(menu.intro_cam_pos[2] < 560 &&
+                  menu.intro_cam_pos[2] > 500,
+                  "b68 intro seed+ease");
+            for (f = 0; f < 4000; f++) {
+                menu_intro_step(&menu);
+                if (menu.intro_cycle == 2)
+                    saw_cycle2 = 1;
+            }
+            CHECK(saw_cycle2, "b68 intro cycle advances");
+        }
         /* Reset options asks first (batch 60 confirm
          * page, default no), then restores defaults. */
         menu.selection = 5;

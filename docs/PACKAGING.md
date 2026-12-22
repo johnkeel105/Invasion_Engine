@@ -36,9 +36,12 @@ Winsock port of `src/net.c` behind `#ifdef _WIN32`
 WSAGetLastError), `ws2_32` linked, `SDL_MAIN_HANDLED` +
 `SDL_SetMainReady`.  SDL2 from the official
 `SDL2-devel-2.30.9-mingw.tar.gz` (github.com/libsdl-org/SDL,
-SHA-256 `b188d165…f75c`); pass
-`-DSDL2_DIR=<tree>/x86_64-w64-mingw32/lib/cmake/SDL2` and
-ship `bin/SDL2.dll` beside the exe.  Result imports only
+SHA-256 `b188d165…f75c`).  Durable local copy in
+gitignored `.mingw-root/` (tree + tarball, mingw
+toolchain extracted under `.mingw-root/usr`);
+`tools/package.sh` defaults to it (batch 65), so a
+VM restart cannot silently drop the Windows zip.
+`SDL2_MINGW` still overrides.  Result imports only
 SDL2.dll + system DLLs.  **Not run on Windows** (no Wine
 on this box) — compile/link verified only.  No mingw
 libvorbisfile available, so Windows CD music is silent

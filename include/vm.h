@@ -731,6 +731,8 @@ typedef struct {
     long projectiles_expired;/* lifetime ran out */
     long projectiles_terrain;/* behaviour-fn terrain hits */
     long projectile_kills;
+    long hero_deaths;        /* batch 63: respawn entries */
+    long hero2_deaths;       /* batch 66: P2 respawn entries */
     long low_health_speech;  /* task-walker damage tail events */
     long morphs;             /* nextdestroy stage morphs */
     long player_frames;      /* playercontrols updates run */
@@ -900,6 +902,10 @@ typedef struct {
     int map_toolbar_hover;   /* icon id, -1 none */
     long phase_count;        /* 0x0054da78, phasestart ++ */
     long score;              /* bonuspoints accumulator */
+    long player_score[2];    /* batch 67: per-player kill
+                                score (retail hero body
+                                +0xc4, counters 0x004179f0;
+                                kill score++ as net roster) */
     VmObject *objective;     /* alliedobjective target */
     char *objective_label;   /* owned */
     char **critical_groups;  /* critical_group names (owned) */
@@ -1122,6 +1128,13 @@ typedef struct {
     int nsky_rgb;
     double sky_delta[8][3];
     long sky_frames;
+    double cloud_grey;       /* batch 63: 0 at sky-change
+                                start, steps to 64 over
+                                sky_frames (retail
+                                DAT_0054d978 / delta
+                                DAT_0054d9e4) */
+    double cloud_grey_delta;
+    int has_cloud_grey;
 } VmEnv;
 
 /* Point light added by operate callbacks (blamp 0x00445020,
@@ -1150,6 +1163,9 @@ struct Vm {
     int nobjects;
     int next_object_id;
     VmObject *hero;
+    VmObject *hero2;         /* batch 66: create hero2 object
+                                (split-screen player 2; also
+                                the net guest craft) */
     int pending_player_state; /* batch 37: pending body
                                 state for broadcast
                                 0x0042a030, 0 = none */
@@ -1211,6 +1227,16 @@ struct Vm {
                                 decrements (batch 55) */
     int multiplayer;         /* retail DAT_0054bd70: >1 player
                                 or net game (batch 55) */
+    int split_screen;        /* batch 66: local two-player
+                                (retail toggle DAT_0054bd6c,
+                                player count DAT_0054bd68=2);
+                                implies multiplayer respawn */
+    long lives2;             /* P2 lives gate (batch 66;
+                                multiplayer arms do not
+                                decrement, batch 55) */
+    int respawn2_active;     /* P2 state-8 countdown */
+    long respawn2_timer;
+    double death2_pos[3];
     int respawn_active;      /* player state 8 death sequence
                                 (0x0042a410 case 8, batch 55) */
     long respawn_timer;      /* state-8 countdown, retail
@@ -1563,6 +1589,12 @@ int vm_respawn_point(Vm *vm, double out[3]);
  * vm_step_frame and also detects hero death. */
 void vm_respawn_begin(Vm *vm, const double at[3]);
 void vm_respawn_step(Vm *vm);
+/* Split-screen local player 2 (batch 66): enable/disable.
+ * Enabling sets multiplayer (retail DAT_0054bd70=1 beside
+ * the split toggle) so both heroes respawn in place;
+ * hero2 itself is spawned by the mission script
+ * (create hero2 + player2controls in asc/multi mdl files). */
+void vm_set_split_screen(Vm *vm, int on);
 /* Batch 29: ground height including object tops
  * (0x00477170) and the wide corner-sampling variant with
  * water surface (0x004773e0). */

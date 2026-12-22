@@ -636,6 +636,101 @@ written and tested, not proven identical to retail.
   after Exit.  Ledger unchanged: 913 partial / 1,101
   not implemented / 0 matched.
 
+- Sky check + generated rows (batch 62, depth): flat
+  sky is the retail 16-vertex backdrop strip (table
+  0x004b1278, authored stops as row colours, yaw-locked,
+  depth/fog off, far 258047); cloud layer is an 11x11
+  grid, step 40000, repeat 80000, snapped origin, drawn
+  late alpha-blended (grey 64/alpha 0x40 below, 0x30
+  above); sun half-extent size*512/z gated z<20000;
+  model sky is a camera-centred hemisphere.  Generated
+  menu rows at evidenced positions (keyboard 319/15,
+  mouse 372/16, joystick 374/16, phase 290/16,
+  scoreboard 320-7n/15).  Ledger unchanged: 913
+  partial / 1,101 not implemented / 0 matched.
+
+- Sky follow-ups + remaining rows (batch 63, depth):
+  near-cloud white overlay within 500 units of the
+  cloud layer wired (grey = alpha = trunc((600-dist)
+  *140/600) + folded triangle term); clear colour is
+  retail default black (viewport Clear takes no
+  colour, no SetBackground in the binary); cloud
+  texture alpha is retail alpha mode 1 (|rgb|*0.8,
+  blend SRCALPHA/INVSRCALPHA verified); cloud grey
+  transitions 0 -> 64 over a sky change.  Load/save
+  slots 198/15 exit 388, create rows at evidenced
+  positions (phase 16, time 69, craft 135, type 438),
+  mouse flip rows 178/213.  Scoreboard per-entry
+  shots/missiles/deaths/kills tracked, persisted and
+  drawn in the retail columns.  Ledger unchanged:
+  913 partial / 1,101 not implemented / 0 matched.
+
+- Demo + briefing layout (batch 64, depth): PADn.CTL
+  record/playback implemented in retail format
+  (16-byte zero header + 16-byte records {controller,
+  buttons, axis_x, axis_y}, cap 0x7080; recorder's
+  random byte in buttons bits 16..23 masked, ours
+  writes clean low byte — named deviation).
+  `--demo-record/--demo-play FILE`; pilot record ->
+  playback reproduces shots/hp/objects exactly over
+  900 frames (kills 5 vs 7 from float32 axis
+  rounding, inherent to the retail format).
+  Briefing body per-line fade (0x00463df0 constants
+  240/467), create start/exit at evidenced 292/307.
+  HUD y=28 flashing string: no direct writer in
+  .text (BSS char*, indirect writes only) — stays
+  empty.  Ledger unchanged: 913 partial / 0 matched.
+
+- Split-screen player 2 (batch 66, depth): mode-menu
+  split row / `--split` starts local two-player on the
+  multi levels — hero2 tracked, P2 input (second pad
+  or IJKL cluster; rebind page unmodelled, deviation),
+  top/bottom viewports with per-hero camera/HUD
+  (P2 counters at retail base 241), P2 death/respawn
+  in place.  Snapshot format v4.  Ledger unchanged:
+  913 partial / 0 matched.
+- P2 config/score + briefing scroll (batch 67,
+  depth): controls hub row 0 toggles player (retail
+  DAT_004efad0), per-player controller type +
+  keyboard/mouse/joystick bindings persisted (P2
+  defaults = IJKL cluster, now rebindable); split
+  HUD per-player kill score + PLAYER 1/2 standings
+  in both halves; briefing body scrolls 480 -> 240
+  at 0.5/frame then resets (retail rate/reset);
+  intro waypoint tables read (4 paths, sentinel
+  1234).  Snapshot format v5.  Ledger unchanged:
+  913 partial / 0 matched.
+- Last readable gaps (batch 69, depth): glyph-emit
+  accent arm wired (81 accented entries/bank);
+  beam quad identified as polyline draw and wired;
+  intro logo is the real 3D RAGE letters
+  (rage0..3 types, type-line scale parsed), 2D
+  title deviation gone; attract sequencer
+  intro -> credits -> high scores -> demo with
+  demo cycle 0..5 (batch-65 0..9 inference wrong);
+  controller-type equality bump; modem verdict:
+  DirectPlay compound address only, no dialler in
+  the game.  Ledger unchanged: 913 partial /
+  0 matched.
+- Intro logo + mip chain (batch 68, depth): intro
+  logo eases through the retail waypoint paths
+  (cycle 1..3 spin axes; 2D projected title for the
+  3D rage logo, named deviation); filter 4/6 sample
+  a real mip chain (2x2 box levels, per-triangle
+  lod), video mip toggle wired (mip alone filter 4,
+  mip+bilinear/trilinear 6).  Ledger unchanged:
+  913 partial / 0 matched.
+- Windows zip + attract demo (batch 65, depth):
+  SDL2 mingw tree/toolchain now durable in gitignored
+  .mingw-root/; package.sh defaults to it so restarts
+  cannot drop the zip.  DLL pre-flight: incoming.exe
+  imports only SDL2.dll + KERNEL32/msvcrt/WS2_32,
+  SDL2.dll only system DLLs.  Menu attract idle now
+  plays PAD<level>.CTL in the real level (cycles
+  0..9, inference; any input exits).  Briefing body
+  centred full-width per retail rect x=0 width 640.
+  Ledger unchanged: 913 partial / 0 matched.
+
 | area | functions | implemented | matched retail |
 |---|---:|---:|---:|
 | core logic | 560 | 94.5% | 0.0% |
@@ -668,7 +763,11 @@ cmake -S . -B build && cmake --build build
 Menu: arrows/WASD + Enter, mouse click, Esc back. In game:
 arrows/WASD or mouse aim, left mouse/Space fire, right
 mouse/Ctrl secondary, Q/E roll, PageUp/PageDown speed,
-Esc pause menu. Multiplayer: Team Play on the main menu
+Esc pause menu. Split screen (mode menu or `--split
+--level 300`): player 2 on second gamepad or IJKL +
+U/O roll, RShift fire, RCtrl secondary, [ ] speed —
+rebindable via Options -> Controller, player row
+toggles player 1/2. Multiplayer: Team Play on the main menu
 (host/join/name/address) or --net-host/--net-join;
 Tab chat in game.
 `--camera chase|cockpit`, `--pilot` (test-harness bot),

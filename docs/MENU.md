@@ -707,3 +707,170 @@ diff main 27,049/307,200 (8.81%), audio 12,000
 913 partial / 1,101 not implemented / 0 matched
 retail.  Africa pilot exact (gate 477, shots 611,
 hits 29, kills 24, hero hp 150).
+
+## Batch 62: generated-row geometry
+
+Row functions read (keyboard 0x004685f0, mouse
+0x00466b10, joystick 0x00467750, phase 0x004549c0,
+scoreboard 0x00469a40): keyboard rows y=79 step 15
+(screen 319/15, border 40,319..600,469), mouse y=132
+step 16 (372/16), joystick y=134 step 16 (374/16),
+phase y=50 step 16 (290/16, border 200,290..440,414),
+rebind exit item y=8 (248).  Scoreboard rows
+y=80-7*occupied step 15 with human/alien headers
+x=+-180 and shots/missiles/deaths/kills columns
+x=-80/35/150/265 (headers 75/60/30/15 above rows);
+our high-score list takes the row geometry, stat
+columns unmodelled (no per-entry stats tracked).
+Mouse flip rows and load/save/create geometry remain
+inference.
+
+## Batch 63: load/save/create geometry, flip rows, scoreboard stats
+
+- Load/save slots (page idx19 0x0046af00, items
+  0x4c7da0 via ptr list 0x4c7f58): 10 dense rows
+  y=-42 step 15 (screen 198/15), exit id2 y=148 (388).
+  Wired (was 228/15 inference).
+- Create page (0x00455930, items 0x4c3358): phase
+  y=-224 (16), time id97 y=-171 (69), player craft
+  dense x=-156 y=-105 (135), type y=198 (438).
+  Start/exit rows remain inference (388/423).  Click/
+  hover row pick is now largest-row_y-at-or-above-y,
+  since create rows are non-monotonic.
+- Mouse flip x/y are sequential capture steps 6/7 on
+  page idx38 (0x00467120), displayed on the static
+  label/value items y=-62/-27 (178/213), not generated
+  rows; the rows-function flip arm is unreachable in
+  the shipped build (label list terminates at 6).  Our
+  list rows take 178/213, exit 248.
+- Scoreboard per-entry stats tracked and drawn:
+  shots/missiles/deaths/kills per high-score entry
+  (mission stats from the VM: shots_fired,
+  secondary_shots, hero_deaths — new counter at
+  respawn entry — projectile_kills), persisted in the
+  config highscore line (old lines still parse).
+  Columns at retail x=-80/35/150/265 (screen
+  240/355/470/585), rank x=-294, name x=-276
+  left-aligned, human/alien headers x=+-180 at
+  top-75, stat headers top-60/-30/-15/-30 (kills
+  header right-aligned at x=305).  Score column at
+  the human x is inference.  Screenshot
+  `menu-scoreboard-batch63.png` (local-only).
+  Ledger unchanged; Africa pilot exact.
+
+## Batch 64: briefing fade, create start/exit
+
+- Briefing body draw 0x00463df0: per-line grey fade
+  constants 240/467 (full above y=240, to 0 at 467;
+  exact curve inference), line step glyph height+1.
+  Wired into draw_wrapped.
+- Create start/exit: dense left items x=-300
+  y=52/67 (screen 292/307) in items 0x4c3358[9..10];
+  ours centred at those rows (was 388/423 inference).
+- HUD y=28 flashing %s (0x004ef7ec): no direct writer
+  in .text; BSS pointer written indirectly only.
+  Row stays empty, honest.
+
+## Batch 65: briefing body rect
+
+Caller 0x00464954 sets the wrapped-text struct
+(0x4d7410, stride 0x1c): x=0, y=scroll (init 480.0
+at 0x4c690c, decreasing), +8=240.0, width=640.0;
+draw 0x00463df0 centres each line in the rect.
+Ours now centres briefing body lines full-width
+(was x=60, width-120 left-aligned inference).
+Retail scroll-up from y=480 not modelled; our y=214
+static placement stays inference.
+
+## Batch 66: split-screen start
+
+Mode-menu split row opens the two-player create page
+with `menu.split_screen` set (other mode rows clear
+it); create start launches the teamplay level as local
+split-screen instead of a network game.  See
+docs/INPUT.md batch 66.
+
+## Batch 67: briefing scroll + intro waypoints
+
+Briefing/debrief scroll (objdump 0x00464a85 /
+0x004652e2): y init 480.0 (0x004c690c / 0x004c6af8),
+y -= frame_delta * 0.5 each frame (delta global
+0x005cd7a4 clamped 0.2..8 in 0x0043f7d0, nominal 1
+at 30 fps), reset to 480 when y < 240.  Wired:
+`brief_scroll_y` reset on briefing load, stepped in
+`menu_frame_step`, body drawn at scroll y (fade
+240/467 from batch 64).  Screenshot
+`docs/images/briefing-batch67.png` (local-only).
+
+Intro camera path data found: pointer table
+0x004c7948 indexed by the intro cycle counter
+(1..3, case 2 of 0x00469220) -> waypoint-pointer
+arrays 0x004c78b8/8d0/8f8/920.  Path 0 short
+(4 + sentinel); paths 1..3 share head
+(-10,0,560,pi,pi,pi) -> (-10,0,-40) ->
+(-10,0,5,0,-pi/3,0) -> (-35,0,5,pi/4) ->
+(15,0,5,-pi/4) -> (-10,-25,5,pi/4) ->
+(-10,0,5,0,pi/3,0), then a 2pi spin on z/y/x
+respectively, (-10,0,-290), sentinel 1234.
+`menu_intro_waypoints()` exposes the tables; intro
+render still does not drive a camera from them.
+
+## Batch 68: intro logo path driven
+
+Intro case 1 (objdump 0x0046926d): waypoint advance
+0x00468c70 with the cycle-indexed table, viewport
+setup 0x0041e9f0, then 0x0044df50 eases the logo
+struct pos/ang toward the waypoint target (pos
+diff/8 clamp 2..25, angle ease 0x0044e4c0) and draws
+the 3D rage logo.  On path loop case 2 advances the
+cycle 1..3 (spin axis z/y/x).  Wired:
+`menu_intro_step` in `menu_frame_step`; the intro
+draw projects the INCOMING title at the eased
+pos/ang (focal 512/(512+z), cos squash, roll) —
+2D text for the 3D logo is a named deviation.
+Screenshots `intro-batch68-menu.png`
+(local-only, test_menu intro shot).
+
+## Batch 69: attract sequencer, RAGE logo, type conflict
+
+- Attract resolved (page 20 `0x0044c170`, step
+  `0x004eb91c`): idle 1200 on state 0 (not pages
+  15/23/9/13) saves the page and runs intro ->
+  credits -> high-score entries -> demo, then
+  repeats; demo levels cycle 0..5 (PAD0..PAD5,
+  counter wrap >5), not 0..9.  State 2 is the demo
+  phase (PAD plays, live input off, idle frozen);
+  PAD exhaustion in state 2 returns to state 0 and
+  the sequence restarts; in state 0 the backdrop
+  PAD loops via level reload.  Input restores the
+  saved page and restarts the level as backdrop.
+  Gameindex mode: intro first, threshold -1, pure
+  demo loop.  Ours: sequencer steps intro (credits
+  ride the intro screen) -> scoreboard -> demo
+  ready; step timings inference; demo cycle 0..5;
+  demo end restarts the sequence.
+- Intro logo is the 3D word RAGE: menu init writes
+  bytes fa fb fc fd, create-text `0x0046d170` maps
+  them to types rage0..3 (roy.odl, `scale.5` on the
+  type line, models pcobject/menu/{r,a,g,e}*.ian,
+  texture menu\ragelotp.ppm); widths are model bbox
+  x + 1 - 10, pen centred, glyph pos includes the
+  literal +0.2 x quirk, bodies 140 units ahead of
+  the menu camera.  Ours spawns the four letters in
+  the backdrop scene and places them per frame
+  (euler compose simplified); the 2D INCOMING title
+  deviation is gone.  Type-line `scale` now parses
+  (only the five rage types use it).
+- Controller-type conflict (hub `0x004629d0`):
+  after stepping the selected player's type, player
+  2's type bumps one step same-direction under
+  equality, same-parity (both "1"/both "2" sets),
+  and both-mouse checks, in order, no re-check.
+  Our 0/1/2 encoding maps only the equality arm.
+- Modem/serial: page 28 is serial settings, phone
+  entry is page 27; `0x0049aaf0` builds a DirectPlay
+  compound address (phone/IP/comport chunks) and
+  dialling lived in DirectPlay's providers — no AT,
+  TAPI, RAS, or serial code in the game.  Recording
+  settings and routing host/join is the faithful
+  ceiling.

@@ -717,6 +717,14 @@ static void type_build(VmTypes *types, const AscCommand *cmd,
     if (!name)
         return;
     stack[sp++] = type_new(types, name, cmd, parent);
+    /* Type-line scale (batch 69): `type "rage0" scale .5`
+     * in roy.odl — retail scale handler 0x004067d0 value
+     * feeds the model load scale like objfile scale. */
+    for (i = 1; i + 1 < cmd->nargs; i++)
+        if (cmd->args[i].text &&
+            strcmp(cmd->args[i].text, "scale") == 0)
+            stack[0]->objfile_scale =
+                arg_number(cmd, i + 1, 1.0);
     for (i = 0; i < cmd->nchildren; i++) {
         const AscCommand *child = cmd->children[i];
         if (strcmp(child->keyword, "child") == 0) {

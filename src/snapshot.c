@@ -985,6 +985,7 @@ static void snap_objects_free(Vm *vm)
     vm->objects = NULL;
     vm->nobjects = 0;
     vm->hero = NULL;
+    vm->hero2 = NULL; /* batch 66 */
     vm->local_hero = NULL;
     vm->current = NULL;
 }
@@ -1006,7 +1007,8 @@ static void snap_objects_free(Vm *vm)
     X(effects_spawned) X(sprites_spawned) X(wuf_spawned) \
     X(smoke_spawned) X(trail_nodes) X(explosions) \
     X(powerups_collected) X(operate_calls) \
-    X(oncollision_calls) X(point_lights) X(body_collisions)
+    X(oncollision_calls) X(point_lights) X(body_collisions) \
+    X(hero_deaths) X(hero2_deaths)
 
 static void w_message(Wr *w, const VmMessageSlot *ms)
 {
@@ -1101,6 +1103,10 @@ int vm_snapshot_write(const char *path, const Vm *vm, int level)
     }
     w_long(&w, vm->lives);
     w_int(&w, vm->multiplayer);
+    w_int(&w, vm->split_screen); /* batch 66 */
+    w_long(&w, vm->lives2);
+    w_int(&w, vm->respawn2_active);
+    w_long(&w, vm->respawn2_timer);
     w_int(&w, vm->respawn_active);
     w_long(&w, vm->respawn_timer);
     w_vec(&w, vm->death_pos);
@@ -1279,6 +1285,8 @@ int vm_snapshot_write(const char *path, const Vm *vm, int level)
         w_int(&w, pr->map_toolbar_hover);
         w_long(&w, pr->phase_count);
         w_long(&w, pr->score);
+        w_long(&w, pr->player_score[0]);
+        w_long(&w, pr->player_score[1]);
         w_int(&w, obj_id(pr->objective));
         w_str(&w, pr->objective_label);
         w_int(&w, pr->ncritical);
@@ -1344,6 +1352,9 @@ int vm_snapshot_write(const char *path, const Vm *vm, int level)
         }
         w_int(&w, e->nsky_rgb);
         w_long(&w, e->sky_frames);
+        w_dbl(&w, e->cloud_grey);
+        w_dbl(&w, e->cloud_grey_delta);
+        w_int(&w, e->has_cloud_grey);
     }
     /* Terrain tile marks (cutland/waterfill); heights are
      * static level data. */
@@ -1596,6 +1607,10 @@ int vm_snapshot_read(const char *path, Vm *vm, int *level_out)
     }
     vm->lives = r_long(&r);
     vm->multiplayer = r_int(&r);
+    vm->split_screen = r_int(&r); /* batch 66 */
+    vm->lives2 = r_long(&r);
+    vm->respawn2_active = r_int(&r);
+    vm->respawn2_timer = r_long(&r);
     vm->respawn_active = r_int(&r);
     vm->respawn_timer = r_long(&r);
     r_vec(&r, vm->death_pos);
@@ -1885,6 +1900,8 @@ int vm_snapshot_read(const char *path, Vm *vm, int *level_out)
         pr->map_toolbar_hover = r_int(&r);
         pr->phase_count = r_long(&r);
         pr->score = r_long(&r);
+        pr->player_score[0] = r_long(&r);
+        pr->player_score[1] = r_long(&r);
         objective_id = r_int(&r);
         r_fix(&r, (void **)&pr->objective, objective_id);
         pr->objective_label = r_str(&r);
@@ -1974,6 +1991,9 @@ int vm_snapshot_read(const char *path, Vm *vm, int *level_out)
         }
         e->nsky_rgb = r_int(&r);
         e->sky_frames = r_long(&r);
+        e->cloud_grey = r_dbl(&r);
+        e->cloud_grey_delta = r_dbl(&r);
+        e->has_cloud_grey = r_int(&r);
     }
     /* Terrain tiles. */
     if (r_int(&r)) {
@@ -2006,6 +2026,11 @@ int vm_snapshot_read(const char *path, Vm *vm, int *level_out)
 
     /* Resolve object references by id. */
     r_fix(&r, (void **)&vm->hero, hero_id);
+    /* Batch 66: hero2 relinks from the object flag. */
+    vm->hero2 = NULL;
+    for (i = 0; i < r.nby_id; i++)
+        if (r.by_id && r.by_id[i] && r.by_id[i]->hero == 2)
+            vm->hero2 = r.by_id[i];
     r_fix(&r, (void **)&vm->local_hero, local_id);
     r_fix(&r, (void **)&vm->current, current_id);
     while (r.fixes) {

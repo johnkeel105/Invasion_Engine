@@ -909,6 +909,8 @@ static VmObject *execute_create(Vm *vm, const AscCommand *cmd,
     obj->hero = hero;
     if (hero == 1)
         vm->hero = obj;
+    else if (hero == 2)
+        vm->hero2 = obj; /* batch 66 */
     for (i = 0; i < cmd->nchildren; i++) {
         const AscCommand *sub = cmd->children[i];
         if (kw_is(sub, "label")) {
@@ -2119,6 +2121,7 @@ void vm_init(Vm *vm, VmTypes *types)
     vm->rand_state = 1;
     vm->next_object_id = 1;
     vm->difficulty = 1; /* retail non-campaign default */
+    vm->lives2 = 3;     /* batch 66: same inference as lives */
     vm->lives = 3;      /* inference: initial lives write
                            not located (struct-pointer or
                            config load); EXTRA adds more */
@@ -2584,6 +2587,7 @@ void vm_respawn_begin(Vm *vm, const double at[3])
         return;
     vm->respawn_active = 1;
     vm->respawn_timer = 150;
+    vm->stats.hero_deaths++;
     if (at) {
         vm->death_pos[0] = at[0];
         vm->death_pos[1] = at[1];
@@ -2598,19 +2602,31 @@ void vm_respawn_begin(Vm *vm, const double at[3])
             vm->lives--;
         if (hero)
             hero->invuln_timer = 0;
-    } else if (vm->present.fail_death) {
+    } else if (vm->present.fail_death && !vm->split_screen) {
         /* Critical-wipe arm in multiplayer: decrement
-         * then zero (net effect lives = 0). */
+         * then zero (net effect lives = 0).  Split-screen
+         * keeps both players respawning (inference). */
         vm->lives = 0;
     }
     if (hero)
         hero->body_state = 8;
-    vm->camera.mode = 8;
+    /* Split-screen keeps per-player viewports on their
+     * heroes (batch 66, inference); single/net uses the
+     * retail state-8 orbit camera. */
+    if (!vm->split_screen)
+        vm->camera.mode = 8;
 }
 
-static void respawn_hero_in_place(Vm *vm)
+void vm_set_split_screen(Vm *vm, int on)
 {
-    VmObject *hero = vm_local_hero(vm);
+    vm->split_screen = on ? 1 : 0;
+    if (on)
+        vm->multiplayer = 1; /* DAT_0054bd70 beside toggle */
+}
+
+static void respawn_hero_in_place(Vm *vm, VmObject *hero,
+                                  long lives)
+{
     double pos[3];
     int i;
     if (!hero)
@@ -2643,13 +2659,16 @@ static void respawn_hero_in_place(Vm *vm)
     hero->has_forward = 1;
     vm->present.fail_death = 0;
     vm->present.mission_failed = 0;
-    vm_present_event(vm, PRES_RESPAWN, vm->lives, 0,
+    vm_present_event(vm, PRES_RESPAWN, lives, 0,
                      NULL, NULL, hero->pos);
 }
+
+static void respawn2_step(Vm *vm);
 
 void vm_respawn_step(Vm *vm)
 {
     VmObject *hero = vm_local_hero(vm);
+    respawn2_step(vm); /* batch 66, split-screen only */
     if (!vm->respawn_active) {
         if (!vm->game_over && !vm->reload_pending &&
             ((hero && hero->destroyed) ||
@@ -2679,6 +2698,37 @@ void vm_respawn_step(Vm *vm)
         vm->game_time_elapsed = 0;
         vm->present.fail_death = 0;
     } else {
-        respawn_hero_in_place(vm);
+        respawn_hero_in_place(vm, vm_local_hero(vm),
+                              vm->lives);
     }
+}
+
+/* Player-2 death/respawn (batch 66): same state-8 150-frame
+ * countdown and in-place respawn as the multiplayer hero
+ * arm; lives2 is a gate only (multiplayer arms do not
+ * decrement).  Runs only in split-screen; net guest death
+ * stays with the net layer. */
+static void respawn2_step(Vm *vm)
+{
+    VmObject *hero2 = vm->hero2;
+    if (!vm->split_screen || !hero2)
+        return;
+    if (!vm->respawn2_active) {
+        if (hero2->destroyed && vm->lives2 != 0) {
+            vm->respawn2_active = 1;
+            vm->respawn2_timer = 150;
+            vm->stats.hero2_deaths++;
+            vm->death2_pos[0] = hero2->pos[0];
+            vm->death2_pos[1] = hero2->pos[1];
+            vm->death2_pos[2] = hero2->pos[2];
+            hero2->body_state = 8;
+        }
+        return;
+    }
+    if (vm->respawn2_timer > 0)
+        vm->respawn2_timer--;
+    if (vm->respawn2_timer > 0)
+        return;
+    vm->respawn2_active = 0;
+    respawn_hero_in_place(vm, hero2, vm->lives2);
 }

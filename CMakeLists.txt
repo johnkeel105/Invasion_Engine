@@ -32,6 +32,7 @@ add_library(vm STATIC
     src/level.c
     src/menu.c
     src/input.c
+    src/demo.c
     src/fileio.c
     src/net.c
     src/snapshot.c

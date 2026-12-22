@@ -156,8 +156,7 @@ typedef struct {
      * exit, then our resolution/fullscreen deviation
      * rows before a final Exit.  Bilinear/trilinear are
      * separate retail toggles with interaction rules
-     * (batch 60); mip has no software mip chain and is
-     * stored only. */
+     * (batch 60); mip chain wired batch 68. */
     int video_lighting, video_fog, video_shadows;
     int video_sky, video_lensflare, video_mip;
     int video_bilinear, video_trilinear;
@@ -202,6 +201,10 @@ typedef struct {
     char name[16];
     long score;
     int team;
+    /* Scoreboard stat columns (batch 63; retail
+     * scoreboard 0x00469a40 shots/missiles/deaths/kills
+     * columns x=-80/35/150/265). */
+    long shots, missiles, deaths, kills;
 } MenuScoreEntry;
 
 /* Menu text item (retail 0x0044d6a0 item struct, batch
@@ -269,9 +272,29 @@ typedef struct {
     int kb_bindings[MENU_KB_BINDINGS];
     int mouse_bindings[MENU_PTR_BINDINGS];
     int joy_bindings[MENU_PTR_BINDINGS];
+    /* Batch 67 per-player config: retail controls hub
+     * 0x004629d0 toggles player index DAT_004efad0 and
+     * controller type DAT_004d6968[player] (0/1 keyboard
+     * sets, 2/3 mouse, >=4 joystick); binding rows index
+     * by type (0x004685f0 type*10).  Ours: player-2 set
+     * alongside player-1, hub row 0 selects the player. */
+    int controls_player;    /* 0/1, hub selection */
+    int controller2;        /* player-2 controller type */
+    int kb2_bindings[MENU_KB_BINDINGS];
+    int mouse2_bindings[MENU_PTR_BINDINGS];
+    int joy2_bindings[MENU_PTR_BINDINGS];
+    int flip2_x, flip2_y;
     int capturing;
     long pending_highscore; /* score awaiting name entry */
+    long last_shots, last_missiles, last_deaths,
+        last_kills;         /* batch 63 mission stats */
     int intro_frame;        /* intro page state counter */
+    /* Batch 68 intro logo path: current pos/ang eased
+     * toward the waypoint target (0x00468c70 advance +
+     * 0x0044df50 ease); cycle 1..3 selects the spin
+     * axis path (0x00469220 case 2). */
+    double intro_cam_pos[3], intro_cam_ang[3];
+    int intro_cam_idx, intro_cycle;
     /* Screen transition (batch 19: begin 0x0046d8d0,
      * update 0x0046d940).  Retail fades text items out,
      * swaps page at the midpoint via the dispatch table,
@@ -292,6 +315,9 @@ typedef struct {
      * selectable (named deviation). */
     int create_type, create_time, create_craft;
     int create_phase;
+    int split_screen;   /* batch 66: create page came from
+                           the split-screen mode row;
+                           start launches local 2P */
     /* Create-page preview craft (retail 0x00453610 update +
      * 0x00453480 destroy, batch 33): one slot per player,
      * craft index into the 0x004c116c table (name, authored
@@ -325,6 +351,9 @@ typedef struct {
      * separated: title, header, objective, body, ...). */
     char *brief_title;
     char *brief_body;            /* joined sections, owned */
+    double brief_scroll_y;  /* batch 67: retail scroll
+                               init 480, -0.5/frame,
+                               reset 480 below 240 */
     /* Batch 41 text machinery: selected font bank
      * (0x0044d640/0x0044d670; japanese shifts the bank
      * offset), gated debug print lines (0x0044d460),
@@ -375,6 +404,10 @@ typedef struct {
     long idle_frames;            /* frames since input */
     int attract_active;
     MenuScreen attract_return;
+    int attract_step;    /* batch 69 sequencer 0x004eb91c:
+                          * 1 intro, 2 scoreboard, 3 demo */
+    long attract_frames; /* frames in current step */
+    int attract_demo_ready; /* step 3: main starts PAD */
     double cursor_alpha;         /* 0..1 fade */
     double crosshair_alpha;      /* 0..1 fade */
     long crosshair_frame;        /* pulse counter & 0x1f */
@@ -520,6 +553,13 @@ int menu_text_edit_key(MenuTextEdit *edit, int key);
 void menu_binding_dedupe(int *bindings, int n, int changed,
                          int old_value);
 void menu_score_sort(MenuScoreEntry *entries, int n);
+void menu_set_last_stats(Menu *menu, long shots,
+                         long missiles, long deaths,
+                         long kills);
+int menu_highscore_insert_stats(Menu *menu, const char *name,
+                                long score, long shots,
+                                long missiles, long deaths,
+                                long kills);
 int menu_highscore_insert(Menu *menu, const char *name,
                           long score);
 
@@ -676,6 +716,15 @@ typedef struct {
 } MenuCamPath;
 void menu_cam_path_advance(MenuCamPath *path,
                            const MenuCamWaypoint *waypoints);
+/* Retail intro waypoint tables (batch 67): pointer
+ * table 0x004c7948, path index cycles 1..3 in the
+ * intro page (0 is the short path); each ends with the
+ * pos.x == 1234 sentinel.  Returns NULL out of range. */
+const MenuCamWaypoint *menu_intro_waypoints(int path,
+                                            int *count);
+/* One intro frame (batch 68): advance + ease the logo
+ * pos/ang; on path loop the cycle advances 1..3. */
+void menu_intro_step(Menu *menu);
 void menu_fade_quads(Menu *menu, double alpha,
                      int r, int g, int b, int a);
 int menu_player_banner(Menu *menu, const char *player1,

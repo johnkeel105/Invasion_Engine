@@ -997,6 +997,13 @@ static int projectile_collide(Vm *vm, VmProjectile *p,
                 vm->stats.morphs++;
             } else if (vm_damage_object(vm, best, p->damage)) {
                 vm->stats.projectile_kills++;
+                /* Per-player kill score (batch 67): hero/
+                 * hero2 shooter scores 1, as the net
+                 * roster died arm (score++). */
+                if (p->shooter && p->shooter->hero >= 1 &&
+                    p->shooter->hero <= 2 && !best->hero)
+                    vm->present.player_score[
+                        p->shooter->hero - 1]++;
             }
         }
         if (best->fixed_to && !best->mirror) {

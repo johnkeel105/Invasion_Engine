@@ -116,6 +116,9 @@ static void env_script_test(void)
           "direct transition completes");
     CHECK(fabs(vm.env.sky_rgb[0][0] - 100) < 1,
           "sky gradient transition completes");
+    CHECK(vm.env.has_cloud_grey &&
+          fabs(vm.env.cloud_grey - 64) < 1,
+          "cloud grey transitions 0 -> 64 (batch 63)");
     CHECK(vm.stats.wuf_spawned == 1, "startwuf spawned");
     CHECK(vm.stats.smoke_spawned == 1, "startsmoke spawned");
     CHECK(vm.stats.stub_calls == 0, "no env stubs");
@@ -236,6 +239,20 @@ static void image_ops_test(void)
           "resize pixels");
     CHECK(render_image_resize(&src, 2, 2), "resize noop");
     render_image_free(&src);
+    /* Mip chain (batch 68): 8x4 -> 4x2, 2x1 (stop
+     * before <1 axis); rebuild is a no-op. */
+    CHECK(render_image_alloc(&src, 8, 4), "alloc mip src");
+    for (i = 0; i < 32; i++)
+        src.rgb[i * 3] = 200;
+    CHECK(render_image_build_mips(&src) == 2 &&
+          src.nmips == 2 && src.mips[0].w == 4 &&
+          src.mips[1].w == 2 && src.mips[1].h == 1 &&
+          src.mips[1].rgb[0] == 200, "b68 mip chain");
+    CHECK(render_image_build_mips(&src) == 2,
+          "b68 mip rebuild noop");
+    render_image_free(&src);
+    CHECK(src.mips == NULL && src.nmips == 0,
+          "b68 mip freed");
     printf("batch15 image ops ok\n");
 }
 
@@ -1440,6 +1457,17 @@ static void batch54_test(void)
         CHECK(render_font_text_width(0x200, "SCORE 100",
                                      -1) ==
               5 * 8 + 5 + 5 + 2 * 8, "batch61 width2");
+        /* Accented chars (batch 69): base metrics, width
+         * is base w + 1, accent drawn above. */
+        CHECK(render_font_glyph(0, 201, &g) &&
+              g.w == 31 && g.u == 128 && g.v == 0,
+              "batch69 E-acute base E");
+        CHECK(render_font_glyph(0x100, 241, &g) &&
+              g.w == 15, "batch69 n-tilde dense");
+        CHECK(render_font_text_width(0, "\311\311", -1) ==
+              64, "batch69 accent width");
+        CHECK(!render_font_glyph(0, 128, &g),
+              "batch69 128 missing");
     }
     /* Fuzzline / ribbon / beam. */
     {
@@ -1658,6 +1686,19 @@ int main(int argc, char **argv)
     batch54_test();
     batch56_test(argv[1]);
     batch58_test(argv[1]);
+    /* Batch 63 near-cloud overlay value: base
+     * trunc((600-dist)*140/600) + folded triangle. */
+    CHECK(render_cloud_overlay_value(0, 0, 0) == 140,
+          "overlay at layer centre");
+    CHECK(render_cloud_overlay_value(0, 0, 500) == 23,
+          "overlay at gate edge");
+    CHECK(render_cloud_overlay_value(3200, 0, 0) == 156,
+          "overlay triangle peak 16");
+    CHECK(render_cloud_overlay_value(6400, 0, 0) == 140,
+          "overlay triangle folds to 0");
+    CHECK(render_cloud_overlay_value(-1600, 1600, 300) ==
+          70 + 16, "overlay abs sum + base");
+    printf("batch63 overlay ok\n");
     printf(failures ? "test_render: %d failures\n"
                     : "test_render: all ok\n", failures);
     return failures ? 1 : 0;

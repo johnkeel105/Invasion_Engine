@@ -1036,3 +1036,155 @@ nearest sampling everywhere.  Ledger unchanged: 913
 partial / 1,101 not implemented / 0 matched retail.
 Africa pilot exact (gate 477, shots 611, hits 29,
 kills 24, hero hp 150).
+
+## Batch 62: sky check
+
+Sky audited against evidence (sky load 0x0042ce60, flat
+draw 0x0040eef0, scene draw 0x0040fe40, backdrop builder
+0x0040ece0, sprite draw 0x004170c0, fog builder
+0x0040c3a0; .data tables read with a throwaway PE
+reader, binary never executed):
+
+- Flat sky is not a screen gradient: retail builds a
+  16-vertex/14-face backdrop strip from the table at
+  0x004b1278 (8 row pairs, x +-140000/+-200000, authored
+  y -13000 x4/-6500/0/0/+1000, z -10000..257248) and
+  writes the 8 authored RGB stops into the row vertex
+  colours.  Draw yaw-locks to camera heading, depth
+  test/write off, fog off, sky far 258047 (world far
+  20500).  Wired exactly; pixels above the strip keep a
+  clear colour (last stop, inference — retail clear
+  colour unread).
+- Cloud layer: plane grid n=11, step 40000, uv scale
+  0.5 (texture repeats every 80000 units, not the old
+  inferred 20000), origin snapped to the 80000 grid,
+  drawn late after objects/sprites/flare with alpha
+  blending, far 150000.  Vertex grey 64/alpha 0x40
+  below the layer (grey transitions to 64 over a sky
+  change; steady value wired), grey/alpha 0x30 above.
+  Texture alpha mode 1 (luminance).  Near-cloud white
+  overlay within 500 units of the layer identified but
+  not modelled.
+- Sun: centre camera + normalised light-from * 19400,
+  sprite half-extent size * 512/view-z px, gated
+  0 < z < 20000 and half > 2 px.  Size mapping now
+  evidenced, not inference.
+- Fog: table builder confirms linear factor between
+  bounds with index round(z)>>7; existing wiring
+  already matched.
+- Model sky: hemisphere (generator 0x004484f0) radius/
+  segments/steps from the authored "radius wseg hseg
+  u v" line (moon 17000 12 12 8 5; u/v roles inference),
+  centred on camera, fog/depth off, replacing the
+  full-screen canopy stretch.
+
+Before/after cockpit frame 600 (local-only):
+Africa 304,348/307,200 px differ (99.07%, mean
+|delta| 59.69 — the old opaque black-keyed cloud
+plane and screen gradient are gone, replaced by the
+dark backdrop arc and faint late cloud blend);
+Oceanic 304,308 (99.06%, 40.66); Moon 3,008 (0.98%,
+0.16).  Screenshots `sky-batch62-{before,after}.png`
+(Africa) and `sky-{africa,oceanic,moon}-batch62-
+{before,after}.png`.  Ledger unchanged: 913 partial /
+1,101 not implemented / 0 matched retail.  Africa
+pilot gate frame 477 exact.
+
+## Batch 63: sky follow-ups
+
+- Near-cloud white overlay wired (scene draw 0x0040fe40,
+  after the cloud plane): flat sky, negative cloud
+  level, camera within 500 units of the layer queues a
+  full-screen quad coloured grey = alpha = v, where
+  v = trunc((600-dist)*140/600) + triangle term
+  fold(round((|cam_x|+|cam_z|)*0.005) & 31) (fold >15
+  to 32-n; x87 fistp rounding via nearbyint).  Constants
+  500/0.005/600/140/1/600 at 0x004ab378..388, recovered
+  by objdump where Ghidra dropped the ftol arguments.
+  Split-screen x-range arm unmodelled.
+- Clear colour: retail viewport Clear (0x004233d0)
+  takes no colour argument and no SetBackground call
+  exists in the binary, so uncovered pixels keep the
+  default black background material.  Flat/model sky
+  clear changed from stop-0/fog-colour inference to
+  black.
+- Cloud alpha verified: alpha preset 0x00413e40 states
+  SRCBLEND=SRCALPHA (0x13=5), DESTBLEND=INVSRCALPHA
+  (0x14=6), alpha blend on (0x1b=1), z-write off
+  (0x0e=0) — the existing blend equation already
+  matched.  Texture alpha is retail alpha mode 1
+  (sky load registers mode 1): alpha =
+  trunc(|rgb|*0.8) clamped 255, black texel 0 —
+  replacing the mean-luminance approximation.  The
+  convert arm's RGB brightening (42.5+0.833c) is
+  device-caps dependent (skipped when caps
+  0x20000000 set) and is not applied; 4444/1555
+  quantisation likewise unmodelled.
+- Sky-change cloud grey transition wired: grey resets
+  to 0 at sky-change start (DAT_0054d978) and steps
+  (64-grey)/frames alongside the RGB stops; captured
+  in snapshots (format version 3).
+
+Before/after cockpit frame 600 (local-only): Africa
+70.39% px differ (mean |delta| 13.28 — stronger
+length-based cloud alpha plus black clear below the
+backdrop strip), Oceanic 34.47% (0.36).  Screenshots
+`sky-{africa,oceanic}-batch63-{before,after}.png`.
+Ledger unchanged: 913 partial / 1,101 not implemented
+/ 0 matched retail.  Africa pilot exact (gate 477,
+shots 611, hits 29, kills 24, hero hp 150).
+
+## Batch 66: split-screen viewports
+
+`render_scene_split`: player 1 top half, player 2
+bottom half, each a half-height render_scene with its
+own camera (cockpit for gun craft, chase 2500/1400
+otherwise — 0x00429e60 constants; --camera overrides
+both), hide object and HUD hero.  P2 counters at the
+retail full-frame base 241 (0x004179f0), i.e. 241-h/2
+inside the bottom half; divider row h/2 black
+(inference).  Shield/lives/secondary-ammo/radar/
+objective arrow follow the half's hero; score/phase/
+timer rows are shared mission state (retail per-player
+roster score unmodelled).  Screenshot (local-only):
+`split-africa-batch66.png` (level 300, frame 600,
+both pilots).  Ledger unchanged: 913 partial / 0
+matched.  Africa pilot exact (gate 477).
+
+## Batch 68: mip chain
+
+Filter 4/6 now sample a real mip chain: cache
+textures build half-size levels via the retail
+2x2 box path (0x00499190) when the filter needs
+them; per-triangle lod = log2 of the largest
+screen-space uv footprint in texels/pixel (ours;
+retail hardware is per-pixel).  Filter 4 takes the
+nearest level bilinearly, 6 blends bracketing
+levels, 2 stays level 0, 1 nearest.  Video page:
+mip alone -> filter 4, mip+bilinear/trilinear -> 6
+(retail defaults all on, so trilinear is the
+default look).  Africa pilot frame 600 mip on/off:
+19.72% px differ, mean |delta| 1.032
+(`africa-mip-batch68-{mip,nomip}.png`, local-only).
+
+## Batch 69: glyph accents, polyline beam
+
+- Glyph emit `0x00415dc0` is the ordinary text path
+  (debug print, text-item layout, battlescape,
+  briefing callers via ILT thunks).  Its kerning
+  arm: glyph entries >= 129 carry page = base
+  letter, kern = accent id 1..7 (81 accented
+  entries per bank, bases A/E/I/O/U/Y/N); emit
+  draws base plus accent centred above.  Ours:
+  `font_accent` mapping + per-bank accent metrics
+  in `render_font_draw`; accented chars report
+  base-letter metrics.
+- Beam quad `0x0041a4b0` is the polyline draw:
+  scene draw class `0xc000`, written only by the
+  polyline handler `0x00406580` (not in shipped
+  data).  Endpoints pos +- axis x def[3], min
+  projected length 0.6 x def[2] x rhw, half-width
+  def[2] x rhw, alpha preset, near-clip arm
+  returns.  Ours draws it from `draw_type_model`
+  (third authored number = half-length, first =
+  width; record mapping inference).

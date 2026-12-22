@@ -158,3 +158,89 @@ Input 23/24 -> 24/25 (96.0%), rendering 32/167 ->
 33/168 (19.6%).  Total real 63.6% -> 64.7%.
 Remaining live mass: rendering 135, network 36
 (library/CRT 198 never ported by design).
+
+## Batch 64: demo PADn.CTL
+
+Format from shipped PAD0..9.CTL (sizes all 16+16n),
+playback in 0x00409d50, gap recorder 0x00409a90 /
+flush 0x00409a40 (no callers in shipped build — dev
+recording path dead; playback live when state 0/2,
+level%100<10, level<101, i.e. attract/demo).  Record:
+{int32 controller=0, uint32 buttons, float axis_x,
+float axis_y}; recorder ORs a random/state byte into
+buttons<<16, so only low byte meaningful.  Cap 0x7080
+records.  Ours: src/demo.c, --demo-record/--demo-play,
+clean low-byte buttons (deviation).  Pilot 900-frame
+record->playback: shots 310=310, hp/objects exact,
+kills 5 vs 7 (float32 axis rounding).
+
+## Batch 65: attract demo playback
+
+Menu attract idle (1200 frames, batch 42) now starts
+PAD playback instead of only the intro page: level
+cycles 0..9 across idle periods (retail level choice/
+cycling unresolved — inference), loads
+asc/pads/PAD<level>.CTL (Pad<n>.ctl case fallback),
+plays it as player-1 input in the real level; any
+key/mouse/controller input exits to the saved menu
+page, demo end returns to the menu.  Headless proof:
+1350 menu frames -> "attract demo level 0: 4769
+records", state playing.  Unresolved: retail state
+0/2 semantics, whether attract shows intro first,
+demo-end cycling vs menu return.
+
+## Batch 66: split-screen player 2
+
+Retail evidence: split toggle DAT_0054bd6c (debug-key
+arm in batch-19 evidence) sets player count
+DAT_0054bd68 = 2 and multiplayer DAT_0054bd70 = 1;
+mission scripts spawn both craft (`create hero selected`
++ playercontrols, `create hero2 selected` +
+player2controls in the multi mdl files) and carry
+`camera user 0 cockpit` with `camera user 1 cockpit`
+commented out in shipped data.  The two-player input
+sample 0x00409d50 (batch 46) feeds both players.
+
+Ours: mode-menu split row -> create page with
+`menu.split_screen`, start (or `--split`) calls
+`vm_set_split_screen`, which sets multiplayer so both
+heroes respawn in place.  hero2 is tracked on the VM
+(create hero2, snapshot relink; snapshot format v4 adds
+split/lives2/respawn2 + hero2_deaths).  P2 death runs
+the same state-8 150-frame countdown and in-place
+respawn as the multiplayer hero arm; lives2 is a gate
+only.  P2 input: second gamepad when present, else a
+fixed IJKL cluster (U/O roll, RShift fire, RCtrl
+secondary, [ ] speed) — retail per-player controller
+config/rebind page unmodelled, named deviation.
+Pilot flies both craft in split.  Tests: input[1]
+yaws/fires hero2 only, hero untouched; P2 death ->
+respawn, lives2 unchanged.
+
+## Batch 67: per-player config + score
+
+Retail controls hub 0x004629d0: row 0 toggles player
+index DAT_004efad0; controller type is per player
+DAT_004d6968[player] (0/1 keyboard sets, 2/3 mouse,
+>=4 joystick slot type-4, conflict resolution between
+the two players' types in the hub tail); rebind rows
+index bindings by type (keyboard 0x004685f0 reads
+table[type*10 + row]).  Ours: hub row 0 toggles
+`controls_player`, row 1 cycles that player's type,
+configure/rebind pages edit that player's
+kb/mouse/joy bindings + flip, persisted as
+controller2/kb2_bindings/mouse2_bindings/joy2_bindings/
+flip2_* (legacy configs keep P2 defaults).  P2
+defaults are the batch-66 IJKL cluster as rows.
+SDL P2 input reads the P2 set by type (mouse type
+shares the single mouse — deviation; joystick type
+uses second gamepad + joy2 bindings).  Retail
+type-conflict auto-adjust unmodelled.
+
+Per-player score: retail counters 0x004179f0 multi
+arm reads hero body +0xc4 (score) / +0xc0 and roster
+standings "%s: %d" with leader grey.  Ours:
+`present.player_score[2]`, +1 per hero/hero2
+projectile kill (net roster died score++ shape;
+bonuspoints stay P1), split halves show own score
+row + PLAYER 1/2 standings.  Snapshot v5.

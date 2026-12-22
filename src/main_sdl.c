@@ -25,6 +25,7 @@
  * smoke with SDL_VIDEODRIVER=dummy); --pilot replaces human
  * input with the scripted test-harness pilot.
  */
+#include "demo.h"
 #include "input.h"
 #include "level.h"
 #include "menu.h"
@@ -53,10 +54,13 @@ typedef struct {
     int nofog, noshadows, nosky, nolensflare; /* batch 51 */
     RenderSwitches switches;
     const char *audio_wav;   /* dump mix instead of device */
+    const char *demo_record; /* PAD file to write (batch 64) */
+    const char *demo_play;   /* PAD file to play back */
     int level_given;         /* --level skips the menu */
     int menu;                /* --menu forces menu boot */
     const char *keys;        /* scripted menu keys (tests) */
     const char *save_dir;    /* config/snapshots (own format) */
+    int split;               /* batch 66: --split local 2P */
     int net_mode;            /* 0 off, 1 host, 2 join */
     const char *net_addr;    /* join target, default loopback */
     const char *net_name;
@@ -87,6 +91,8 @@ static void usage(void)
            "                [--keys enter,down,...] [--save-dir DIR]\n"
            "                [--net-host|--net-join ADDR] "
            "[--net-name NAME] [--net-port N]\n"
+           "                [--demo-record FILE] "
+           "[--demo-play FILE] [--split]\n"
            "controls: arrows/WASD or mouse aim, LMB/Space fire,\n"
            "          RMB/Ctrl secondary, Q/E roll, "
            "PgUp/PgDn speed, Esc quit\n");
@@ -96,10 +102,9 @@ static void usage(void)
  * hero at the nearest aliens-group object, fire when aligned
  * inside weapon range, hold secondary for the slave rack.
  * Same rules as tests/test_ian.c. */
-static void pilot_input(Vm *vm)
+static void pilot_input_hero(Vm *vm, VmObject *hero, int slot)
 {
-    VmObject *o, *best = NULL, *hero = vm_local_hero(vm);
-    int slot = hero && hero->hero == 2 ? 1 : 0;
+    VmObject *o, *best = NULL;
     double best_d = 0, delta[3], dir[3], right[3], dist, dot;
     int i;
     vm->input[slot].axis_x = 0;
@@ -154,6 +159,16 @@ static void pilot_input(Vm *vm)
         vm->input[slot].buttons |= VM_BTN_SECONDARY;
 }
 
+static void pilot_input(Vm *vm)
+{
+    VmObject *hero = vm_local_hero(vm);
+    pilot_input_hero(vm, hero,
+                     hero && hero->hero == 2 ? 1 : 0);
+    /* Batch 66: split-screen pilot flies both craft. */
+    if (vm->split_screen && vm->hero2)
+        pilot_input_hero(vm, vm->hero2, 1);
+}
+
 static double clamp_axis(double v)
 {
     return v < -1 ? -1 : v > 1 ? 1 : v;
@@ -163,6 +178,7 @@ static double clamp_axis(double v)
  * into mouse_axis and decays each frame, like a centred
  * stick returning to rest. */
 static SDL_GameController *gamepad;
+static SDL_GameController *gamepad2; /* batch 66 P2 */
 
 static void human_input(Vm *vm, double mouse_axis[2],
                         const Menu *menu)
@@ -305,6 +321,84 @@ static void human_input(Vm *vm, double mouse_axis[2],
     mouse_axis[1] *= 0.7;
 }
 
+/* Player-2 input (batch 66/67): per-player config from
+ * the controls hub (player 2 set).  Keyboard type uses
+ * kb2_bindings (defaults are the batch-66 IJKL cluster:
+ * I/K pitch-throttle, J/L yaw, U/O roll, RShift fire,
+ * RCtrl secondary, [ ] forward/reverse = speed);
+ * mouse type uses mouse2_bindings + flip2 (single mouse
+ * shared with P1 — deviation); joystick type uses the
+ * second gamepad with joy2_bindings. */
+static void human_input2(Vm *vm, const Menu *menu)
+{
+    double ax = 0, ay = 0;
+    unsigned buttons = 0;
+    if (menu->controller2 == 0) {
+        const int *kb = menu->kb2_bindings;
+#define KEY2(i) input_key_down(&input_state, kb[i])
+        if (KEY2(MENU_BIND_LEFT)) ax -= 1;
+        if (KEY2(MENU_BIND_RIGHT)) ax += 1;
+        if (KEY2(MENU_BIND_UP)) ay += 1;
+        if (KEY2(MENU_BIND_DOWN)) ay -= 1;
+        if (KEY2(MENU_BIND_FORWARD))
+            buttons |= VM_BTN_SPEED_UP;
+        if (KEY2(MENU_BIND_REVERSE))
+            buttons |= VM_BTN_SPEED_DOWN;
+        if (KEY2(MENU_BIND_ROT_LEFT))
+            buttons |= VM_BTN_ROLL_NEG;
+        if (KEY2(MENU_BIND_ROT_RIGHT))
+            buttons |= VM_BTN_ROLL_POS;
+        if (KEY2(MENU_BIND_FIRE1)) buttons |= VM_BTN_FIRE;
+        if (KEY2(MENU_BIND_FIRE2))
+            buttons |= VM_BTN_SECONDARY;
+#undef KEY2
+    } else if (menu->controller2 == 2) {
+        Uint32 mouse = SDL_GetMouseState(NULL, NULL);
+        static const int act[MENU_PTR_BINDINGS] = {
+            VM_BTN_FIRE, VM_BTN_SECONDARY, 0, 0,
+            VM_BTN_ROLL_NEG, VM_BTN_ROLL_POS
+        };
+        int i;
+        for (i = 0; i < MENU_PTR_BINDINGS; i++) {
+            int v = menu->mouse2_bindings[i];
+            int down = v >= 256
+                ? (mouse & SDL_BUTTON(v - 255)) != 0
+                : input_key_down(&input_state, v);
+            if (!down)
+                continue;
+            if (i == 2) ay += 1;
+            else if (i == 3) ay -= 1;
+            else buttons |= (unsigned)act[i];
+        }
+        if (menu->flip2_x) ax = -ax;
+        if (menu->flip2_y) ay = -ay;
+    }
+    if (menu->controller2 == 1 && gamepad2) {
+        int gx = SDL_GameControllerGetAxis(
+            gamepad2, SDL_CONTROLLER_AXIS_LEFTX);
+        int gy = SDL_GameControllerGetAxis(
+            gamepad2, SDL_CONTROLLER_AXIS_LEFTY);
+        static const int act[MENU_PTR_BINDINGS] = {
+            VM_BTN_FIRE, VM_BTN_SECONDARY,
+            VM_BTN_SPEED_UP, VM_BTN_SPEED_DOWN,
+            VM_BTN_ROLL_NEG, VM_BTN_ROLL_POS
+        };
+        int i;
+        if (gx > 6000 || gx < -6000) ax += gx / 32767.0;
+        if (gy > 6000 || gy < -6000) ay -= gy / 32767.0;
+        for (i = 0; i < MENU_PTR_BINDINGS; i++) {
+            int b = menu->joy2_bindings[i];
+            if (b >= 0 && b < SDL_CONTROLLER_BUTTON_MAX &&
+                SDL_GameControllerGetButton(
+                    gamepad2, (SDL_GameControllerButton)b))
+                buttons |= (unsigned)act[i];
+        }
+    }
+    vm->input[1].axis_x = clamp_axis(ax);
+    vm->input[1].axis_y = clamp_axis(ay);
+    vm->input[1].buttons = buttons;
+}
+
 /* Camera for this frame: script camera state by default;
  * chase/cockpit are presentation overrides using the retail
  * chase constants (2500 behind, 1400 above, batch 7). */
@@ -350,6 +444,52 @@ static void frame_camera(const Options *opt, Vm *vm,
 }
 
 
+/* Split-screen camera for one hero (batch 66): cockpit
+ * for gun craft, chase otherwise (retail cam_mode via
+ * 0x00429e60 constants 2500 behind / 1400 above;
+ * camera user 0/user 1 cockpit in asc/multi mdl files).
+ * --camera chase|cockpit overrides both halves. */
+static void hero_camera(const Options *opt, VmObject *hero,
+                        double pos[3], double fwd[3],
+                        double up[3], const VmObject **hide)
+{
+    int i, cockpit;
+    *hide = NULL;
+    if (!hero) {
+        pos[0] = pos[1] = pos[2] = 0;
+        fwd[0] = fwd[1] = 0; fwd[2] = 1;
+        up[0] = up[2] = 0; up[1] = 1;
+        return;
+    }
+    cockpit = opt->camera == 2 ||
+        (opt->camera == 0 && hero->type &&
+         hero->type->has_dynamics &&
+         hero->type->dyn.kind == DYN_GUN);
+    if (cockpit) {
+        for (i = 0; i < 3; i++) {
+            pos[i] = hero->pos[i];
+            fwd[i] = hero->forward[i];
+            up[i] = hero->up[i];
+        }
+        *hide = hero;
+        return;
+    }
+    {
+        double d[3], len;
+        pos[0] = hero->pos[0] - hero->forward[0] * 2500;
+        pos[1] = hero->pos[1] + hero->forward[1] * 2500 -
+                 1400;
+        pos[2] = hero->pos[2] - hero->forward[2] * 2500;
+        for (i = 0; i < 3; i++)
+            d[i] = hero->pos[i] - pos[i];
+        d[1] = -d[1];
+        len = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        for (i = 0; i < 3; i++)
+            fwd[i] = len > 0 ? d[i] / len : 0;
+        up[0] = 0; up[1] = 1; up[2] = 0;
+    }
+}
+
 /* ---- menu shell (batch 12, docs/MENU.md) ---- */
 
 typedef struct {
@@ -361,7 +501,11 @@ typedef struct {
     int current_level;
     LevelInstance backdrop;   /* asc/setup attract scene */
     int has_backdrop;
+    VmObject *rage[4];        /* intro RAGE logo (batch 69) */
     int state;                /* 0 menu, 1 playing */
+    int attract_demo;         /* batch 65: PAD playback */
+    int attract_cycle;        /* next demo level 0..5 */
+    int attract_tries;        /* failed starts this idle */
     NetSession *net;          /* batch 16, may be NULL */
     RenderSettings render_settings; /* batch 18 video page */
     MenuTextEdit chat_edit;
@@ -370,6 +514,104 @@ typedef struct {
     int map_down_x, map_down_y; /* battlescape click/drag */
     char err[512];
 } App;
+
+/* Intro RAGE logo (batch 69): retail menu init writes
+ * bytes fa fb fc fd, intro case 1 eases the logo struct
+ * along the waypoint path and 0x0046d170 creates rage0..3
+ * glyph bodies camera-relative, 140 units ahead
+ * (0x0046cfa0).  Pen: centred, width = model bbox x
+ * extent + 1 - 10 per glyph, pen direction
+ * (cos(ang2)cos(ang1)+0.2, sin(ang2), sin(ang1)).
+ * Ours: four inert objects in the backdrop VM, placed
+ * each intro frame; hidden off the intro screen. */
+static void update_intro_logo(App *app, const double cam[3],
+                              const double fwd[3],
+                              const double up[3])
+{
+    static const char *names[4] = {
+        "rage0", "rage1", "rage2", "rage3"
+    };
+    double right[3], widths[4], total = 0, pen;
+    double dir[3], cfwd[3], cup[3], len;
+    const double *pos = app->menu.intro_cam_pos;
+    const double *ang = app->menu.intro_cam_ang;
+    int i, k, show = app->menu.screen == MENU_SCREEN_INTRO;
+    if (!app->has_backdrop)
+        return;
+    for (i = 0; i < 4; i++) {
+        if (!app->rage[i]) {
+            app->rage[i] = vm_create_object(
+                &app->backdrop.vm, names[i], NULL, 0);
+            if (app->rage[i])
+                app->rage[i]->inert = 1;
+        }
+        if (app->rage[i])
+            app->rage[i]->destroyed = !show;
+    }
+    if (!show)
+        return;
+    len = sqrt(fwd[0] * fwd[0] + fwd[1] * fwd[1] +
+               fwd[2] * fwd[2]);
+    if (len < 1e-9)
+        return;
+    for (k = 0; k < 3; k++)
+        cfwd[k] = fwd[k] / len;
+    len = sqrt(up[0] * up[0] + up[1] * up[1] +
+               up[2] * up[2]);
+    if (len < 1e-9)
+        return;
+    for (k = 0; k < 3; k++)
+        cup[k] = up[k] / len;
+    right[0] = cup[1] * cfwd[2] - cup[2] * cfwd[1];
+    right[1] = cup[2] * cfwd[0] - cup[0] * cfwd[2];
+    right[2] = cup[0] * cfwd[1] - cup[1] * cfwd[0];
+    len = sqrt(right[0] * right[0] + right[1] * right[1] +
+               right[2] * right[2]);
+    if (len < 1e-9)
+        return;
+    for (k = 0; k < 3; k++)
+        right[k] /= len;
+    /* Re-orthogonalise up like the renderer. */
+    cup[0] = cfwd[1] * right[2] - cfwd[2] * right[1];
+    cup[1] = cfwd[2] * right[0] - cfwd[0] * right[2];
+    cup[2] = cfwd[0] * right[1] - cfwd[1] * right[0];
+    for (i = 0; i < 4; i++) {
+        VmType *t = vm_types_find(app->backdrop.vm.types,
+                                  names[i]);
+        widths[i] = t && t->has_bounds
+            ? (t->bounds_max[0] - t->bounds_min[0]) - 9
+            : 15;
+        if (widths[i] < 1)
+            widths[i] = 1;
+        total += widths[i];
+    }
+    dir[0] = cos(ang[2]) * cos(ang[1]) + 0.2;
+    dir[1] = sin(ang[2]);
+    dir[2] = sin(ang[1]);
+    pen = -total * 0.5;
+    for (i = 0; i < 4; i++) {
+        VmObject *o = app->rage[i];
+        double local[3];
+        if (!o)
+            continue;
+        pen += widths[i] * 0.5;
+        for (k = 0; k < 3; k++)
+            local[k] = pos[k] + pen * dir[k];
+        pen += widths[i] * 0.5;
+        for (k = 0; k < 3; k++)
+            o->pos[k] = cam[k] + right[k] * local[0] -
+                        cup[k] * local[1] +
+                        cfwd[k] * (140.0 + local[2]);
+        /* Glyph orientation: face the camera, rolled by
+         * ang[2] (retail euler compose simplified). */
+        for (k = 0; k < 3; k++) {
+            o->forward[k] = -cfwd[k];
+            o->up[k] = cup[k] * cos(ang[2]) +
+                       right[k] * sin(ang[2]);
+        }
+        o->has_forward = 1;
+    }
+}
 
 static void apply_options(App *app)
 {
@@ -428,11 +670,15 @@ static void apply_options(App *app)
         rs->gamma_rgb[2] = o->gamma_rgb[2];
         /* Separate bilinear/trilinear toggles (batch
          * 60): trilinear -> filter 6, else bilinear ->
-         * 2, else nearest 1.  Mip alone is stored only
-         * (no software mip chain, named limit); the
-         * sampler is bilinear for 2/6 (batch 58). */
-        rs->filter_mode = o->video_trilinear ? 6
-            : o->video_bilinear ? 2 : 1;
+         * 2, else nearest 1.  Batch 68 mip chain: mip
+         * alone -> 4 (mip-linear), mip + bilinear -> 6
+         * (the menu interaction also sets trilinear). */
+        rs->filter_mode = o->video_trilinear ||
+                                  (o->video_mip &&
+                                   o->video_bilinear)
+                              ? 6
+                          : o->video_mip ? 4
+                          : o->video_bilinear ? 2 : 1;
         /* Typed render cheats (batch 42 values): wire sets
          * fill 2, flat sets shade 1, gouraud shade 2. */
         if (app->menu.cheat_render_mode == 2)
@@ -471,6 +717,15 @@ static int start_level(App *app, int level)
     app->inst.vm.fire_ctx = &sound_engine;
     if (app->net)
         net_attach(&app->inst.vm, app->net);
+    /* Split-screen local 2P (batch 66): menu split row
+     * or --split; hero2 comes from the mission script. */
+    if (!app->net &&
+        (app->opt->split || app->menu.split_screen)) {
+        vm_set_split_screen(&app->inst.vm, 1);
+        printf("split-screen: hero2 %s\n",
+               app->inst.vm.hero2 ? "spawned by script"
+                                  : "not in this level");
+    }
     /* Typed cheat codes (0x0044b000): flags/gravity
      * carry into the mission. */
     app->inst.vm.cheats |= app->menu.cheat_flags;
@@ -538,6 +793,52 @@ static int load_snapshot(App *app, const char *path)
 }
 
 /* Returns 1 to quit. */
+
+/* Attract demo (batches 65/69): sequencer page 20
+ * runs intro -> credits -> high scores -> demo;
+ * demo levels cycle 0..5 (PAD0..PAD5, counter wrap
+ * >5 at 0x004ba7cc), demo end restarts the sequence,
+ * any input exits to the saved menu page. */
+static void exit_attract_demo(App *app, int restart)
+{
+    app->attract_demo = 0;
+    app->state = 0;
+    app->attract_tries = 0;
+    app->menu.attract_demo_ready = 0;
+    if (restart && app->menu.attract_active) {
+        app->menu.attract_step = 1;
+        app->menu.attract_frames = 0;
+        app->menu.screen = MENU_SCREEN_INTRO;
+    } else {
+        app->menu.idle_frames = 0;
+        menu_frame_step(&app->menu, 1);
+    }
+}
+
+static int start_attract_demo(App *app, Demo *demo)
+{
+    int level = app->attract_cycle % 6;
+    char path[1024];
+    int n;
+    app->attract_cycle++;
+    snprintf(path, sizeof path, "%s/asc/pads/PAD%d.CTL",
+             app->opt->app_root, level);
+    n = demo_load(demo, path);
+    if (n <= 0) {
+        snprintf(path, sizeof path,
+                 "%s/asc/pads/Pad%d.ctl",
+                 app->opt->app_root, level);
+        n = demo_load(demo, path);
+    }
+    if (n <= 0 || !start_level(app, level))
+        return 0;
+    app->current_level = level;
+    app->state = 1;
+    app->attract_demo = 1;
+    printf("attract demo level %d: %d records\n", level, n);
+    return 1;
+}
+
 static int handle_action(App *app, MenuAction act)
 {
     char path[1024];
@@ -777,6 +1078,8 @@ int main(int argc, char **argv)
     RenderStats stats;
     double mouse_axis[2] = { 0, 0 };
     long frame = 0;
+    Demo demo;
+    demo_init(&demo);
     int quit = 0, i, rc = 1;
     const char *keys_cursor = NULL;
     long next_key_frame = 5;
@@ -813,6 +1116,8 @@ int main(int argc, char **argv)
                          : strcmp(c, "cockpit") == 0 ? 2 : 0;
         } else if (strcmp(argv[i], "--pilot") == 0)
             opt.pilot = 1;
+        else if (strcmp(argv[i], "--split") == 0)
+            opt.split = 1; /* batch 66 */
         else if (strcmp(argv[i], "--width") == 0 && i + 1 < argc) {
             opt.width = atoi(argv[++i]);
             opt.width_given = 1;
@@ -849,6 +1154,12 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--net-port") == 0 &&
                  i + 1 < argc)
             opt.net_port = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--demo-record") == 0 &&
+                 i + 1 < argc)
+            opt.demo_record = argv[++i];
+        else if (strcmp(argv[i], "--demo-play") == 0 &&
+                 i + 1 < argc)
+            opt.demo_play = argv[++i];
         else if (strcmp(argv[i], "--version") == 0) {
             printf("incoming-decomp %s (clean-room; "
                    "user-supplied game data)\n",
@@ -967,6 +1278,16 @@ int main(int argc, char **argv)
             goto done;
     }
     keys_cursor = opt.keys;
+    if (opt.demo_play) {
+        int n = demo_load(&demo, opt.demo_play);
+        if (n < 0) {
+            fprintf(stderr, "demo: cannot load %s\n",
+                    opt.demo_play);
+            goto done;
+        }
+        printf("demo play %s: %d records\n",
+               opt.demo_play, n);
+    }
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS |
                  SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) {
@@ -976,11 +1297,12 @@ int main(int argc, char **argv)
     input_init(&input_state);
     input_keyboard_acquire(&input_state);
     {
-        int gi;
+        int gi, first = -1;
         for (gi = 0; gi < SDL_NumJoysticks(); gi++)
             if (SDL_IsGameController(gi)) {
                 gamepad = SDL_GameControllerOpen(gi);
                 if (gamepad) {
+                    first = gi;
                     /* Batch 45 registry (retail enum
                      * 0x0043d180 + prepare 0x0043e520). */
                     input_joystick_register(
@@ -992,6 +1314,15 @@ int main(int argc, char **argv)
                     printf("gamepad: %s\n",
                            SDL_GameControllerName(gamepad));
                 }
+                break;
+            }
+        /* Batch 66: second pad drives split-screen P2. */
+        for (gi = 0; gi < SDL_NumJoysticks(); gi++)
+            if (gi != first && SDL_IsGameController(gi)) {
+                gamepad2 = SDL_GameControllerOpen(gi);
+                if (gamepad2)
+                    printf("gamepad2: %s\n",
+                           SDL_GameControllerName(gamepad2));
                 break;
             }
     }
@@ -1051,6 +1382,13 @@ int main(int argc, char **argv)
             SDL_Event ev;
             int steps = 0;
             while (SDL_PollEvent(&ev)) {
+                if (app.attract_demo &&
+                    (ev.type == SDL_KEYDOWN ||
+                     ev.type == SDL_MOUSEBUTTONDOWN ||
+                     ev.type == SDL_CONTROLLERBUTTONDOWN)) {
+                    exit_attract_demo(&app, 0);
+                    continue;
+                }
                 if (ev.type == SDL_QUIT) {
                     quit = 1;
                 } else if (ev.type == SDL_KEYUP) {
@@ -1439,7 +1777,17 @@ int main(int argc, char **argv)
                         ? (size_t)(comma - keys_cursor)
                         : strlen(keys_cursor);
                     MenuKey key;
-                    if (n > 8 && strncmp(keys_cursor,
+                    if (n > 5 && strncmp(keys_cursor,
+                                         "type:", 5) == 0) {
+                        /* Scripted typed-cheat feed. */
+                        size_t ti;
+                        for (ti = 5; ti < n; ti++)
+                            menu_cheat_feed(&app.menu,
+                                            keys_cursor[ti]);
+                        printf("type %.*s screen %d\n",
+                               (int)(n - 5), keys_cursor + 5,
+                               app.menu.screen);
+                    } else if (n > 8 && strncmp(keys_cursor,
                                          "capture:", 8) == 0) {
                         int code = atoi(keys_cursor + 8);
                         printf("capture %d screen %d\n", code,
@@ -1468,16 +1816,30 @@ int main(int argc, char **argv)
                 if (app.state == 1 && app.has_inst) {
                     VmPresent *pr;
                     int ei;
-                    if (opt.pilot)
+                    if (app.attract_demo) {
+                        if (!demo_play_next(
+                                &demo,
+                                &app.inst.vm.input[0]))
+                            exit_attract_demo(&app, 1);
+                    } else if (opt.demo_play)
+                        demo_play_next(&demo,
+                                       &app.inst.vm.input[0]);
+                    else if (opt.pilot)
                         pilot_input(&app.inst.vm);
-                    else if (!app.chat_open)
+                    else if (!app.chat_open) {
                         human_input(&app.inst.vm, mouse_axis, &app.menu);
+                        if (app.inst.vm.split_screen)
+                            human_input2(&app.inst.vm, &app.menu);
+                    }
                     if (app.net) {
                         net_poll(&app.inst.vm, app.net);
                         while (app.chat_seen < app.net->nchat)
                             printf("chat %s\n",
                                    app.net->chat[app.chat_seen++]);
                     }
+                    if (opt.demo_record)
+                        demo_record(&demo,
+                                    &app.inst.vm.input[0]);
                     vm_step_frame(&app.inst.vm);
                     input_frame_end(&input_state);
                     sound_consume_events(&sound_engine,
@@ -1559,6 +1921,12 @@ int main(int argc, char **argv)
                          * score request 0x00474590. */
                         if (app.net)
                             net_request_scores(app.net, 0);
+                        menu_set_last_stats(
+                            &app.menu,
+                            app.inst.vm.stats.shots_fired,
+                            app.inst.vm.stats.secondary_shots,
+                            app.inst.vm.stats.hero_deaths,
+                            app.inst.vm.stats.projectile_kills);
                         menu_mission_end(&app.menu,
                                          app.current_level, 0,
                                          pr->score);
@@ -1567,6 +1935,12 @@ int main(int argc, char **argv)
                     } else if (pr->next_level >= 0) {
                         if (app.net)
                             net_request_scores(app.net, 0);
+                        menu_set_last_stats(
+                            &app.menu,
+                            app.inst.vm.stats.shots_fired,
+                            app.inst.vm.stats.secondary_shots,
+                            app.inst.vm.stats.hero_deaths,
+                            app.inst.vm.stats.projectile_kills);
                         menu_mission_end(&app.menu,
                                          app.current_level, 1,
                                          pr->score);
@@ -1641,7 +2015,26 @@ int main(int argc, char **argv)
             {
                 void *pixels;
                 int pitch, x, y;
-                if (app.state == 1 && app.has_inst) {
+                if (app.state == 1 && app.has_inst &&
+                    app.inst.vm.split_screen) {
+                    double p1[3], f1[3], u1[3];
+                    double p2[3], f2[3], u2[3];
+                    const VmObject *h1, *h2;
+                    hero_camera(&opt, app.inst.vm.hero,
+                                p1, f1, u1, &h1);
+                    hero_camera(&opt, app.inst.vm.hero2,
+                                p2, f2, u2, &h2);
+                    if (!render_scene_split(
+                            &app.inst.vm, opt.app_root,
+                            &app.inst.env, p1, f1, u1, h1,
+                            p2, f2, u2, h2,
+                            &app.render_settings, &img,
+                            &stats)) {
+                        fprintf(stderr,
+                                "render_scene_split failed\n");
+                        goto done_img;
+                    }
+                } else if (app.state == 1 && app.has_inst) {
                     double pos[3], fwd[3], up[3];
                     const VmObject *hide;
                     frame_camera(&opt, &app.inst.vm, pos, fwd,
@@ -1679,6 +2072,7 @@ int main(int argc, char **argv)
                         const VmObject *hide;
                         frame_camera(&opt, &app.backdrop.vm,
                                      pos, fwd, up, &hide);
+                        update_intro_logo(&app, pos, fwd, up);
                         app.backdrop.vm.present.hud_on = 0;
                         app.backdrop.vm.present.message.id = 0;
                         if (render_scene(&app.backdrop.vm,
@@ -1694,6 +2088,14 @@ int main(int argc, char **argv)
                      * attract idle + cursor fade; FPS
                      * meter (0x0044b4b0). */
                     menu_frame_step(&app.menu, 0);
+                    if (app.menu.attract_active &&
+                        app.menu.attract_demo_ready &&
+                        !app.attract_demo && !app.net &&
+                        !opt.demo_play && !opt.demo_record &&
+                        !opt.pilot &&
+                        app.attract_tries < 10 &&
+                        !start_attract_demo(&app, &demo))
+                        app.attract_tries++;
                     menu_fps_step(&app.menu,
                                   (long)SDL_GetTicks(),
                                   frame, 1000);
@@ -1720,6 +2122,14 @@ int main(int argc, char **argv)
                 SDL_RenderPresent(renderer);
             }
         }
+    }
+    if (opt.demo_record) {
+        if (demo_save(&demo, opt.demo_record))
+            printf("demo record %s: %d records\n",
+                   opt.demo_record, demo.count);
+        else
+            fprintf(stderr, "demo: cannot save %s\n",
+                    opt.demo_record);
     }
     if (opt.screenshot) {
         if (!render_ppm_save(opt.screenshot, &img)) {

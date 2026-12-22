@@ -8,10 +8,12 @@
 # images, census/evidence exports, or retail binaries.
 #
 # Windows build needs the official SDL2 mingw devel
-# tarball unpacked somewhere:
-#   SDL2_MINGW=/path/to/SDL2-2.30.9/x86_64-w64-mingw32 \
-#       tools/package.sh
-# Without it the Windows zip is skipped (named, not faked).
+# tarball.  Durable local copy (batch 65, gitignored):
+#   .mingw-root/SDL2-2.30.9/x86_64-w64-mingw32
+# with the tarball beside it and the mingw toolchain
+# extracted under .mingw-root/usr (from cached apt
+# .debs; see TOOLS.md batch 65).  SDL2_MINGW overrides.
+# Without either the Windows zip is skipped (named).
 set -eu
 cd "$(dirname "$0")/.."
 VERSION=0.1.0
@@ -44,6 +46,17 @@ cp build/incoming README-PLAY.md LICENSE "$DIST/$LIN/"
 tar -C "$DIST" -czf "$DIST/$LIN.tar.gz" "$LIN"
 
 echo "== windows package =="
+# Durable defaults so a VM restart (which loses /tmp
+# and system packages) cannot silently drop the zip.
+if [ -z "${SDL2_MINGW:-}" ] && \
+   [ -f .mingw-root/SDL2-2.30.9/x86_64-w64-mingw32/bin/SDL2.dll ]; then
+    SDL2_MINGW="$PWD/.mingw-root/SDL2-2.30.9/x86_64-w64-mingw32"
+fi
+if ! command -v x86_64-w64-mingw32-gcc >/dev/null && \
+   [ -x .mingw-root/usr/bin/x86_64-w64-mingw32-gcc ]; then
+    PATH="$PWD/.mingw-root/usr/bin:$PATH"
+    export PATH
+fi
 if [ -n "${SDL2_MINGW:-}" ] && [ -f "$SDL2_MINGW/bin/SDL2.dll" ]; then
     cmake -S . -B build-win \
         -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake \
